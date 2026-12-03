@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap">
 </head>
 <body>
 <title>폐쇄 구역</title>
@@ -12,7 +13,7 @@
 /* Layout: full-screen 3D canvas, HUD pinned to corners, touch controls bottom-left/right. Single dark look by choice. */
 :root{
   --ink:#e8e4da; --dim:#8c8f94; --blood:#c8322a; --amber:#e0a84a; --cold:#4fa8ff; --panel:rgba(10,12,16,.62);
-  --display:"Black Han Sans","Noto Sans KR",system-ui,sans-serif; --body:"Noto Sans KR",system-ui,sans-serif;
+  --display:"Clash Display","Black Han Sans","Noto Sans KR",system-ui,sans-serif; --body:"Satoshi","Noto Sans KR",system-ui,sans-serif;
   color-scheme:dark;
 }
 [hidden]{display:none!important}
@@ -118,6 +119,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 <div class="screen" id="screen">
   <div class="card" id="card">
     <div class="stamp">격리 13일차</div>
+    <div class="kicker" style="font-family:var(--display);letter-spacing:.32em;font-weight:600;font-size:13px;opacity:.7;margin:10px 0 -4px">CLOSED ZONE</div>
     <h1>폐쇄 <em>구역</em></h1>
     <p class="sub">마을은 벽으로 막혔고 무전은 끊겼다. 흩어진 배터리 3개를 찾아 광장의 무전탑을 다시 켜라. 탄약은 늘 모자라다.</p>
     <div class="keys">
