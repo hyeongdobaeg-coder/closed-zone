@@ -127,6 +127,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
       <div><h3>키보드 · 마우스</h3><b>WASD</b> 이동 · <b>Shift</b> 달리기<br><b>마우스</b> 시점 · <b>클릭/Space</b> 사격<br><b>R</b> 장전 · <b>Q</b> 총/검 · <b>C</b> 구르기<br><b>E</b> 차 타기/내리기 · <b>M</b> 음악</div>
     </div>
     <button class="go" id="startBtn" type="button">생존 시작</button>
+    <p style="font-size:10px;opacity:.45;margin-top:10px;line-height:1.5">효과음: Oculus Audio Pack (Meta, CC BY 4.0) · Zombies Sound Pack (OpenGameArt, CC0) · 주인공: Mixamo</p>
   </div>
 </div>
 <div id="rotate"><div><b>가로로 돌려주세요</b>휴대폰을 눕히면 게임이 더 넓게 보여요.</div></div>
@@ -784,7 +785,40 @@ function initAudio() {
     engOsc = AC.createOscillator(); engOsc.type = 'sawtooth'; engOsc.frequency.value = 40;
     const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
     engGain = AC.createGain(); engGain.gain.value = 0; engOsc.connect(lp).connect(engGain).connect(master); engOsc.start();
+    loadSamples();
   } catch (e) { AC = null; }
+}
+const SAMPLES = {}, SAMPLE_SET = { groan: 4, snarl: 3, hurt: 3, swish: 3, slash: 2, punch: 1, kick: 1, shell: 2, stepw: 3, stepr: 3, gear: 1, creepy: 1, rain: 0 };
+let rev = null;
+function loadSamples() {
+  try { // short street reverb for gunshots
+    const L = AC.sampleRate * 1.4, ir = AC.createBuffer(2, L, AC.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3.2) * (i < 900 ? i / 900 : 1); }
+    const cv = AC.createConvolver(); cv.buffer = ir; rev = AC.createGain(); rev.gain.value = 0.5; rev.connect(cv).connect(master);
+  } catch (e) { rev = null; }
+  for (const [n, k] of Object.entries(SAMPLE_SET)) for (let i = 1; i <= Math.max(1, k); i++) {
+    const file = k ? n + i : n;
+    fetch('sfx/' + file + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))).then(buf => {
+      (SAMPLES[n] = SAMPLES[n] || []).push(buf);
+      if (n === 'rain') { const s = AC.createBufferSource(); s.buffer = buf; s.loop = true; const g = AC.createGain(); g.gain.value = 0.5; s.connect(g).connect(master); s.start(); }
+    }).catch(() => {});
+  }
+}
+function playS(n, vol = 1, rate = 1, delay = 0, wet = 0) {
+  const pool = SAMPLES[n]; if (!AC || !pool || !pool.length) return false;
+  const s = AC.createBufferSource(); s.buffer = pool[Math.floor(Math.random() * pool.length)]; s.playbackRate.value = rate;
+  const g = AC.createGain(); g.gain.value = vol; s.connect(g).connect(master); if (wet && rev) { const w = AC.createGain(); w.gain.value = wet; g.connect(w).connect(rev); } s.start(AC.currentTime + delay); return true;
+}
+function gunshot() {
+  if (!AC) return; const t = AC.currentTime;
+  const out = AC.createGain(); out.gain.value = 1; out.connect(master); if (rev) out.connect(rev);
+  const n = AC.createBufferSource(); n.buffer = noiseBuf; const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+  const g1 = AC.createGain(); n.connect(hp).connect(g1).connect(out); g1.gain.setValueAtTime(1.0, t); g1.gain.exponentialRampToValueAtTime(0.001, t + 0.09); n.start(t, Math.random() * 0.5); n.stop(t + 0.12);
+  const n2 = AC.createBufferSource(); n2.buffer = noiseBuf; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+  const g2 = AC.createGain(); n2.connect(lp).connect(g2).connect(out); g2.gain.setValueAtTime(0.9, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.35); n2.start(t, Math.random() * 0.5); n2.stop(t + 0.4);
+  const o = AC.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.18);
+  const g3 = AC.createGain(); o.connect(g3).connect(out); g3.gain.setValueAtTime(0.9, t); g3.gain.exponentialRampToValueAtTime(0.001, t + 0.22); o.start(t); o.stop(t + 0.25);
+  playS('shell', 0.35, rand(0.9, 1.1), 0.32);
 }
 function env(g, peak, a, d) { const t = AC.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 function noiseHit(freq, peak, dur, type = 'lowpass') {
@@ -863,20 +897,20 @@ function toggleMusic() {
   $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
 }
 const sfx = {
-  shot() { noiseHit(1900, 0.9, 0.28); tone('square', 140, 40, 0.35, 0.16); },
+  shot() { if (AC) { gunshot(); return; } noiseHit(1900, 0.9, 0.28); tone('square', 140, 40, 0.35, 0.16); },
   empty() { tone('square', 1200, 900, 0.08, 0.04); },
-  reload() { tone('square', 500, 300, 0.07, 0.05); setTimeout(() => tone('square', 800, 600, 0.08, 0.05), 900); },
-  hurt() { noiseHit(500, 0.5, 0.2); tone('sawtooth', 200, 90, 0.2, 0.2); },
+  reload() { playS('gear', 0.7); tone('square', 500, 300, 0.07, 0.05); setTimeout(() => tone('square', 800, 600, 0.08, 0.05), 900); },
+  hurt() { playS('snarl', 0.7, rand(0.9, 1.1)); if (playS('hurt', 0.9, rand(0.96, 1.06))) return; noiseHit(500, 0.5, 0.2); tone('sawtooth', 200, 90, 0.2, 0.2); },
   hit() { noiseHit(700, 0.35, 0.12); },
   pick() { tone('sine', 660, 990, 0.2, 0.18); },
   bat() { tone('sine', 440, 880, 0.25, 0.4); setTimeout(() => tone('sine', 660, 1320, 0.2, 0.4), 150); },
-  swish(step) { noiseHit(step === 2 ? 1400 : 2600 + step * 600, 0.4, step === 2 ? 0.22 : 0.15, 'bandpass'); },
-  slashHit(step) { noiseHit(900, 0.6, 0.14); tone('sawtooth', step === 2 ? 110 : 170, 45, step === 2 ? 0.35 : 0.18, 0.15); if (step === 2) tone('sine', 70, 35, 0.6, 0.25); },
-  roll() { noiseHit(700, 0.25, 0.3, 'bandpass'); },
-  step(run) { noiseHit(run ? 520 : 380, run ? 0.11 : 0.07, 0.05); },
+  swish(step) { if (playS('swish', 0.8, step === 2 ? 0.8 : 1 + step * 0.12)) return; noiseHit(step === 2 ? 1400 : 2600 + step * 600, 0.4, step === 2 ? 0.22 : 0.15, 'bandpass'); },
+  slashHit(step) { if (playS('slash', 0.8, rand(0.95, 1.1))) { playS(step === 2 ? 'kick' : 'punch', step === 2 ? 1 : 0.6, step === 2 ? 0.85 : 1); if (step === 2) tone('sine', 70, 35, 0.6, 0.25); return; } noiseHit(900, 0.6, 0.14); tone('sawtooth', step === 2 ? 110 : 170, 45, step === 2 ? 0.35 : 0.18, 0.15); if (step === 2) tone('sine', 70, 35, 0.6, 0.25); },
+  roll() { playS('gear', 0.6, 1.2); noiseHit(700, 0.25, 0.3, 'bandpass'); },
+  step(run) { if (playS(run ? 'stepr' : 'stepw', run ? 0.45 : 0.32, rand(0.92, 1.08))) return; noiseHit(run ? 520 : 380, run ? 0.11 : 0.07, 0.05); },
   thud() { tone('sine', 90, 40, 0.5, 0.2); noiseHit(300, 0.4, 0.15); },
   groan(v) {
-    if (!AC || v < 0.03) return; const o = AC.createOscillator(); o.type = 'sawtooth'; const t = AC.currentTime, base = rand(60, 95);
+    if (!AC || v < 0.03) return; if (playS('groan', 0.6 * v, rand(0.85, 1.1), 0, 0.3)) return; const o = AC.createOscillator(); o.type = 'sawtooth'; const t = AC.currentTime, base = rand(60, 95);
     o.frequency.setValueAtTime(base, t); o.frequency.linearRampToValueAtTime(base * rand(0.7, 1.3), t + 0.9);
     const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; const g = AC.createGain(); o.connect(f).connect(g).connect(master);
     env(g, 0.25 * v, 0.15, 0.8); o.start(); o.stop(t + 1.1);
@@ -1538,7 +1572,7 @@ function frame(now) {
 }
 reset(); state.mode = 'title';
 requestAnimationFrame(frame);
-window.__game = { state, player, car, zombies, pickups, scene, renderer };
+window.__game = { state, player, car, zombies, pickups, scene, renderer, SAMPLES };
 })();
 </script>
 
