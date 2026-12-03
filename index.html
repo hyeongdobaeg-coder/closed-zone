@@ -675,19 +675,38 @@ const HERO_COL = { White: 0xe6c25a, DarkBrown: 0x5c1620, LightBrown: 0x2a1a14, B
 function setupHero() {
   const g = MODELS.hero; if (!g || P.model) return;
   const m = g.scene;
-  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const nm = o.material.name; o.material = o.material.clone();
-    if (o.name === 'Sword' || (o.parent && o.parent.name === 'Sword')) { const c = SWORD_COL[nm] || [0x888888, 0.5, 0.5]; o.material.color.setHex(c[0]); o.material.roughness = c[1]; o.material.metalness = c[2]; o.material.envMap = ENV; o.material.envMapIntensity = 1.4; return; }
-    if (HERO_COL[nm] !== undefined) o.material.color.setHex(HERO_COL[nm]); o.material.roughness = nm === 'White' ? 0.32 : nm === 'Skin' ? 0.55 : 0.5; o.material.metalness = 0; if (nm === 'White') { o.material.emissive.setHex(0x2a1c04); o.material.envMap = ENV; o.material.envMapIntensity = 1.2; } else if (nm !== 'Skin') { o.material.envMap = ENV; o.material.envMapIntensity = 0.8; } } });
-  P.sword = m.getObjectByName('Sword');
+  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.material = o.material.clone();
+    o.material.color.setScalar(1.3); o.material.roughness = 0.6; o.material.metalness = 0.05; o.material.envMap = ENV; o.material.envMapIntensity = 0.7; if (o.material.normalScale) o.material.normalScale.set(1, 1); } });
+  const bone = n => m.getObjectByName('mixamorig' + n) || m.getObjectByName('mixamorig:' + n);
+  m.updateMatrixWorld(true);
+  const top = bone('HeadTop_End'), tv = new V3(); if (top) { top.getWorldPosition(tv); if (tv.y > 0.1) m.scale.setScalar(1.74 / tv.y); }
   P.hips.visible = false; P.g.add(m); P.model = m;
   P.rec = makeRec(m, g.animations); fadeTo(P.rec, 'Idle_Gun', 0);
-  const wrist = m.getObjectByName('WristR');
-  if (wrist) {
-    m.updateMatrixWorld(true); const ws = new V3(); wrist.getWorldScale(ws);
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.11).translate(0, 0.08, 0.02), S(0x15161a, 0.35, 0.8));
-    gun.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); gun.castShadow = true; wrist.add(gun); P.mgun = gun;
+  m.updateMatrixWorld(true);
+  const hand = bone('RightHand');
+  if (hand) {
+    const ws = new V3(); hand.getWorldScale(ws); const inv = 1 / ws.x;
+    // pistol: grip along hand, barrel pointing out of the fist
+    const gun = new THREE.Group(), gm = S(0x15161a, 0.35, 0.8);
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 0.19), gm); slide.position.set(0, 0.03, 0.05);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.1, 0.04), gm); grip.position.set(0, -0.02, -0.02); grip.rotation.x = -0.25;
+    gun.add(slide, grip); gun.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    gun.scale.setScalar(inv); gun.position.set(0.02 * inv, 0.07 * inv, 0.03 * inv); gun.rotation.set(GUN_ROT[0], GUN_ROT[1], GUN_ROT[2]);
+    hand.add(gun); P.mgun = gun;
+    const sw = new THREE.Group();
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.95, 0.045).translate(0, 0.6, 0), new THREE.MeshStandardMaterial({ color: 0xd0d4da, roughness: 0.18, metalness: 0.95, envMap: ENV, envMapIntensity: 1.5 }));
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.2).translate(0, 0.12, 0), S(0x2a2c30, 0.4, 0.8));
+    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.22, 8), S(0x2a1a12, 0.7, 0));
+    sw.add(blade, guard, hilt); sw.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    sw.scale.setScalar(inv); sw.position.set(0, 0.07 * inv, 0.02 * inv); sw.rotation.set(SW_ROT[0], SW_ROT[1], SW_ROT[2]);
+    hand.add(sw); P.sword = sw;
   }
   applyWeapon();
+}
+const GUN_ROT = [Math.PI / 2, 0, 0], SW_ROT = [0, 0, 0];
+function playSeg(nm, from, span, dur, fade = 0.06) {
+  if (!P.rec || !P.rec.actions[nm]) return; P.rec.cur = null; fadeTo(P.rec, nm, fade, true);
+  const a = P.rec.actions[nm], D = a.getClip().duration; a.time = from * D; a.timeScale = span * D / dur;
 }
 const Z_PAL = [
   { Skin: 0x7d8a72, Green: 0x3a2622, LightGreen: 0x4a3028, Hair: 0x1a1612 },
@@ -1030,7 +1049,7 @@ function startAttack(step) {
   const fx = Math.sin(player.facing), fz = Math.cos(player.facing);
   player.vel.set(fx, 0, fz).multiplyScalar(step === 2 ? 5 : 3.5);
   sfx.swish(step);
-  if (P.rec) { P.rec.cur = null; const nm = step === 2 ? 'Kick_Right' : 'Sword_Slash'; fadeTo(P.rec, nm, 0.06, true); P.rec.actions[nm].timeScale = step === 2 ? 1.5 : step === 1 ? 2.0 : 1.7; }
+  if (step === 2) playSeg('Kick_Right', 0.22, 0.4, 0.62); else if (step === 1) playSeg('Sword_Slash', 0.5, 0.28, 0.42); else playSeg('Sword_Slash', 0.1, 0.3, 0.42);
   setTimeout(() => slashTrail(step), step === 2 ? 180 : 90);
 }
 function meleeDamage(step) {
@@ -1060,7 +1079,7 @@ function roll() {
   else { dx = Math.sin(player.facing); dz = Math.cos(player.facing); }
   player.act = 'roll'; player.actDur = player.actT = 0.55; player.rollDir = new V3(dx, 0, dz); player.facing = Math.atan2(dx, dz);
   player.st -= 12; player.rollCd = 0.75; player.reload = 0; $('reload').hidden = true; sfx.roll();
-  if (P.rec) { P.rec.cur = null; fadeTo(P.rec, 'Roll', 0.05, true); P.rec.actions.Roll.timeScale = 1.55; }
+  playSeg('Roll', 0.04, 0.86, 0.6, 0.05);
 }
 function shoot() {
   if (player.reload > 0) return;
@@ -1370,7 +1389,9 @@ function updatePickups(dt) {
   if (state.bats >= 3 && player.pos.distanceTo(tower.position) < 6) win();
 }
 
+const heroFill = new THREE.PointLight(0xc8d4ff, 1.1, 7, 1.6); scene.add(heroFill);
 function updateCamera(dt) {
+  heroFill.position.set(camera.position.x * 0.6 + player.pos.x * 0.4, 2.4, camera.position.z * 0.6 + player.pos.z * 0.4); heroFill.visible = !player.inCar;
   let pivot, dist, h;
   if (player.inCar) {
     if (state.t - look.t > 1.2 && car.speed > -1) cam.yaw += angDiff(cam.yaw, car.heading) * Math.min(1, dt * 2.5);
