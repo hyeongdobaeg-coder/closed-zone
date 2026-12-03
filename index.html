@@ -73,6 +73,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .keys b{color:var(--ink);font-weight:700}
 .keys h3{margin:0 0 2px;font-size:11px;letter-spacing:.15em;color:var(--amber);font-weight:700}
 .go{justify-self:center;font-family:var(--display);font-size:22px;color:#fff;background:var(--blood);border:0;padding:12px 38px;cursor:pointer;letter-spacing:.06em}
+.go2{justify-self:center;font-family:var(--display);font-size:16px;color:var(--ink);background:transparent;border:1px solid #444a52;padding:9px 26px;cursor:pointer;letter-spacing:.06em}
+.btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
+.passlink{justify-self:center;background:none;border:0;color:var(--amber);font-size:13px;text-decoration:underline;cursor:pointer;font-family:var(--body)}
+#adbox{position:fixed;inset:0;z-index:60;background:#000;display:grid;place-items:center;text-align:center;color:var(--ink)}
+#adbox .adframe{width:min(560px,86vw,calc(68vh * 16 / 9));aspect-ratio:16/9;border:1px dashed #555;display:grid;place-items:center;color:var(--dim);font-size:14px}
+#adbox .cnt{font-family:var(--display);font-size:20px;margin-top:12px}
 .go:disabled{opacity:.5;cursor:wait}
 .go:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .stats{font-family:var(--display);font-size:20px;display:flex;justify-content:center;gap:26px;font-variant-numeric:tabular-nums}
@@ -1020,7 +1026,7 @@ function hurtFlash(a) { const h = $('hurt'); h.style.transition = 'none'; h.styl
 function reset() {
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
-  Object.assign(state, { t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
+  Object.assign(state, { revived: false, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
   Object.assign(player, { facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
   car.pos.set(20, 0, 2); car.heading = 0; car.speed = 0; car.g.rotation.set(0, 0, 0);
@@ -1542,7 +1548,58 @@ function gameOver() {
   state.mode = 'over'; hurtFlash(0);
   showScreen(`<div class="stamp">감염 확인</div><h1>여기까지<em>다</em></h1><p class="sub">거리는 다시 조용해졌다. 다음엔 차를 더 일찍 찾아보자.</p>
     <div class="stats"><span>${fmt(state.t)}<small>생존 시간</small></span><span>${state.kills}<small>처치</small></span><span>${state.bats}/3<small>배터리</small></span></div>
-    <button class="go" id="againBtn" type="button">다시 시작</button>`);
+    ${state.revived ? '' : `<button class="go" id="reviveBtn" type="button">${hasPass() ? '▶ 이어하기' : '▶ 광고 보고 이어하기'}</button>`}
+    <div class="btnrow"><button class="go2" id="againBtn" type="button">처음부터 다시</button></div>
+    ${hasPass() ? '<p class="sub" style="font-size:12px">광고 제거 패스 사용 중</p>' : `<button class="passlink" id="passBtn" type="button">광고 없이 이어하기: 광고 제거 패스 ${PASS_PRICE.toLocaleString('ko-KR')}원</button>`}`);
+  const rb = $('reviveBtn'); if (rb) rb.addEventListener('click', () => hasPass() ? revive() : showAd(revive));
+  const pb = $('passBtn'); if (pb) pb.addEventListener('click', buyPass);
+}
+// ---------- revive / ads / pass ----------
+// AD_CLIENT: AdSense publisher id (ca-pub-...) once H5 Games Ads is approved. Empty = test ad screen.
+const AD_CLIENT = '';
+const PASS_PRICE = 2900;
+function hasPass() { try { return localStorage.getItem('cz_adfree') === '1'; } catch (_) { return false; } }
+function setPass() { try { localStorage.setItem('cz_adfree', '1'); } catch (_) {} }
+try { if (new URLSearchParams(location.search).get('pass') === 'test') setPass(); } catch (_) {}
+if (AD_CLIENT) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + AD_CLIENT; sc.setAttribute('data-ad-frequency-hint', '30s'); sc.crossOrigin = 'anonymous'; document.head.appendChild(sc);
+  window.adsbygoogle = window.adsbygoogle || []; window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); }; adConfig({ preloadAdBreaks: 'on', sound: 'on' }); }
+function showAd(done) {
+  if (AD_CLIENT && window.adBreak) {
+    let given = false;
+    adBreak({ type: 'reward', name: 'revive',
+      beforeAd: () => { if (AC) AC.suspend(); },
+      afterAd: () => { if (AC) AC.resume(); },
+      beforeReward: (showAdFn) => showAdFn(),
+      adViewed: () => { given = true; },
+      adDismissed: () => {},
+      adBreakDone: () => { if (given) done(); else testAd(done); } });
+    return;
+  }
+  testAd(done);
+}
+function testAd(done) {
+  const box = document.createElement('div'); box.id = 'adbox';
+  box.innerHTML = '<div><div class="adframe">광고 자리 (테스트)<br>실제 광고는 광고 계정 연결 후 나와요</div><div class="cnt" id="adcnt">5</div></div>';
+  document.body.appendChild(box);
+  let n = 5; const iv = setInterval(() => { n--; const c = document.getElementById('adcnt'); if (c) c.textContent = n; if (n <= 0) { clearInterval(iv); box.remove(); done(); } }, 1000);
+}
+function buyPass() {
+  const box = document.createElement('div'); box.id = 'adbox';
+  box.innerHTML = `<div class="card"><div class="stamp">광고 제거 패스</div><h1 style="font-size:clamp(30px,6vw,48px)">${PASS_PRICE.toLocaleString('ko-KR')}<em>원</em></h1>
+    <p class="sub">죽었을 때 광고 없이 바로 이어할 수 있어요.<br>결제는 지금 연결 준비 중이에요.</p>
+    <button class="go2" id="passClose" type="button">닫기</button></div>`;
+  document.body.appendChild(box);
+  document.getElementById('passClose').addEventListener('click', () => box.remove());
+}
+function revive() {
+  state.revived = true;
+  Object.assign(player, { hp: 100, st: 100, act: null, actT: 0, combo: 0, queued: false, hurtCd: 0 });
+  if (player.ammo + player.reserve < 8) player.reserve += 8;
+  for (const z of zombies) { if (z.dead) continue; const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, d = Math.hypot(dx, dz);
+    if (d < 9) { const k = 9 / Math.max(d, 0.01); z.pos.x = player.pos.x + dx * k; z.pos.z = player.pos.z + dz * k; collide(z.pos, 0.4); z.stun = 2; } }
+  $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('hurt').style.opacity = 0;
+  if (AC && AC.state === 'suspended') AC.resume();
+  state.mode = 'play'; updateHud(true); toast('다시 일어났다', 1600);
 }
 function win() {
   state.mode = 'over';
