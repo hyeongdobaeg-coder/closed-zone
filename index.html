@@ -79,6 +79,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #btnFire{width:86px;height:86px;font-size:20px;right:max(26px,env(safe-area-inset-right,0px));bottom:max(26px,env(safe-area-inset-bottom,0px))}
 #btnReload{width:58px;height:58px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 100px);bottom:max(22px,env(safe-area-inset-bottom,0px))}
 #btnRoll{width:62px;height:62px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 196px);bottom:max(26px,env(safe-area-inset-bottom,0px))}
+#btnInv{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 154px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.15);padding:4px 0;cursor:pointer}
 #btnMusic{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 124px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.15);padding:4px 0;cursor:pointer}
 #btnSwap{width:54px;height:54px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 112px);bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + 74px)}
 #btnCar{width:64px;height:64px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 14px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 100px);border-color:var(--amber);color:var(--amber)}
@@ -152,6 +153,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   </div>
   <canvas id="minimap" width="236" height="236"></canvas>
   <button id="btnMusic" type="button">음악 켬 (M)</button>
+  <button id="btnInv" type="button">상하 반전 끔</button>
   <div id="cross"><i class="cring"></i><b class="cu"></b><b class="cd"></b><b class="cl"></b><b class="cr"></b><i id="crossDot"></i></div>
   <div id="toast"></div>
   <div id="prompt" hidden></div>
@@ -1114,7 +1116,7 @@ addEventListener('pointermove', e => {
     joy.x = dx / max; joy.y = -dy / max; $('joyKnob').style.transform = `translate(${dx}px,${dy}px)`;
   } else if (e.pointerId === look.id) {
     const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
-    cam.yaw -= dx * 0.0045 * lookK(); cam.pitch = clamp(cam.pitch - dy * 0.0032 * lookK(), -0.12, 0.75); look.t = state.t;
+    cam.yaw -= dx * 0.0045 * lookK(); cam.pitch = clamp(cam.pitch + (invY ? -dy : dy) * 0.0032 * lookK(), -0.12, 0.75); look.t = state.t;
     { let kx = e.clientX - look.sx, ky = e.clientY - look.sy; const d = Math.hypot(kx, ky); if (d > 40) { kx *= 40 / d; ky *= 40 / d; } $('lookKnob').style.transform = `translate(${kx}px,${ky}px)`; }
   }
 }, { passive: false });
@@ -1138,6 +1140,9 @@ holdBtn('btnFire', () => input.touchFire = true, () => input.touchFire = false);
 holdBtn('btnReload', () => startReload());
 holdBtn('btnSwap', () => swapWeapon());
 holdBtn('btnRoll', () => roll());
+let invY = false; try { invY = localStorage.getItem('cz_invY') === '1'; } catch (e) {}
+const invLabel = () => { $('btnInv').textContent = invY ? '상하 반전 켬' : '상하 반전 끔'; }; invLabel();
+$('btnInv').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); invY = !invY; try { localStorage.setItem('cz_invY', invY ? '1' : '0'); } catch (e2) {} invLabel(); toast(invY ? '시점 상하 반전 켬' : '시점 상하 반전 끔', 1000); });
 $('btnMusic').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); toggleMusic(); });
 holdBtn('btnCar', () => doAction());
 document.addEventListener('contextmenu', e => e.preventDefault());
@@ -1332,33 +1337,143 @@ function aptSpot(f, x0, x1, recessOk, avoid) {
   return p;
 }
 for (let f = 1; f <= APT.floors; f++) buildFloor(f);
+const SHOP = { 20: { L: 20, rects: [[2.2, 18.5, -4.3, 2.6], [15, 18, -8, -5.6]] }, 21: { L: 25, rects: [[1, 4.4, -2.9, 2.9], [5.4, 24.4, -1.1, 1.1]] } };
+function buildShops() {
+  const { H } = APT;
+  const plankTex = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { const v = 40 + Math.random() * 20 | 0; g.fillStyle = `rgb(${v + 22},${v + 10},${v})`; g.fillRect(0, i * 32, w, 32); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, i * 32, w, 2); g.fillRect((i * 97) % w, i * 32, 2, 32); } grime(g, w, h, 90, 0.15); }, 8, 8);
+  const carpetTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#2a1430'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = ['#5a2a6a', '#1a3a6a', '#6a3a1a'][i % 3]; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 5, 0, 7); g.fill(); } grime(g, w, h, 40, 0.2); }, 10, 8);
+  const barWall = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x6a4438, roughness: 0.9 });
+  const karaWall = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x4a3a6a, roughness: 0.9 });
+  const plane = (ox, L, D, mat, y, up) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(L + 2, D), mat); m.rotation.x = up ? -Math.PI / 2 : Math.PI / 2; m.position.set(ox + L / 2, y, 0); m.receiveShadow = true; scene.add(m); };
+  const fx = (f, x, z, r) => { const dead = r < 0.15, m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.5), dead ? aptMats.lampOff : aptMats.lampOn.clone()); m.position.set(x, H - 0.03, z); scene.add(m); APT.fixtures.push({ f, x, z, m, dead, flick: !dead && r < 0.45, seed: r * 50 }); };
+  const exitSign = (ox) => { const ex = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.22), aptMats.exit); ex.rotation.y = Math.PI / 2; ex.position.set(ox + 0.12, 2.5, 0); scene.add(ex); };
+  // ---- 호프 술집 ----
+  { const f = 20, ox = fx0(f), L = SHOP[f].L;
+    plane(ox, L, 20, new THREE.MeshStandardMaterial({ map: plankTex, roughness: 0.6, metalness: 0.05, envMap: ENV, envMapIntensity: 0.2 }), 0, true);
+    plane(ox, L, 20, new THREE.MeshStandardMaterial({ color: 0x2a2220, roughness: 0.95 }), H, false);
+    wallZ(ox, -5, 5, [[0, 1.6]], barWall); wallZ(ox + L, -5, 5, [], barWall);
+    wallX(5, ox, ox + L, [], barWall); wallX(-5, ox, ox + L, [[ox + 16.5, 1.2]], barWall);
+    wallX(-8.6, ox + 14.4, ox + 18.6, [], barWall); wallZ(ox + 14.4, -8.6, -5, [], barWall); wallZ(ox + 18.6, -8.6, -5, [], barWall);
+    exitSign(ox);
+    // counter, back shelf, bottles, stools
+    aBox(10, 1.05, 0.7, aptMats.wood, ox + 9, 0.52, 3.3, true); aBox(10.2, 0.06, 0.85, aptMats.steel, ox + 9, 1.08, 3.3, false);
+    aBox(10, 0.06, 0.3, aptMats.wood, ox + 9, 1.4, 4.78, false); aBox(10, 0.06, 0.3, aptMats.wood, ox + 9, 1.9, 4.78, false);
+    const bcol = [[0.2, 1.6, 0.5], [1.8, 0.9, 0.2], [0.4, 0.8, 1.8], [1.6, 0.3, 0.3], [1.5, 1.5, 1.2]].map(c => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c) }));
+    const bgeo = new THREE.CylinderGeometry(0.04, 0.05, 0.3, 6);
+    for (let i = 0; i < 36; i++) { const m = new THREE.Mesh(bgeo, bcol[i % 5]); m.position.set(ox + 4.3 + (i % 18) * 0.55, i < 18 ? 1.58 : 2.08, 4.78); scene.add(m); }
+    const stoolG = new THREE.CylinderGeometry(0.2, 0.14, 0.75, 10);
+    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(stoolG, aptMats.dark); m.position.set(ox + 5 + i * 1.6, 0.37, 2.5); if (i === 3) { m.rotation.z = 1.5; m.position.y = 0.2; } scene.add(m); }
+    // tables + chairs, booth along the south wall
+    for (const [x, z, tip] of [[5, -0.8, 0], [9.5, -1.6, 0], [13.5, -0.4, 1], [6.5, -3.2, 0], [11.5, -3.6, 0]]) {
+      if (tip) { const t = aBox(1.0, 1.0, 0.12, aptMats.wood, ox + x, 0.5, z, true); t.rotation.z = 0.1; }
+      else { aBox(1.0, 0.06, 1.0, aptMats.wood, ox + x, 0.76, z, false); aBox(0.5, 0.73, 0.5, aptMats.dark, ox + x, 0.37, z, true);
+        const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.16, 8), aptMats.glass); glass.position.set(ox + x + 0.2, 0.87, z); scene.add(glass); }
+      for (const [dx, dz] of [[0.75, 0], [-0.75, 0]]) aBox(0.4, 0.45, 0.4, aptMats.wood, ox + x + dx, 0.23, z + dz, false);
+      fx(f, ox + x, z, R());
+    }
+    aBox(9, 0.45, 0.75, aptMats.sofa, ox + 7, 0.23, -4.5, true); aBox(9, 0.6, 0.2, aptMats.sofa, ox + 7, 0.75, -4.82, false);
+    { const n = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.7), neonMat('BEER · 호프', 384, 120, 56, '#ff9a40')); n.position.set(ox + 9, 2.35, 4.85); n.rotation.y = Math.PI; scene.add(n); }
+    { const n = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), neonMat('OPEN', 256, 90, 56, '#ff3a6a')); n.position.set(ox + L - 0.12, 2.1, 0); n.rotation.y = -Math.PI / 2; scene.add(n); }
+    { const n = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.22), textPlate('창고', 160, 46, '#2a1a10', '#e0c090', 30)); n.position.set(ox + 16.5, 2.35, -4.88); scene.add(n); }
+    for (let i = 0; i < 4; i++) aBox(0.6, 0.6, 0.6, aptMats.card, ox + 14.9 + i * 0.6 + (i > 1 ? 1.2 : 0), 0.3, -8.2, true);
+    aBox(0.4, 1.8, 2.4, aptMats.steel, ox + 18.3, 0.9, -7.1, true);
+    fx(f, ox + 16.5, -6.8, 0.3); fx(f, ox + 2, 0, 0.9); fx(f, ox + 9, 3.6, 0.9); fx(f, ox + 17, 1.5, R());
+    for (let i = 0; i < 5; i++) splat(ox + 3 + R() * 15, 0.02, -4 + R() * 6, 1 + R() * 1.4);
+  }
+  // ---- 별빛 노래방 ----
+  { const f = 21, ox = fx0(f), L = SHOP[f].L, cw = 1.6, rd = 5.6;
+    plane(ox, L, 14, new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 0.95 }), 0, true);
+    plane(ox, L, 14, new THREE.MeshStandardMaterial({ color: 0x1a1422, roughness: 0.95 }), H, false);
+    wallZ(ox, -3.5, 3.5, [[0, 1.6]], karaWall); wallX(3.5, ox, ox + 5, [], karaWall); wallX(-3.5, ox, ox + 5, [], karaWall);
+    wallZ(ox + 5, -rd, -cw, [], karaWall); wallZ(ox + 5, cw, rd, [], karaWall);
+    exitSign(ox);
+    aBox(2.4, 1.0, 0.6, aptMats.dark, ox + 2.6, 0.5, 2.7, true);
+    { const n = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), neonMat('별빛 노래방', 384, 96, 50, '#ff45d0')); n.position.set(ox + 2.6, 2.3, 3.38); n.rotation.y = Math.PI; scene.add(n); }
+    SHOP[f].rooms = [];
+    const cents = [7.5, 12.5, 17.5, 22.5];
+    for (const s2 of [1, -1]) {
+      wallX(s2 * cw, ox + 5, ox + L, cents.map(c => [ox + c - 1.2, 1.0]), karaWall);
+      wallX(s2 * rd, ox + 5, ox + L, [], karaWall);
+      for (const b of [10, 15, 20, 25]) wallZ(ox + b, s2 > 0 ? cw : -rd, s2 > 0 ? rd : -cw, [], karaWall);
+      cents.forEach((c, k) => {
+        const x = ox + c, zc = s2 * 3.6, num = (s2 > 0 ? 1 : 5) + k;
+        aBox(4.4, 0.45, 0.7, aptMats.sofa, x, 0.23, s2 * (rd - 0.45), true); aBox(4.4, 0.55, 0.18, aptMats.sofa, x, 0.72, s2 * (rd - 0.18), false);
+        aBox(0.7, 0.45, 2.2, aptMats.sofa, x + 2.05, 0.23, s2 * 3.7, true);
+        aBox(1.5, 0.42, 0.7, aptMats.glass, x + 0.3, 0.21, zc, true);
+        const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.4, 1.6), map: canvasTex(192, 112, g => { const gr = g.createLinearGradient(0, 0, 192, 112); gr.addColorStop(0, ['#1a3a8a', '#6a1a6a', '#0a5a5a', '#5a2a0a'][k]); gr.addColorStop(1, '#05060a'); g.fillStyle = gr; g.fillRect(0, 0, 192, 112); g.fillStyle = '#ffffff'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.fillText('♪ ' + (1000 + Math.random() * 9000 | 0) + ' ♪', 96, 40); g.fillStyle = '#7af0ff'; g.fillText('살려줘 · 살려줘 · 살려줘', 96, 72); }) }));
+        tv.rotation.y = Math.PI / 2; tv.position.set(x - 2.38, 1.45, zc); scene.add(tv);
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.16), textPlate(num + '번방', 140, 64, '#1a0a20', '#ff9ae0', 30)); pl.position.set(x - 1.2, 2.3, s2 * (cw - 0.11)); if (s2 > 0) pl.rotation.y = Math.PI; scene.add(pl);
+        const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 1), aptMats.steel); ball.position.set(x, H - 0.35, zc); scene.add(ball);
+        fx(f, x, zc, R()); SHOP[f].rooms.push([x - ox - 0.9, s2 * 2.6]);
+        for (const rr of [[x - ox - 1.8, x - ox + 1.6, s2 > 0 ? 2.1 : -4.7, s2 > 0 ? 4.7 : -2.1]]) SHOP[f].rects.push(rr);
+      });
+    }
+    wallZ(ox + L, -cw, cw, [], karaWall);
+    for (let x = 6; x < L; x += 3.5) { for (const s2 of [1, -1]) { const strip = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.04, 0.04), new THREE.MeshBasicMaterial({ color: s2 > 0 ? new THREE.Color(2.2, 0.4, 1.8) : new THREE.Color(0.4, 1.6, 2.4) })); strip.position.set(ox + x + 1.5, H - 0.08, s2 * (cw - 0.14)); scene.add(strip); } fx(f, ox + x + 1.5, 0, R()); }
+    fx(f, ox + 2.5, 0, 0.9);
+    for (let i = 0; i < 4; i++) splat(ox + 2 + R() * 22, 0.02, (R() - 0.5) * 2, 1 + R() * 1.2);
+  }
+}
+buildShops();
+function shopSpot(f, avoid) {
+  const ox = fx0(f), rs = SHOP[f].rects; let p = new V3(ox + 3, 0, 0);
+  for (let t = 0; t < 60; t++) { const r = rs[Math.floor(Math.random() * rs.length)], x = ox + r[0] + Math.random() * (r[1] - r[0]), z = r[2] + Math.random() * (r[3] - r[2]);
+    if (!aptFree(x, z, 0.45)) continue; p = new V3(x, 0, z); if (!avoid || p.distanceTo(avoid) > 8) return p; }
+  return p;
+}
 const aptLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xe6eeff, 0, 11, 1.6); scene.add(l); return l; });
 // survivor: sits hugging her knees in the target flat
 APT.surv = rig({ female: true, skin: S(0xe0b49a, 0.6), lips: S(0x9a4f4a, 0.4), top: S(0x8a9098, 0.9), sleeve: S(0x8a9098, 0.9), bottom: S(0x2a3550, 0.8), shoe: S(0xdedad2, 0.7), hair: S(0x2a1a12, 0.5), eye: S(0x1a1210, 0.3) });
 { const s = APT.surv; s.hips.position.y = 0.42; for (const l of [s.legL, s.legR]) l.rotation.x = -1.35; for (const k of [s.kneeL, s.kneeR]) k.rotation.x = 1.55;
   s.armL.rotation.set(-0.55, 0, 0.12); s.armR.rotation.set(-0.55, 0, -0.12); s.elbowL.rotation.x = -1.35; s.elbowR.rotation.x = -1.35; s.head.rotation.x = 0.3; s.g.visible = false; scene.add(s.g); }
-// apartment entrance in the city: a building face near the plaza
-{
-  let best = null, bd = 1e9;
-  for (const [cx, cz, w, d] of buildingRects) for (const [x, z, nx, nz, span] of [[cx + w / 2, cz, 1, 0, d], [cx - w / 2, cz, -1, 0, d], [cx, cz + d / 2, 0, 1, w], [cx, cz - d / 2, 0, -1, w]]) {
-    if (span < 8) continue;
-    const ox = x + nx * 2.6, oz = z + nz * 2.6;
-    if (!freeAt(ox, oz, 1.3) || !freeAt(ox + nx * 3, oz + nz * 3, 1.3)) continue;
-    const sc = Math.abs(Math.hypot(ox, oz) - 40);
-    if (sc < bd) { bd = sc; best = { x: x + nx * 0.6, z: z + nz * 0.6, nx, nz, fx: x, fz: z }; }
-  }
-  APT.door = best;
-  if (best) {
-    const g = new THREE.Group(); g.position.set(best.fx, 0, best.fz); g.rotation.y = Math.atan2(best.nx, best.nz); scene.add(g);
-    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+// city entrances: three apartment towers (101~103동), a pub and a karaoke
+function neonMat(text, w, h, px, col, bg) {
+  return new THREE.MeshBasicMaterial({ transparent: true, color: new THREE.Color(1.9, 1.9, 1.9), map: canvasTex(w, h, g => { g.fillStyle = bg || 'rgba(10,6,14,0.85)'; g.fillRect(0, 0, w, h); g.strokeStyle = col; g.lineWidth = 5; g.shadowColor = col; g.shadowBlur = 14; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = col; g.font = `bold ${px}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); g.shadowBlur = 0; g.fillStyle = '#ffffff'; g.globalAlpha = 0.55; g.fillText(text, w / 2, h / 2 + 2); }) });
+}
+function buildFacade(b) {
+  const g = new THREE.Group(); g.position.set(b.fx, 0, b.fz); g.rotation.y = Math.atan2(b.nx, b.nz); scene.add(g);
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  if (b.kind === 'apt') {
     add(new THREE.BoxGeometry(2.8, 0.25, 1.6), corniceMat, 0, 2.95, 0.8);
     add(new THREE.BoxGeometry(0.25, 2.8, 0.3), aptMats.dark, -1.2, 1.4, 0.15); add(new THREE.BoxGeometry(0.25, 2.8, 0.3), aptMats.dark, 1.2, 1.4, 0.15);
     add(new THREE.PlaneGeometry(2.15, 2.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.5, 0.36) }), 0, 1.3, 0.07);
     add(new THREE.BoxGeometry(0.05, 2.6, 0.05), aptMats.dark, 0, 1.3, 0.1);
-    add(new THREE.PlaneGeometry(2.6, 0.5), textPlate('새벽아파트 101동', 512, 98, '#1c2630', '#f0ead4', 54), 0, 3.4, 0.08);
+    add(new THREE.PlaneGeometry(2.6, 0.5), textPlate(b.name, 512, 98, '#1c2630', '#f0ead4', 54), 0, 3.4, 0.08);
+    add(new THREE.PlaneGeometry(1.6, 1.6), textPlate(String(b.dong), 256, 256, '#d8d2c0', '#2a3a4a', 120), 0, 6.5, 0.06);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 1.6) })); lamp.position.set(0, 2.75, 0.9); g.add(lamp);
-    APT.glow = decal(best.x + best.nx * 1.6, best.z + best.nz * 1.6, 5, 0x6cff9a, 0);
+  } else {
+    const bar = b.kind === 'bar', col = bar ? '#ffb040' : '#ff45d0', col2 = bar ? '#ff5a3a' : '#45d0ff';
+    add(new THREE.BoxGeometry(3.4, 0.2, 1.2), aptMats.dark, 0, 2.85, 0.6);
+    add(new THREE.BoxGeometry(0.2, 2.8, 0.25), aptMats.dark, -1.5, 1.4, 0.12); add(new THREE.BoxGeometry(0.2, 2.8, 0.25), aptMats.dark, 1.5, 1.4, 0.12);
+    add(new THREE.PlaneGeometry(2.8, 2.6), new THREE.MeshBasicMaterial({ color: bar ? new THREE.Color(0.9, 0.5, 0.2) : new THREE.Color(0.6, 0.2, 0.7) }), 0, 1.3, 0.06);
+    add(new THREE.BoxGeometry(0.05, 2.6, 0.05), aptMats.dark, 0, 1.3, 0.1);
+    add(new THREE.PlaneGeometry(3.6, 0.9), neonMat(b.name, 512, 128, 64, col), 0, 3.6, 0.1);
+    add(new THREE.PlaneGeometry(1.2, 0.5), neonMat(bar ? 'BEER' : '♪ 24H', 256, 100, 52, col2), 0, 4.5, 0.1);
+    for (const x of [-1.75, 1.75]) add(new THREE.BoxGeometry(0.06, 2.6, 0.06), new THREE.MeshBasicMaterial({ color: new THREE.Color().setStyle(col2).multiplyScalar(2.2) }), x, 1.4, 0.3);
   }
+  b.glow = decal(b.x + b.nx * 1.6, b.z + b.nz * 1.6, 5, b.kind === 'apt' ? 0x6cff9a : b.kind === 'bar' ? 0xffa040 : 0xff50d0, 0);
+}
+APT.sites = [];
+{
+  const used = new Set();
+  const pickFace = (rad, gap) => {
+    let best = null, bd = 1e9;
+    buildingRects.forEach(([cx, cz, w, d], bi) => { if (used.has(bi)) return;
+      for (const [x, z, nx, nz, span] of [[cx + w / 2, cz, 1, 0, d], [cx - w / 2, cz, -1, 0, d], [cx, cz + d / 2, 0, 1, w], [cx, cz - d / 2, 0, -1, w]]) {
+        if (span < 8) continue;
+        const ox = x + nx * 2.6, oz = z + nz * 2.6;
+        if (!freeAt(ox, oz, 1.3) || !freeAt(ox + nx * 3, oz + nz * 3, 1.3)) continue;
+        if (APT.sites.some(q => Math.hypot(q.x - ox, q.z - oz) < gap)) continue;
+        const sc = Math.abs(Math.hypot(ox, oz) - rad);
+        if (sc < bd) { bd = sc; best = { x: x + nx * 0.6, z: z + nz * 0.6, nx, nz, fx: x, fz: z, bi }; }
+      } });
+    if (best) used.add(best.bi); return best;
+  };
+  for (const [kind, dong, name, rad] of [['apt', 101, '새벽아파트 101동', 40], ['apt', 102, '새벽아파트 102동', 58], ['apt', 103, '새벽아파트 103동', 76], ['bar', 0, '호프 술집', 50], ['kara', 0, '별빛 노래방', 66]]) {
+    const b = pickFace(rad, 22) || pickFace(rad, 10); if (!b) continue;
+    Object.assign(b, { kind, dong, name }); APT.sites.push(b); buildFacade(b);
+  }
+  APT.door = APT.tsite = APT.sites.find(q => q.kind === 'apt');
 }
 const fadeEl = $('fade');
 function fadeThen(fn) { fadeEl.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => { fadeEl.style.opacity = 0; }, 120); }, 380); }
@@ -1370,6 +1485,14 @@ function setInside(on) {
 }
 function visitFloor(f) {
   if (APT.visited[f]) return; APT.visited[f] = true;
+  if (f >= 20) {
+    for (let i = 0; i < 6; i++) { const z = spawnZombie(shopSpot(f, player.pos)); z.floor = f; z.speed *= 0.85; }
+    if (f === 20) { const q = shopSpot(f, player.pos); spawnPup(q.x, q.z, f); }
+    addPickup(Math.random() < 0.5 ? 'ammo' : 'med', shopSpot(f));
+    if (f === 20 && !APT.m.hasKit) addPickup('kit', new V3(fx0(f) + 16.5, 0, -7.2));
+    if (f === 21 && !APT.m.hasKey) { const r = SHOP[21].rooms[Math.floor(Math.random() * SHOP[21].rooms.length)]; addPickup('key', new V3(fx0(f) + r[0], 0, r[1])); }
+    return;
+  }
   const n = Math.min(5, 1 + Math.floor(f / 3));
   for (let i = 0; i < n; i++) {
     const p = aptSpot(f, 5, APT.L - 3, true, player.pos);
@@ -1377,19 +1500,39 @@ function visitFloor(f) {
   }
   if (f === 1) for (let i = 0; i < 3; i++) { const q = aptSpot(1, 6, APT.L - 10, true); spawnPup(q.x, q.z, 1); }
   if (f > 1) addPickup(Math.random() < 0.5 ? 'ammo' : 'med', aptSpot(f, 4, APT.L - 4, true));
-  if (f === APT.m.keyF && !APT.m.hasKey) addPickup('key', aptSpot(f, 12, APT.L - 3, true));
-  if (f === APT.m.kitF && !APT.m.hasKit) addPickup('kit', aptSpot(f, 12, APT.L - 3, true));
 }
-function enterApt() {
+function syncDong() {
+  const isT = APT.cur === APT.tsite;
+  for (const d of APT.doors) { const want = d === APT.target && isT && APT.tOpen;
+    d.open = want; d.room.visible = want; d.slide = want ? 1 : 0; d.mesh.position.x = d.x + (want ? 0.95 : 0);
+    const has = colliders.includes(d.col); if (want && has) colliders.splice(colliders.indexOf(d.col), 1); else if (!want && !has) colliders.push(d.col); }
+  APT.surv.g.visible = isT || APT.rescued;
+}
+function enterSite(st) {
   fadeThen(() => {
-    player.floor = 1; player.pos.set(fx0(1) + APT.L - 2.8, 0, 0); cam.yaw = -Math.PI / 2; player.facing = cam.yaw;
-    setInside(true); visitFloor(1); playS('gear', 0.5);
-    toast(APT.m.power ? `${APT.target.num}호를 찾아라` : "먼저 관리실 비상 전원을 켜라 · 복도 오른쪽 관리실", 2800);
+    APT.cur = st;
+    if (st.kind === 'apt') {
+      if (APT.lastDong !== st) {
+        for (let i = zombies.length - 1; i >= 0; i--) { const z = zombies[i]; if (z.floor > 0 && z.floor <= APT.floors) { scene.remove(z.h.g); zombies.splice(i, 1); } }
+        for (const q of pickups.filter(q => q.pos.x > fx0(1) - 10 && q.pos.x < fx0(APT.floors + 1) && (q.type === 'ammo' || q.type === 'med'))) removePickup(q);
+        for (let f = 1; f <= APT.floors; f++) delete APT.visited[f];
+        APT.lastDong = st;
+      }
+      syncDong();
+      player.floor = 1; player.pos.set(fx0(1) + APT.L - 2.8, 0, 0); cam.yaw = -Math.PI / 2; player.facing = cam.yaw;
+      setInside(true); visitFloor(1); playS('gear', 0.5);
+      toast(`${st.dong}동 · ` + (APT.m.power ? (st === APT.tsite ? `${APT.target.num}호를 찾아라` : `구조 요청은 ${APT.tsite.dong}동이다`) : '먼저 관리실 비상 전원을 켜라'), 2800);
+    } else {
+      const f = st.kind === 'bar' ? 20 : 21; player.floor = f; player.pos.set(fx0(f) + 1.3, 0, 0); cam.yaw = Math.PI / 2; player.facing = cam.yaw;
+      setInside(true); visitFloor(f); playS('gear', 0.4, 1.2);
+      toast(st.kind === 'bar' ? (APT.m.hasKit ? '호프 술집' : '호프 술집 · 안쪽 창고에 구급상자가 있다') : (APT.m.hasKey ? '별빛 노래방' : '별빛 노래방 · 관리인이 어느 방에 숨었다 · 마스터키를 찾아라'), 2800);
+    }
   });
 }
+function enterApt() { enterSite(APT.tsite); }
 function exitApt() {
   fadeThen(() => {
-    const d = APT.door; player.floor = -1; player.pos.set(d.x + d.nx * 2.2, 0, d.z + d.nz * 2.2); cam.yaw = Math.atan2(d.nx, d.nz); player.facing = cam.yaw;
+    const d = APT.cur || APT.tsite; player.floor = -1; player.pos.set(d.x + d.nx * 2.2, 0, d.z + d.nz * 2.2); cam.yaw = Math.atan2(d.nx, d.nz); player.facing = cam.yaw;
     setInside(false);
   });
 }
@@ -1418,9 +1561,9 @@ function rideTo(f) {
   });
 }
 function tryDoor(d) {
-  if (d === APT.target && !APT.m.hasKey) { playS('punch', 0.35, 1.3); toast(`${d.num}호 도어락이 고장났다 · 관리실 마스터키가 필요하다`, 2200, '#ff8a5a'); return; }
-  if (d !== APT.target) { playS('punch', 0.35, 1.3); playS('punch', 0.3, 1.25, 0.18); toast(`${d.num}호 · 잠겨 있다`, 900); return; }
-  d.open = true; d.room.visible = true; colliders.splice(colliders.indexOf(d.col), 1); playS('gear', 0.6, 1.2);
+  if (d === APT.target && APT.cur === APT.tsite && !APT.m.hasKey) { playS('punch', 0.35, 1.3); toast(`${d.num}호 도어락이 고장났다 · 관리실 마스터키가 필요하다`, 2200, '#ff8a5a'); return; }
+  if (d !== APT.target || APT.cur !== APT.tsite) { playS('punch', 0.35, 1.3); playS('punch', 0.3, 1.25, 0.18); toast(`${d.num}호 · 잠겨 있다`, 900); return; }
+  d.open = true; APT.tOpen = true; d.room.visible = true; colliders.splice(colliders.indexOf(d.col), 1); playS('gear', 0.6, 1.2);
   toast('문이 열렸다', 1200, '#6cff9a'); updateHud(true);
 }
 function survPose(sit) {
@@ -1432,10 +1575,10 @@ function survPose(sit) {
 function powerApt() {
   APT.m.power = true; playS('gear', 0.7, 0.7); if (AC) { tone('sawtooth', 60, 120, 0.25, 0.8); }
   if (APT.pwrMat) APT.pwrMat.color.setRGB(0.3, 2.2, 0.6);
-  toast(`비상 전원 ON · 엘리베이터 전 층 운행 · 마스터키는 ${APT.m.keyF}층에 있다`, 3200, '#6cff9a'); updateHud(true);
+  toast('비상 전원 ON · 관리인이 마스터키를 들고 별빛 노래방으로 도망쳤다', 3400, '#6cff9a'); updateHud(true);
 }
 function rescue() {
-  if (!APT.m.hasKit) { toast(`생존자가 다쳤다 · ${APT.m.kitF}층에서 구급상자를 찾아와라`, 2400, '#ff8a5a'); return; }
+  if (!APT.m.hasKit) { toast('생존자가 다쳤다 · 호프 술집 창고에서 구급상자를 찾아와라', 2600, '#ff8a5a'); return; }
   APT.rescued = true; survPose(false); playS('gear', 0.3, 1.4);
   toast('생존자가 따라온다 · 1층으로 내려가 탈출하라', 2800, '#6cff9a'); updateHud(true);
 }
@@ -1480,15 +1623,15 @@ function stage2Clear() {
 function setupStage2() {
   for (const p of pickups.filter(p => p.type === 'bat')) removePickup(p);
   for (const d of APT.doors) { if (d.open && !colliders.includes(d.col)) colliders.push(d.col); d.open = false; d.room.visible = false; d.mesh.position.x = d.x; }
-  APT.visited = {}; APT.rescued = APT.dogSpawned = APT.dogDead = false; survPose(true);
+  APT.visited = {}; APT.rescued = APT.dogSpawned = APT.dogDead = APT.tOpen = false; APT.cur = APT.lastDong = null; survPose(true);
   const cands = APT.doors.filter(d => d.f >= 10);
   const t = APT.target = cands[Math.floor(Math.random() * cands.length)];
+  { const ds = APT.sites.filter(q => q.kind === 'apt'); APT.door = APT.tsite = ds[Math.floor(Math.random() * ds.length)]; }
   { const pick = (lo, hi, no) => { let f; do f = lo + Math.floor(Math.random() * (hi - lo + 1)); while (no.includes(f)); return f; };
     const kf = pick(6, 12, [t.f]); APT.m = { power: false, keyF: kf, kitF: pick(2, 14, [t.f, kf]), hasKey: false, hasKit: false }; if (APT.pwrMat) APT.pwrMat.color.setRGB(2.4, 0.3, 0.2);
     for (const p of pickups.filter(p => p.type === 'key' || p.type === 'kit')) removePickup(p); }
   const s = APT.surv; s.g.visible = true; s.g.position.set(t.x + 1.5, 0, t.z + t.s * 3.9); s.g.rotation.y = t.s > 0 ? Math.PI : 0;
   const d = APT.door; player.pos.set(d.x + d.nx * 9, 0, d.z + d.nz * 9); collide(player.pos, 0.45); cam.yaw = Math.atan2(-d.nx, -d.nz); player.facing = cam.yaw;
-  if (APT.glow) APT.glow.material.opacity = 0.55;
   for (const p of pickups.filter(p => p.type === 'shotgun')) removePickup(p);
   if (!player.hasSG) { const sp = new V3(player.pos.x - d.nx * 4.5, 0, player.pos.z - d.nz * 4.5); collide(sp, 0.5); addPickup('shotgun', sp); }
   for (const k of [4, -4, 6, -6]) { const cx = player.pos.x + d.nz * k + d.nx * 2, cz = player.pos.z - d.nx * k + d.nz * 2; if (freeAt(cx, cz, 2.4)) { car.pos.set(cx, 0, cz); car.heading = Math.atan2(-d.nx, -d.nz); car.g.rotation.y = car.heading; car.g.position.copy(car.pos); break; } }
@@ -1496,6 +1639,11 @@ function setupStage2() {
 function currentAction() {
   if (state.mode !== 'play') return null;
   if (player.inCar) return { label: '하차', hint: 'E 하차 · W/S 가속/후진 · A/D 핸들', fn: toggleCar };
+  if (player.floor >= 20) {
+    const lx = player.pos.x - fx0(player.floor);
+    if (lx < 1.6 && Math.abs(player.pos.z) < 1.4) return { label: '나가기', hint: 'E 밖으로 나가기', fn: exitApt };
+    return null;
+  }
   if (player.floor > 0) {
     const lx = player.pos.x - fx0(player.floor), lz = player.pos.z;
     if (lx < 1.4 && Math.abs(lz) < 1.3) return { label: '층 선택', hint: 'E 엘리베이터 층 선택', fn: openElev };
@@ -1508,14 +1656,14 @@ function currentAction() {
     return null;
   }
   if (player.pos.distanceTo(car.pos) < 3.6) return { label: '탑승', hint: 'E 차에 타기', fn: toggleCar };
-  if (state.stage === 2 && APT.door && Math.hypot(player.pos.x - APT.door.x, player.pos.z - APT.door.z) < 2.8) return { label: '입장', hint: 'E 아파트로 들어가기', fn: enterApt };
+  if (state.stage === 2) for (const st of APT.sites) if (Math.hypot(player.pos.x - st.x, player.pos.z - st.z) < 2.8) return { label: '입장', hint: `E ${st.name} 들어가기`, fn: () => enterSite(st) };
   return null;
 }
 function doAction() { const a = currentAction(); if (a) a.fn(); }
 function updateApt(dt) {
   const inside = player.floor > 0;
   for (const l of aptLights) l.intensity = 0;
-  if (APT.glow) APT.glow.material.opacity = state.stage === 2 && !inside ? 0.45 + Math.sin(state.t * 3) * 0.15 : 0;
+  { const gs = goalSite(); for (const st of APT.sites) st.glow.material.opacity = state.stage === 2 && !inside ? (st === gs ? 0.5 + Math.sin(state.t * 3) * 0.18 : 0.14) : 0; }
   for (const d of APT.doors) if (d.open && d.slide < 1) { d.slide = Math.min(1, d.slide + dt * 1.6); d.mesh.position.x = d.x + d.slide * 0.95; }
   if (!inside) return;
   if (APT.rescued) {
@@ -1529,7 +1677,7 @@ function updateApt(dt) {
   const near = APT.fixtures.filter(x => x.f === player.floor && !x.dead).map(x => [x, Math.hypot(x.x - player.pos.x, x.z - player.pos.z)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
   near.forEach(([x], i) => {
     let on = 1; if (x.flick) { on = Math.sin(state.t * 11 + x.seed) > -0.6 || Math.random() < 0.3 ? 1 : 0.05; x.m.material.color.setScalar(on > 0.5 ? 2.2 : 0.1); }
-    aptLights[i].position.set(x.x, APT.H - 0.3, x.z); aptLights[i].intensity = 0.95 * on;
+    aptLights[i].color.setHex(player.floor === 20 ? 0xffa060 : player.floor === 21 ? (i % 2 ? 0xff60d8 : 0x60c8ff) : 0xe6eeff); aptLights[i].position.set(x.x, APT.H - 0.3, x.z); aptLights[i].intensity = 0.95 * on;
   });
 }
 // first-person view model
@@ -1908,11 +2056,11 @@ function toggleCar() {
 const mm = $('minimap').getContext('2d');
 let hudCache = {};
 function aptObjective(t) {
-  const m = APT.m, fl = player.floor > 0 ? `${player.floor}층 · ` : '';
-  if (!m.power) return `${fl}미션 1/3 · 1층 관리실에서 비상 전원 켜기`;
-  if (!m.hasKey) return `${fl}미션 2/3 · ${m.keyF}층 복도에서 마스터키 찾기`;
-  if (!m.hasKit) return `${fl}미션 3/3 · ${m.kitF}층에서 구급상자 찾기`;
-  return `${fl}${t.f}층 ${t.num}호 · ${t.open ? '생존자 구조' : '문 열고 생존자 구조'}`;
+  const m = APT.m, T = APT.tsite, fl = player.floor === 20 ? '술집 · ' : player.floor === 21 ? '노래방 · ' : player.floor > 0 ? `${APT.cur ? APT.cur.dong + '동 ' : ''}${player.floor}층 · ` : '';
+  if (!m.power) return `${fl}미션 1/3 · 아파트 1층 관리실 비상 전원 켜기`;
+  if (!m.hasKey) return `${fl}미션 2/3 · 별빛 노래방에서 마스터키 찾기`;
+  if (!m.hasKit) return `${fl}미션 3/3 · 호프 술집에서 구급상자 찾기`;
+  return `${fl}${T.dong}동 ${t.num}호 · ${APT.tOpen ? '생존자 구조' : '문 열고 생존자 구조'}`;
 }
 function updateHud(force) {
   const h = { mp: APT.m.power, mk: APT.m.hasKey, mt: APT.m.hasKit, rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
@@ -1929,10 +2077,14 @@ function updateHud(force) {
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
   $('objText').textContent = h.b >= 3 ? '배터리 3/3 · 광장 무전탑으로!' : `배터리 ${h.b}/3 · 광장 무전탑으로 가져가기`;
 }
+function goalSite() {
+  if (!APT.target) return null; const m = APT.m, find = k => APT.sites.find(q => q.kind === k);
+  return APT.rescued ? APT.tsite : !m.power ? APT.tsite : !m.hasKey ? find('kara') : !m.hasKit ? find('bar') : APT.tsite;
+}
 function currentGoal() {
   if (state.mode !== 'play' || player.fp || player.floor > 0) return null;
   const px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
-  if (state.stage === 2) return APT.door ? { x: APT.door.x, z: APT.door.z, label: APT.rescued ? '출구' : '아파트 입구' } : null;
+  if (state.stage === 2) { const g = goalSite(); return g ? { x: g.x, z: g.z, label: g.kind === 'apt' ? `${g.dong}동` : g.kind === 'bar' ? '술집' : '노래방' } : null; }
   if (state.bossSpawned && !state.bossDead && state.boss) return { x: state.boss.pos.x, z: state.boss.pos.z, label: '보스', boss: true };
   if (state.bats >= 3) return { x: tower.position.x, z: tower.position.z, label: '무전탑' };
   let best = null, bd = 1e9;
@@ -1951,7 +2103,7 @@ function drawMinimap() {
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb');
   for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' ? 3.4 : 1.5, p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
   if (!player.inCar) { dot(car.pos.x, car.pos.z, 4.2, '#14110c'); dot(car.pos.x, car.pos.z, 3.4, '#ffb040'); }
-  if (state.stage === 2 && APT.door) dot(APT.door.x, APT.door.z, 3.6, '#6cff9a');
+  if (state.stage === 2) for (const st of APT.sites) dot(st.x, st.z, st === APT.tsite ? 4 : 3, st.kind === 'apt' ? (st === APT.tsite ? '#6cff9a' : '#3a8a5a') : st.kind === 'bar' ? '#ffa040' : '#ff50d0');
   for (const z of zombies) if (!z.dead && (z.alert > 0 || Math.hypot(z.pos.x - px, z.pos.z - pz) < 26)) dot(z.pos.x, z.pos.z, 1.5, '#d0302a');
   mm.restore(); mm.setTransform(1, 0, 0, 1, 0, 0);
   // far battery arrows on ring
@@ -2405,7 +2557,7 @@ function start(n) {
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
   state.mode = 'play';
-  toast(n === 2 ? `새벽아파트 101동 ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
+  toast(n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
   if (isTouch) { try { const el = document.documentElement; el.requestFullscreen && el.requestFullscreen().catch(() => {}); } catch (_) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }
 }
 $('startBtn').addEventListener('click', () => start(1)); $('st2Btn').addEventListener('click', () => start(2));
