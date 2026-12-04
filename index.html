@@ -79,6 +79,17 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #adbox{position:fixed;inset:0;z-index:60;background:#000;display:grid;place-items:center;text-align:center;color:var(--ink)}
 #adbox .adframe{width:min(560px,86vw,calc(68vh * 16 / 9));aspect-ratio:16/9;border:1px dashed #555;display:grid;place-items:center;color:var(--dim);font-size:14px}
 #adbox .cnt{font-family:var(--display);font-size:20px;margin-top:12px}
+#bossBar{margin-top:6px;display:grid;gap:3px;justify-items:center;font-size:11px;letter-spacing:.24em;color:#ff6a5a;font-weight:700}
+#bossBar .bb{width:min(320px,40vw);height:7px;background:rgba(0,0,0,.55);border:1px solid rgba(255,90,74,.55)}
+#bossBar i{display:block;height:100%;background:#c8322a;transform-origin:left;transition:transform .15s}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}
+#elev{position:fixed;inset:0;display:grid;place-items:center;z-index:45;background:rgba(0,0,0,.35)}
+#elev .ep{background:linear-gradient(#7d8288,#4e5257);border:1px solid #9aa0a6;padding:16px 20px;display:grid;gap:12px;justify-items:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#elev .et{font-size:12px;letter-spacing:.2em;color:#101214;font-weight:700}
+#elevBtns{display:grid;grid-template-columns:repeat(5,auto);gap:10px}
+#elevBtns .eb{width:52px;height:52px;border-radius:50%;border:2px solid #c8ccd2;background:#202326;color:#ffd27a;font-family:var(--display);font-size:22px;cursor:pointer}
+#elevBtns .eb.cur{color:#555;border-color:#555}
+@media (max-height:440px){ #elevBtns .eb{width:46px;height:46px;font-size:19px} }
 .go:disabled{opacity:.5;cursor:wait}
 .go:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .stats{font-family:var(--display);font-size:20px;display:flex;justify-content:center;gap:26px;font-variant-numeric:tabular-nums}
@@ -102,6 +113,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   <div class="topc">
     <div class="clock"><span id="timeText">00:00</span> · 처치 <span id="killText">0</span></div>
     <div class="obj" id="objText">배터리 0/3 · 광장 무전탑으로 가져가기</div>
+    <div id="bossBar" hidden><span>거대 좀비</span><div class="bb"><i id="bossFill"></i></div></div>
   </div>
   <canvas id="minimap" width="236" height="236"></canvas>
   <button id="btnMusic" type="button">음악 켬 (M)</button>
@@ -133,9 +145,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
       <div><h3>키보드 · 마우스</h3><b>WASD</b> 이동 · <b>Shift</b> 달리기<br><b>마우스</b> 시점 · <b>클릭/Space</b> 사격<br><b>R</b> 장전 · <b>Q</b> 총/검 · <b>C</b> 구르기<br><b>E</b> 차 타기/내리기 · <b>M</b> 음악</div>
     </div>
     <button class="go" id="startBtn" type="button">생존 시작</button>
+    <button class="go2" id="st2Btn" type="button" disabled>스테이지 2 · 아파트 바로 하기</button>
     <p style="font-size:10px;opacity:.45;margin-top:10px;line-height:1.5">효과음: Oculus Audio Pack (Meta, CC BY 4.0) · Zombies Sound Pack (OpenGameArt, CC0) · 주인공: Mixamo</p>
   </div>
 </div>
+<div id="fade"></div>
+<div id="elev" hidden><div class="ep"><div class="et">엘리베이터 · 층 선택</div><div id="elevBtns"></div><button class="go2" id="elevX" type="button">닫기</button></div></div>
 <div id="rotate"><div><b>가로로 돌려주세요</b>휴대폰을 눕히면 게임이 더 넓게 보여요.</div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -227,7 +242,7 @@ scene.fog = new THREE.FogExp2(FOG, 0.028);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 170);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
-scene.add(new THREE.AmbientLight(0x3c4660, 0.6));
+const amb = new THREE.AmbientLight(0x3c4660, 0.6); scene.add(amb);
 scene.add(new THREE.HemisphereLight(0x52607e, 0x0c0c0c, 0.35));
 const moon = new THREE.DirectionalLight(0x8090b8, 0.32); moon.position.set(-30, 60, 20); scene.add(moon);
 const flash = new THREE.SpotLight(0xfff0cc, 2.6, 36, 0.45, 0.55, 1.2); scene.add(flash, flash.target);
@@ -548,7 +563,7 @@ function collide(p, r) {
       if (m === l) p.x = c.minX - r; else if (m === rr) p.x = c.maxX + r; else if (m === t) p.z = c.minZ - r; else p.z = c.maxZ + r;
     }
   }
-  p.x = clamp(p.x, -LIM, LIM); p.z = clamp(p.z, -LIM, LIM);
+  if (p.x < 300) { p.x = clamp(p.x, -LIM, LIM); p.z = clamp(p.z, -LIM, LIM); }
   return hit;
 }
 function freeAt(x, z, r) { for (const c of colliders) if (x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) return false; return Math.abs(x) < LIM && Math.abs(z) < LIM; }
@@ -811,7 +826,7 @@ function initAudio() {
   } catch (e) { AC = null; }
 }
 const SAMPLES = {}, SAMPLE_SET = { groan: 4, snarl: 3, hurt: 3, swish: 3, slash: 2, punch: 1, kick: 1, shell: 2, stepw: 3, stepr: 3, gear: 1, creepy: 1, rain: 0 };
-let rev = null;
+let rev = null, rainGain = null;
 function loadSamples() {
   try { // short street reverb for gunshots
     const L = AC.sampleRate * 1.4, ir = AC.createBuffer(2, L, AC.sampleRate);
@@ -822,7 +837,7 @@ function loadSamples() {
     const file = k ? n + i : n;
     fetch('sfx/' + file + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))).then(buf => {
       (SAMPLES[n] = SAMPLES[n] || []).push(buf);
-      if (n === 'rain') { const s = AC.createBufferSource(); s.buffer = buf; s.loop = true; const g = AC.createGain(); g.gain.value = 0.5; s.connect(g).connect(master); s.start(); }
+      if (n === 'rain') { const s = AC.createBufferSource(); s.buffer = buf; s.loop = true; const g = AC.createGain(); g.gain.value = player.floor > 0 ? 0.1 : 0.5; rainGain = g; s.connect(g).connect(master); s.start(); }
     }).catch(() => {});
   }
 }
@@ -953,7 +968,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyQ') swapWeapon();
   if (e.code === 'KeyC' || e.code === 'ControlLeft') roll();
   if (e.code === 'KeyM') toggleMusic();
-  if (e.code === 'KeyE') toggleCar();
+  if (e.code === 'KeyE') doAction();
+  if (!$('elev').hidden) { const n = +e.key; if (n >= 1 && n <= APT.floors) rideTo(n); if (e.code === 'Escape') closeElev(); }
   if (e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1009,9 +1025,339 @@ holdBtn('btnReload', () => startReload());
 holdBtn('btnSwap', () => swapWeapon());
 holdBtn('btnRoll', () => roll());
 $('btnMusic').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); toggleMusic(); });
-holdBtn('btnCar', () => toggleCar());
+holdBtn('btnCar', () => doAction());
 document.addEventListener('contextmenu', e => e.preventDefault());
 
+// ---------- stage 2: apartment (first person inside) ----------
+// Each floor is built side by side far east of the city (x >= 680) so the existing y=0 movement,
+// collision and zombie code work unchanged; the elevator just moves the player between floors.
+const APT = { floors: 5, L: 34, W: 1.7, H: 2.9, base: 600, gap: 80, units: [[9, 1], [9, -1], [22, 1], [22, -1]],
+  doors: [], fixtures: [], target: null, visited: {}, door: null, surv: null, wallsByFloor: {} };
+const fx0 = f => APT.base + f * APT.gap;
+function canvasTex(w, h, draw, rx, ry) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  if (rx) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry || 1); }
+  return t;
+}
+function grime(g, w, h, n, a) { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${20 + Math.random() * 30 | 0},${18 + Math.random() * 20 | 0},${14 + Math.random() * 14 | 0},${Math.random() * a})`; const r = 2 + Math.random() * 18; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, r, 0, 7); g.fill(); } }
+const aptWallTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#b9b3a3'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#56645a'; g.fillRect(0, h * 0.66, w, h * 0.34);
+  g.fillStyle = '#3e4a42'; g.fillRect(0, h * 0.655, w, 4);
+  grime(g, w, h, 260, 0.08);
+  for (let i = 0; i < 6; i++) { const x = Math.random() * w; const gr = g.createLinearGradient(x, 0, x, h); gr.addColorStop(0, 'rgba(40,30,20,0.18)'); gr.addColorStop(1, 'rgba(40,30,20,0)'); g.fillStyle = gr; g.fillRect(x, 0, 3 + Math.random() * 6, h * (0.3 + Math.random() * 0.5)); }
+});
+aptWallTex.wrapS = THREE.RepeatWrapping;
+const aptFloorTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#6f6a62'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2500; i++) { const v = 70 + Math.random() * 90 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+  g.strokeStyle = '#3c3934'; g.lineWidth = 3; g.strokeRect(0, 0, w / 2, h / 2); g.strokeRect(w / 2, 0, w / 2, h / 2); g.strokeRect(0, h / 2, w / 2, h / 2); g.strokeRect(w / 2, h / 2, w / 2, h / 2);
+  grime(g, w, h, 120, 0.12);
+}, (APT.L + 4) / 2, 8);
+const aptMats = {
+  wall: new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x8e897e, roughness: 0.92 }),
+  floor: new THREE.MeshStandardMaterial({ map: aptFloorTex, roughness: 0.55, metalness: 0.05, envMap: ENV, envMapIntensity: 0.25 }),
+  ceil: new THREE.MeshStandardMaterial({ color: 0x77746e, roughness: 0.95 }),
+  door: new THREE.MeshStandardMaterial({ color: 0x4a3a30, roughness: 0.5, metalness: 0.35, envMap: ENV, envMapIntensity: 0.3 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.3, metalness: 0.85, envMap: ENV, envMapIntensity: 0.6 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.6, metalness: 0.4 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x1a2a38, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.55, envMap: ENV }),
+  lampOn: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.3, 2.1) }),
+  lampOff: new THREE.MeshBasicMaterial({ color: 0x24262a }),
+  wood: new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 0.8 }),
+  cloth: new THREE.MeshStandardMaterial({ color: 0x6a7480, roughness: 0.95 }),
+  exit: new THREE.MeshBasicMaterial({ map: canvasTex(128, 48, (g, w, h) => { g.fillStyle = '#0c8a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8fff0'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('비상구', w / 2, h / 2 + 1); }), color: new THREE.Color(1.6, 1.6, 1.6) }),
+};
+const bloodTex = canvasTex(128, 128, (g, w, h) => {
+  for (let i = 0; i < 26; i++) { const r = 4 + Math.random() * 22, a = Math.random() * 6.28, d = Math.random() * 34; g.fillStyle = `rgba(${70 + Math.random() * 30 | 0},6,6,${0.55 + Math.random() * 0.4})`; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r, 0, 7); g.fill(); }
+  for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(80,8,8,0.8)'; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, Math.random() * 3, 0, 7); g.fill(); }
+});
+const bloodSplatMat = new THREE.MeshBasicMaterial({ map: bloodTex, transparent: true, depthWrite: false, color: 0x8a8a8a });
+function splat(x, y, z, s, ry, vertical) {
+  const m = new THREE.Mesh(decalGeo, bloodSplatMat); m.scale.set(s, s, 1);
+  if (vertical) { m.rotation.y = ry; } else { m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6; }
+  m.position.set(x, y, z); m.renderOrder = 1; scene.add(m); return m;
+}
+function textPlate(text, w, h, bg, fg, px) {
+  return new THREE.MeshStandardMaterial({ map: canvasTex(w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = `bold ${px}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }), roughness: 0.5, metalness: 0.3 });
+}
+function aBox(w, h, d, mat, x, y, z, solid, uv) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  if (uv) { const u = geo.attributes.uv; const dims = [d, d, w, w, w, w]; for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; u.setX(i, u.getX(i) * dims[f] / 2.6); } }
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = !!solid; scene.add(m);
+  if (solid) { solidMeshes.push(m); m.userData.col = addCol(x, z, w, d); }
+  return m;
+}
+// wall along x at z, from x0 to x1, with door gaps [[cx, width]]
+function wallX(z, x0, x1, gaps, mat) {
+  const { H } = APT; let s = x0;
+  for (const [cx, gw] of gaps.sort((a, b) => a[0] - b[0])) { if (cx - gw / 2 > s) aBox(cx - gw / 2 - s, H, 0.2, mat, (s + cx - gw / 2) / 2, H / 2, z, true, true); aBox(gw, H - 2.15, 0.2, mat, cx, 2.15 + (H - 2.15) / 2, z, false, true); s = cx + gw / 2; }
+  if (x1 > s) aBox(x1 - s, H, 0.2, mat, (s + x1) / 2, H / 2, z, true, true);
+}
+function wallZ(x, z0, z1, gaps, mat) {
+  const { H } = APT; let s = z0;
+  for (const [cz, gw] of gaps) { if (cz - gw / 2 > s) aBox(0.2, H, cz - gw / 2 - s, mat, x, H / 2, (s + cz - gw / 2) / 2, true, true); aBox(0.2, H - 2.2, gw, mat, x, 2.2 + (H - 2.2) / 2, cz, false, true); s = cz + gw / 2; }
+  if (z1 > s) aBox(0.2, H, z1 - s, mat, x, H / 2, (s + z1) / 2, true, true);
+}
+function buildFloor(f) {
+  const ox = fx0(f), { L, W, H } = APT;
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(L + 4, 16), aptMats.floor); fl.rotation.x = -Math.PI / 2; fl.position.set(ox + (L - 4) / 2 + 1, 0, 0); fl.receiveShadow = true; scene.add(fl);
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(L + 4, 16), aptMats.ceil); ce.rotation.x = Math.PI / 2; ce.position.set(ox + (L - 4) / 2 + 1, H, 0); scene.add(ce);
+  const unitGaps = s => f === 1 ? [] : APT.units.filter(u => u[1] === s).map(u => [ox + u[0], 1.1]);
+  wallX(W, ox, ox + L, unitGaps(1), aptMats.wall);
+  wallX(-W, ox, ox + L, unitGaps(-1), aptMats.wall);
+  // west wall with elevator opening, elevator car behind it
+  wallZ(ox, -W, W, [[0, 1.6]], aptMats.wall);
+  aBox(0.2, H, 2.6, aptMats.steel, ox - 2.5, H / 2, 0, true);
+  aBox(2.5, H, 0.2, aptMats.steel, ox - 1.25, H / 2, 1.3, true);
+  aBox(2.5, H, 0.2, aptMats.steel, ox - 1.25, H / 2, -1.3, true);
+  for (const s of [-1, 1]) aBox(0.16, 2.2, 0.12, aptMats.steel, ox + 0.1, 1.1, s * 0.86, false);
+  aBox(0.16, 0.12, 1.84, aptMats.steel, ox + 0.1, 2.26, 0, false);
+  const ind = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.26), new THREE.MeshBasicMaterial({ map: canvasTex(128, 64, g => { g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#ff5a3a'; g.font = 'bold 46px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(f + 'F', 64, 34); }), color: new THREE.Color(1.6, 1.6, 1.6) }));
+  ind.rotation.y = Math.PI / 2; ind.position.set(ox + 0.12, 2.55, 0); scene.add(ind);
+  const pan = aBox(0.04, 0.42, 0.22, aptMats.dark, ox - 0.12, 1.25, 1.12, false);
+  for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.CircleGeometry(0.018, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.2, 0.5) })); b.rotation.y = Math.PI / 2; b.position.set(ox - 0.095, 1.1 + k * 0.065, 1.12); scene.add(b); }
+  // east end
+  if (f === 1) {
+    wallZ(ox + L, -W, W, [[0, 1.8]], aptMats.wall);
+    aBox(0.06, 2.2, 1.8, aptMats.glass, ox + L, 1.1, 0, true);
+    aBox(0.08, 2.2, 0.06, aptMats.dark, ox + L - 0.02, 1.1, 0, false);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.42), textPlate('새벽아파트 101동', 512, 84, '#1c2630', '#e8e2cc', 46)); sg.rotation.y = -Math.PI / 2; sg.position.set(ox + L - 0.12, 2.5, 0); scene.add(sg);
+    const mb = new THREE.Mesh(new THREE.BoxGeometry(4, 1.3, 0.22), new THREE.MeshStandardMaterial({ map: canvasTex(256, 96, g => { g.fillStyle = '#8a8c86'; g.fillRect(0, 0, 256, 96); g.strokeStyle = '#4a4c48'; g.lineWidth = 2; for (let i = 0; i <= 10; i++) { g.beginPath(); g.moveTo(i * 25.6, 0); g.lineTo(i * 25.6, 96); g.stroke(); } for (let j = 0; j <= 4; j++) { g.beginPath(); g.moveTo(0, j * 24); g.lineTo(256, j * 24); g.stroke(); } grime(g, 256, 96, 60, 0.15); }), roughness: 0.5, metalness: 0.5 }));
+    mb.position.set(ox + 12, 1.35, W - 0.2); scene.add(mb);
+    const ofc = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.9), aptMats.glass); ofc.position.set(ox + 22, 1.5, -W + 0.12); scene.add(ofc);
+    const ot = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.26), textPlate('관리실', 192, 56, '#20262c', '#d8d2c0', 34)); ot.position.set(ox + 22, 2.15, -W + 0.12); scene.add(ot);
+  } else {
+    wallZ(ox + L, -W, W, [], aptMats.wall);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ color: 0x14202c })); win.rotation.y = -Math.PI / 2; win.position.set(ox + L - 0.11, 1.55, 0); scene.add(win);
+    const ex = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.22), aptMats.exit); ex.rotation.y = -Math.PI / 2; ex.position.set(ox + L - 0.11, 2.6, 0); scene.add(ex);
+  }
+  // unit doors + the room behind each
+  if (f > 1) APT.units.forEach(([dx, s], k) => {
+    const num = f * 100 + k + 1, x = ox + dx, z = s * APT.W;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.12, 0.07), aptMats.door); mesh.position.set(x, 1.06, z - s * 0.02); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+    const knob = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.06), aptMats.steel); knob.position.set(0.38, 0, -s * 0.05); mesh.add(knob);
+    const col = addCol(x, z, 1.1, 0.24);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.16), textPlate(String(num), 160, 72, '#d8d4c8', '#202020', 48)); pl.position.set(x, 2.32, z - s * 0.111); if (s > 0) pl.rotation.y = Math.PI; scene.add(pl);
+    const room = new THREE.Group(); room.visible = false; scene.add(room);
+    const zb = z + s * 4.6;
+    aBox(4.8, H, 0.2, aptMats.wall, x, H / 2, zb, true, true);
+    for (const sx of [-1, 1]) aBox(0.2, H, 4.6, aptMats.wall, x + sx * 2.4, H / 2, z + s * 2.3, true, true);
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.45, 2.0), aptMats.cloth); bed.position.set(x - 1.6, 0.23, z + s * 3.2); room.add(bed);
+    const tb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.6), aptMats.wood); tb.position.set(x + 1.7, 0.35, z + s * 1.4); room.add(tb);
+    APT.doors.push({ f, num, x, z, s, mesh, col, room, open: false, slide: 0 });
+  });
+  // ceiling fixtures (a few broken or flickering)
+  for (let x = 3; x < L - 1; x += 5.5) {
+    const r = R(), dead = r < 0.18, flick = !dead && r < 0.45;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.22), dead ? aptMats.lampOff : aptMats.lampOn.clone()); m.position.set(ox + x, H - 0.03, 0); scene.add(m);
+    APT.fixtures.push({ f, x: ox + x, z: 0, m, dead, flick, seed: R() * 50 });
+  }
+  { const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.6), aptMats.lampOn.clone()); m.position.set(ox - 1.25, H - 0.03, 0); scene.add(m); APT.fixtures.push({ f, x: ox - 1.25, z: 0, m, dead: false, flick: false, seed: 0 }); }
+  // blood
+  for (let i = 0; i < 2 + f % 3; i++) splat(ox + 4 + R() * (L - 8), 0.02, (R() - 0.5) * 2, 1 + R() * 1.6);
+  if (f > 1) splat(ox + 6 + R() * (L - 12), 1.2 + R() * 0.6, (R() < 0.5 ? 1 : -1) * (W - 0.11), 1.2 + R(), R() < 0.5 ? Math.PI : 0, true);
+}
+for (let f = 1; f <= APT.floors; f++) buildFloor(f);
+const aptLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xe6eeff, 0, 8.5, 1.7); scene.add(l); return l; });
+// survivor: sits hugging her knees in the target flat
+APT.surv = rig({ female: true, skin: S(0xe0b49a, 0.6), lips: S(0x9a4f4a, 0.4), top: S(0x8a9098, 0.9), sleeve: S(0x8a9098, 0.9), bottom: S(0x2a3550, 0.8), shoe: S(0xdedad2, 0.7), hair: S(0x2a1a12, 0.5), eye: S(0x1a1210, 0.3) });
+{ const s = APT.surv; s.hips.position.y = 0.42; for (const l of [s.legL, s.legR]) l.rotation.x = -1.35; for (const k of [s.kneeL, s.kneeR]) k.rotation.x = 1.55;
+  s.armL.rotation.set(-0.55, 0, 0.12); s.armR.rotation.set(-0.55, 0, -0.12); s.elbowL.rotation.x = -1.35; s.elbowR.rotation.x = -1.35; s.head.rotation.x = 0.3; s.g.visible = false; scene.add(s.g); }
+// apartment entrance in the city: a building face near the plaza
+{
+  let best = null, bd = 1e9;
+  for (const [cx, cz, w, d] of buildingRects) for (const [x, z, nx, nz, span] of [[cx + w / 2, cz, 1, 0, d], [cx - w / 2, cz, -1, 0, d], [cx, cz + d / 2, 0, 1, w], [cx, cz - d / 2, 0, -1, w]]) {
+    if (span < 8) continue;
+    const ox = x + nx * 2.6, oz = z + nz * 2.6;
+    if (!freeAt(ox, oz, 1.3) || !freeAt(ox + nx * 3, oz + nz * 3, 1.3)) continue;
+    const sc = Math.abs(Math.hypot(ox, oz) - 40);
+    if (sc < bd) { bd = sc; best = { x: x + nx * 0.6, z: z + nz * 0.6, nx, nz, fx: x, fz: z }; }
+  }
+  APT.door = best;
+  if (best) {
+    const g = new THREE.Group(); g.position.set(best.fx, 0, best.fz); g.rotation.y = Math.atan2(best.nx, best.nz); scene.add(g);
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+    add(new THREE.BoxGeometry(2.8, 0.25, 1.6), corniceMat, 0, 2.95, 0.8);
+    add(new THREE.BoxGeometry(0.25, 2.8, 0.3), aptMats.dark, -1.2, 1.4, 0.15); add(new THREE.BoxGeometry(0.25, 2.8, 0.3), aptMats.dark, 1.2, 1.4, 0.15);
+    add(new THREE.PlaneGeometry(2.15, 2.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.5, 0.36) }), 0, 1.3, 0.07);
+    add(new THREE.BoxGeometry(0.05, 2.6, 0.05), aptMats.dark, 0, 1.3, 0.1);
+    add(new THREE.PlaneGeometry(2.6, 0.5), textPlate('새벽아파트 101동', 512, 98, '#1c2630', '#f0ead4', 54), 0, 3.4, 0.08);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 1.6) })); lamp.position.set(0, 2.75, 0.9); g.add(lamp);
+    APT.glow = decal(best.x + best.nx * 1.6, best.z + best.nz * 1.6, 5, 0x6cff9a, 0);
+  }
+}
+const fadeEl = $('fade');
+function fadeThen(fn) { fadeEl.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => { fadeEl.style.opacity = 0; }, 120); }, 380); }
+function setInside(on) {
+  player.fp = on; P.g.visible = !on; rain.visible = !on; $('minimap').style.visibility = on ? 'hidden' : '';
+  if (rainGain) rainGain.gain.value = on ? 0.1 : 0.5;
+  cam.pv = null; cam.pitch = 0.28; player.vel.set(0, 0, 0); player.act = null; player.target = null;
+  updateHud(true);
+}
+function visitFloor(f) {
+  if (APT.visited[f]) return; APT.visited[f] = true;
+  const n = [0, 1, 2, 3, 3, 4][f];
+  for (let i = 0; i < n; i++) {
+    let p; for (let t = 0; t < 20; t++) { p = new V3(fx0(f) + 5 + Math.random() * (APT.L - 8), 0, rand(-0.9, 0.9)); if (p.distanceTo(player.pos) > 9) break; }
+    const z = spawnZombie(p); z.floor = f; z.speed *= 0.85;
+  }
+  if (f > 1) addPickup(Math.random() < 0.5 ? 'ammo' : 'med', new V3(fx0(f) + 4 + Math.random() * (APT.L - 8), 0, rand(-0.8, 0.8)));
+}
+function enterApt() {
+  fadeThen(() => {
+    player.floor = 1; player.pos.set(fx0(1) + APT.L - 2.8, 0, 0); cam.yaw = -Math.PI / 2; player.facing = cam.yaw;
+    setInside(true); visitFloor(1); playS('gear', 0.5);
+    toast(`${APT.target.num}호를 찾아라 · 엘리베이터는 복도 끝`, 2600);
+  });
+}
+function exitApt() {
+  fadeThen(() => {
+    const d = APT.door; player.floor = -1; player.pos.set(d.x + d.nx * 2.2, 0, d.z + d.nz * 2.2); cam.yaw = Math.atan2(d.nx, d.nz); player.facing = cam.yaw;
+    setInside(false);
+  });
+}
+function openElev() {
+  const box = $('elevBtns'); box.innerHTML = '';
+  for (let f = APT.floors; f >= 1; f--) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = f; b.className = 'eb' + (f === player.floor ? ' cur' : '');
+    b.disabled = f === player.floor;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); rideTo(f); });
+    box.appendChild(b);
+  }
+  $('elev').hidden = false;
+}
+function closeElev() { $('elev').hidden = true; }
+$('elevX').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); closeElev(); });
+function rideTo(f) {
+  closeElev(); if (state.mode !== 'play' || player.floor < 1) return;
+  playS('gear', 0.45, 0.8);
+  fadeThen(() => {
+    const dx = player.pos.x - fx0(player.floor); player.floor = f; player.pos.x = fx0(f) + Math.min(dx, -0.4); cam.yaw = Math.PI / 2; player.facing = cam.yaw;
+    cam.pv = null; visitFloor(f); updateHud(true);
+    if (AC) { tone('sine', 1318, 1318, 0.12, 0.7); setTimeout(() => tone('sine', 1046, 1046, 0.1, 0.9), 220); }
+    toast(`${f}층`, 1200);
+  });
+}
+function tryDoor(d) {
+  if (d !== APT.target) { playS('punch', 0.35, 1.3); playS('punch', 0.3, 1.25, 0.18); toast(`${d.num}호 · 잠겨 있다`, 900); return; }
+  d.open = true; d.room.visible = true; colliders.splice(colliders.indexOf(d.col), 1); playS('gear', 0.6, 1.2);
+  toast('문이 열렸다', 1200, '#6cff9a'); updateHud(true);
+}
+function rescue() {
+  state.mode = 'over';
+  showScreen(`<div class="stamp" style="color:#6cff9a;border-color:#6cff9a">스테이지 2 클리어</div><h1>생존자 <em>구조</em></h1><p class="sub">${APT.target.num}호의 문이 열리자 떨리는 손이 손전등을 내려놓았다. 이제 둘이다.</p>
+    <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
+    <button class="go" id="againBtn" type="button">스테이지 2 다시</button><div class="btnrow"><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
+  $('homeBtn').addEventListener('click', () => start(1));
+}
+function setupStage2() {
+  for (const p of pickups.filter(p => p.type === 'bat')) removePickup(p);
+  for (const d of APT.doors) { if (d.open && !colliders.includes(d.col)) colliders.push(d.col); d.open = false; d.room.visible = false; d.mesh.position.x = d.x; }
+  APT.visited = {};
+  const cands = APT.doors.filter(d => d.f >= 3);
+  const t = APT.target = cands[Math.floor(Math.random() * cands.length)];
+  const s = APT.surv; s.g.visible = true; s.g.position.set(t.x + 1.5, 0, t.z + t.s * 3.9); s.g.rotation.y = t.s > 0 ? Math.PI : 0;
+  const d = APT.door; player.pos.set(d.x + d.nx * 9, 0, d.z + d.nz * 9); collide(player.pos, 0.45); cam.yaw = Math.atan2(-d.nx, -d.nz); player.facing = cam.yaw;
+  if (APT.glow) APT.glow.material.opacity = 0.55;
+}
+function currentAction() {
+  if (state.mode !== 'play') return null;
+  if (player.inCar) return { label: '하차', hint: 'E 하차 · W/S 가속/후진 · A/D 핸들', fn: toggleCar };
+  if (player.floor > 0) {
+    const lx = player.pos.x - fx0(player.floor), lz = player.pos.z;
+    if (lx < 1.4 && Math.abs(lz) < 1.3) return { label: '층 선택', hint: 'E 엘리베이터 층 선택', fn: openElev };
+    if (player.floor === 1 && lx > APT.L - 1.9) return { label: '나가기', hint: 'E 밖으로 나가기', fn: exitApt };
+    const t = APT.target;
+    if (t && t.open && t.f === player.floor && player.pos.distanceTo(APT.surv.g.position) < 3.0) return { label: '구조', hint: 'E 생존자 구조하기', fn: rescue };
+    for (const d of APT.doors) if (d.f === player.floor && !d.open && Math.hypot(player.pos.x - d.x, player.pos.z - d.z) < 1.5) return { label: '문 열기', hint: `E ${d.num}호 문 열기`, fn: () => tryDoor(d) };
+    return null;
+  }
+  if (player.pos.distanceTo(car.pos) < 3.6) return { label: '탑승', hint: 'E 차에 타기', fn: toggleCar };
+  if (state.stage === 2 && APT.door && Math.hypot(player.pos.x - APT.door.x, player.pos.z - APT.door.z) < 2.8) return { label: '입장', hint: 'E 아파트로 들어가기', fn: enterApt };
+  return null;
+}
+function doAction() { const a = currentAction(); if (a) a.fn(); }
+function updateApt(dt) {
+  const inside = player.floor > 0;
+  for (const l of aptLights) l.intensity = 0;
+  if (APT.glow) APT.glow.material.opacity = state.stage === 2 && !inside ? 0.45 + Math.sin(state.t * 3) * 0.15 : 0;
+  for (const d of APT.doors) if (d.open && d.slide < 1) { d.slide = Math.min(1, d.slide + dt * 1.6); d.mesh.position.x = d.x + d.slide * 0.95; }
+  if (!inside) return;
+  const near = APT.fixtures.filter(x => x.f === player.floor && !x.dead).map(x => [x, Math.abs(x.x - player.pos.x)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  near.forEach(([x], i) => {
+    let on = 1; if (x.flick) { on = Math.sin(state.t * 11 + x.seed) > -0.6 || Math.random() < 0.3 ? 1 : 0.05; x.m.material.color.setScalar(on > 0.5 ? 2.2 : 0.1); }
+    aptLights[i].position.set(x.x, APT.H - 0.3, x.z); aptLights[i].intensity = 0.95 * on;
+  });
+}
+// first-person view model
+const VM = new THREE.Group(); camera.add(VM); scene.add(camera); VM.visible = false;
+const vmGun = new THREE.Group(), vmSword = new THREE.Group(); VM.add(vmGun, vmSword);
+{
+  const mk = (geo, color, rough, metal) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, emissive: 0x060607, depthTest: false, depthWrite: false })); m.renderOrder = 20; return m; };
+  const dark = 0x0c0d10, glove = 0x1e1e22, skin = 0xc8957c;
+  const slide = mk(new THREE.BoxGeometry(0.034, 0.038, 0.2), dark, 0.35, 0.8); slide.position.set(0, 0.025, -0.075);
+  const grip = mk(new THREE.BoxGeometry(0.03, 0.1, 0.045), dark, 0.5, 0.5); grip.position.set(0, -0.03, 0.005); grip.rotation.x = -0.25;
+  const hand = mk(new THREE.BoxGeometry(0.046, 0.06, 0.07), glove, 0.8, 0); hand.position.set(0.004, -0.04, 0.012);
+  const fore = mk(new THREE.CylinderGeometry(0.024, 0.03, 0.38, 10), skin, 0.6, 0); fore.rotation.x = Math.PI / 2 - 0.25; fore.position.set(0.02, -0.085, 0.2);
+  const hand2 = mk(new THREE.BoxGeometry(0.058, 0.06, 0.085), glove, 0.8, 0); hand2.position.set(-0.035, -0.05, 0.02);
+  const fore2 = mk(new THREE.CylinderGeometry(0.03, 0.038, 0.38, 8), skin, 0.6, 0); fore2.rotation.set(Math.PI / 2 - 0.3, 0, -0.5); fore2.position.set(-0.11, -0.1, 0.19);
+  vmGun.add(slide, grip, hand, fore); vmGun.position.set(0.17, -0.18, -0.42);
+  const blade = mk(new THREE.BoxGeometry(0.012, 0.045, 0.72), 0xc8ccd2, 0.2, 0.95); blade.position.z = -0.42;
+  const guard = mk(new THREE.BoxGeometry(0.02, 0.12, 0.03), 0x2a2c30, 0.4, 0.8); guard.position.z = -0.05;
+  const hilt = mk(new THREE.BoxGeometry(0.03, 0.034, 0.14), 0x2a1a12, 0.7, 0); hilt.position.z = 0.03;
+  const sh = mk(new THREE.BoxGeometry(0.062, 0.07, 0.09), glove, 0.8, 0); sh.position.z = 0.03;
+  const sf = mk(new THREE.CylinderGeometry(0.03, 0.038, 0.38, 8), skin, 0.6, 0); sf.rotation.x = Math.PI / 2 - 0.4; sf.position.set(0.02, -0.06, 0.22);
+  vmSword.add(blade, guard, hilt, sh, sf);
+}
+function updateViewModel(dt) {
+  VM.visible = !!player.fp && !player.inCar;
+  if (!VM.visible) return;
+  const sword = player.weapon === 'sword'; vmGun.visible = !sword; vmSword.visible = sword;
+  const sp = Math.hypot(player.vel.x, player.vel.z), bob = sp > 0.5 ? Math.sin(state.t * (player.running ? 13 : 9)) : 0;
+  const swayX = bob * 0.008 * Math.min(1, sp / 4), swayY = Math.abs(bob) * 0.008 * Math.min(1, sp / 4);
+  if (!sword) {
+    const rc = player.recoil || 0, rl = player.reload > 0 ? Math.sin((1 - player.reload / 1.4) * Math.PI) : 0;
+    vmGun.position.set(0.17 + swayX, -0.18 - swayY - rl * 0.16, -0.42 + rc * 0.05);
+    vmGun.rotation.set(rc * 0.28 - rl * 0.6, 0, rl * 0.5);
+  } else {
+    let ry = 0.15, rx = 0.55, rz = 0.35, px = 0.2, py = -0.2;
+    if (player.act === 'slash') { const k = 1 - player.actT / player.actDur, dir = player.combo % 2 ? -1 : 1, e = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2);
+      ry = dir * (0.9 - e * 1.9); rx = 0.2 + e * 0.15; rz = dir * (0.9 - e * 1.6); px = 0.2 - dir * e * 0.25; py = -0.13; }
+    else if (player.act === 'kick') { py = -0.32; }
+    vmSword.position.set(px + swayX, py - swayY, -0.32); vmSword.rotation.set(rx, ry, rz);
+  }
+}
+
+// ---------- stage 1 boss at the radio tower ----------
+const bossBar = $('bossBar'), bossFill = $('bossFill');
+function spawnBoss() {
+  state.bossSpawned = true;
+  const a = Math.atan2(player.pos.x - tower.position.x, player.pos.z - tower.position.z) + Math.PI;
+  const p = new V3(Math.sin(a) * 6, 0, Math.cos(a) * 6); collide(p, 0.9);
+  const z = spawnZombie(p); z.boss = true; z.hp = z.maxHp = 26; z.speed = 2.5; z.alert = 999; z.h.g.scale.setScalar(1.8);
+  z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(new THREE.Color(1, 0.62, 0.6)); if (o.material.emissive) o.material.emissive.setRGB(0.1, 0, 0); } });
+  state.boss = z;
+  playS('snarl', 1, 0.5, 0, 0.5); playS('groan', 1, 0.45, 0.2, 0.6); shake = 0.6;
+  toast('거대 좀비가 무전탑을 지키고 있다!', 2600, '#ff5a4a');
+  bossBar.hidden = false; updateBoss(); updateHud(true);
+}
+function updateBoss() { if (state.boss) bossFill.style.transform = `scaleX(${Math.max(0, state.boss.hp / state.boss.maxHp)})`; }
+function setPower(on) {
+  for (const m of wallMats) m.emissiveIntensity = on ? 5 : 1.7;
+  amb.intensity = on ? 1.1 : 0.6; amb.color.setHex(on ? 0x6a6a5a : 0x3c4660);
+  for (const l of lamps) { if (l.flick0 === undefined) l.flick0 = l.flicker; l.flicker = on ? false : l.flick0; l.d.material.opacity = on ? 0.6 : l.base; l.hm.color.setRGB(3, 2.6, 1.9); }
+  for (const f of signFlick) { f.m.material.opacity = 1; f.d.material.opacity = 0.28; }
+  state.powered = on;
+}
+function powerOn() {
+  state.mode = 'cine'; bossBar.hidden = true; $('touch').hidden = true; $('prompt').hidden = true;
+  if (AC) { tone('sawtooth', 50, 220, 0.08, 2.4); playS('gear', 0.8, 0.6); }
+  toast('배터리 3개 장착 · 전기가 들어온다', 2600, '#4fa8ff');
+  setTimeout(() => { if (state.mode === 'cine') { setPower(true); shake = 0.3; if (AC) tone('sine', 880, 880, 0.08, 1.2); } }, 1100);
+  setTimeout(() => { if (state.mode === 'cine') win(); }, 3800);
+}
 // ---------- game state ----------
 const state = { mode: 'title', t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, toastT: 0, pickT: 0 };
 const player = { pos: P.g.position, facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, phase: 0, target: null, weapon: 'gun', vel: new V3(), act: null, actT: 0, actDur: 1, combo: 0, comboWin: 0, queued: false, rollCd: 0, bank: 0, recoil: 0 };
@@ -1024,9 +1370,11 @@ function toast(msg, ms = 1600, color) {
 function hurtFlash(a) { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = a; requestAnimationFrame(() => { h.style.transition = ''; h.style.opacity = player.hp < 35 ? 0.35 : 0; }); }
 
 function reset() {
+  if (player.fp) setInside(false); player.floor = -1; closeElev(); state.stage = 1; APT.target = null; APT.surv.g.visible = false;
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
-  Object.assign(state, { revived: false, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
+  setPower(false); bossBar.hidden = true;
+  Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: false, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
   Object.assign(player, { facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
   car.pos.set(20, 0, 2); car.heading = 0; car.speed = 0; car.g.rotation.set(0, 0, 0);
@@ -1121,7 +1469,7 @@ function meleeDamage(step) {
     const hp = new V3(z.pos.x, 1.3, z.pos.z); blood(hp, 10); sparks(hp, step === 2 ? 4 : 6);
     const nx = d > 0.01 ? dx / d : fx, nz = d > 0.01 ? dz / d : fz;
     if (z.hp <= 0) { z.fly = new V3(nx * push * 1.3, 0, nz * push * 1.3); killZombie(z, null); killed++; }
-    else { z.pos.x += nx * push * 0.15; z.pos.z += nz * push * 0.15; collide(z.pos, 0.4); z.stun = step === 2 ? 1.0 : 0.4;
+    else { const pk = z.boss ? 0.02 : 0.15; z.pos.x += nx * push * pk; z.pos.z += nz * push * pk; collide(z.pos, 0.4); z.stun = step === 2 ? 1.0 : 0.4;
       if (z.h.rec) { z.h.rec.cur = null; fadeTo(z.h.rec, 'HitRecieve', 0.05, true); z.punchT = z.stun; } }
   }
   if (n) { sfx.slashHit(step); shake = step === 2 ? 0.3 : 0.15; state.hitstop = step === 2 ? 0.12 : 0.06; }
@@ -1153,7 +1501,7 @@ function shoot() {
     const end = new V3(tgt.pos.x, 1.45, tgt.pos.z); tracer(origin, end);
     const head = Math.random() < 0.22;
     tgt.hp -= head ? 3 : 1; tgt.alert = 8; blood(end, head ? 10 : 5); sfx.hit();
-    tmp.set(tgt.pos.x - player.pos.x, 0, tgt.pos.z - player.pos.z).normalize().multiplyScalar(0.35); tgt.pos.add(tmp);
+    tmp.set(tgt.pos.x - player.pos.x, 0, tgt.pos.z - player.pos.z).normalize().multiplyScalar(tgt.boss ? 0.04 : 0.35); tgt.pos.add(tmp);
     if (tgt.hp <= 0) killZombie(tgt, head ? '헤드샷' : null);
   } else {
     raycaster.set(origin, f); raycaster.far = 32;
@@ -1168,11 +1516,13 @@ const brassMat = new THREE.MeshStandardMaterial({ color: 0xc8a040, metalness: 0.
 function muzzleFlash() {
   const f = Math.sin(player.facing), g = Math.cos(player.facing);
   flashSprite.position.set(player.pos.x + f * 0.75 - g * 0.12, 1.38, player.pos.z + g * 0.75 + f * 0.12); flashSprite.scale.setScalar(rand(0.6, 0.9)); flashSprite.visible = true;
+  if (player.fp) { flashSprite.position.set(player.pos.x + f * 0.62 - g * 0.13, camera.position.y - 0.12, player.pos.z + g * 0.62 + f * 0.13); flashSprite.scale.setScalar(rand(0.3, 0.45)); }
   const m = new THREE.Mesh(bloodGeo, brassMat); m.scale.set(0.35, 0.35, 0.8); m.position.set(player.pos.x - g * 0.25, 1.35, player.pos.z + f * 0.25); scene.add(m);
   parts.push({ m, v: new V3(-g * 2.5 + rand(-0.5, 0.5), rand(2, 3), f * 2.5 + rand(-0.5, 0.5)), life: 0.7, spin: 1 });
 }
 function killZombie(z, label) {
   z.dead = true; z.deadT = 0; state.kills++;
+  if (z.boss) { state.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('보스 처치! 무전탑에 배터리를 넣어라', 2600, '#6cff9a'), 50); }
   if (label) toast(label, 700, '#e0a84a');
   if (Math.random() < 0.18) { const p = z.pos.clone(); collide(p, 0.4); addPickup('ammo', p); }
   updateHud();
@@ -1199,12 +1549,14 @@ function toggleCar() {
 const mm = $('minimap').getContext('2d');
 let hudCache = {};
 function updateHud(force) {
-  const h = { w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
+  const h = { bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
   $('hpFill').style.transform = `scaleX(${h.hp / 100})`;
   const sw = player.weapon === 'sword';
   $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= 2);
   $('killText').textContent = h.k;
+  if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : player.floor > 0 ? `${player.floor}층 · 목표 ${t.num}호${t.open ? ' · 생존자 구조' : ''}` : `새벽아파트 101동 ${t.num}호 · 생존자 구조`; return; }
+  if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
   $('objText').textContent = h.b >= 3 ? '배터리 3/3 · 광장 무전탑으로!' : `배터리 ${h.b}/3 · 광장 무전탑으로 가져가기`;
 }
 function drawMinimap() {
@@ -1219,6 +1571,7 @@ function drawMinimap() {
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb');
   for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' ? 3.4 : 1.5, p.type === 'bat' ? '#3aa0ff' : p.type === 'med' ? '#ff7070' : '#d8c060');
   if (!player.inCar) dot(car.pos.x, car.pos.z, 2.6, '#e0a84a');
+  if (state.stage === 2 && APT.door) dot(APT.door.x, APT.door.z, 3.6, '#6cff9a');
   for (const z of zombies) if (!z.dead && (z.alert > 0 || Math.hypot(z.pos.x - px, z.pos.z - pz) < 26)) dot(z.pos.x, z.pos.z, 1.5, '#d0302a');
   mm.restore(); mm.setTransform(1, 0, 0, 1, 0, 0);
   // far battery arrows on ring
@@ -1265,8 +1618,9 @@ function updatePlayer(dt) {
   else if (aimingGun && player.target && (player.aimHold > 0 || input.fireHeld)) face = Math.atan2(player.target.pos.x - player.pos.x, player.target.pos.z - player.pos.z);
   else if (aimingGun && player.aimHold > 0) face = cam.yaw;
   else if (speed > 0.4) face = Math.atan2(v.x, v.z);
+  if (player.fp) face = cam.yaw;
   const turn = angDiff(player.facing, face) * Math.min(1, dt * (aimingGun ? 14 : 9));
-  player.facing += turn; P.g.rotation.y = player.facing;
+  player.facing += turn; if (player.fp) player.facing = cam.yaw; P.g.rotation.y = player.facing;
   player.bank = (player.bank || 0) + ((clamp(-turn / Math.max(dt, 1e-3) * 0.04, -0.22, 0.22) * Math.min(1, speed / 5)) - (player.bank || 0)) * Math.min(1, dt * 6);
   // footsteps
   if (speed > 1 && !player.act) { player.stepD = (player.stepD || 0) + speed * dt; if (player.stepD > (running ? 2.1 : 1.55)) { player.stepD = 0; sfx.step(running); } }
@@ -1361,8 +1715,9 @@ function updateZombies(dt) {
       if (z.deadT > 6) { scene.remove(g); zombies.splice(i, 1); }
       continue;
     }
+    if ((z.floor || -1) !== player.floor) continue;
     const dx = tgt.x - z.pos.x, dz = tgt.z - z.pos.z, dist = Math.hypot(dx, dz);
-    z.alert = Math.max(0, z.alert - dt); if (z.stun > 0) z.stun -= dt;
+    z.alert = Math.max(0, z.alert - dt); if (z.stun > 0) z.stun -= dt; if (z.boss && z.stun > 0.2) z.stun = 0.2;
     let vx, vz, sp;
     const chasing = dist < sense || z.alert > 0;
     if (chasing) { vx = dx / dist; vz = dz / dist; sp = z.speed * (dist < 2.5 ? 0.6 : 1); if (dist < sense) z.alert = Math.max(z.alert, 3); }
@@ -1379,6 +1734,7 @@ function updateZombies(dt) {
     // car interaction
     const cx = z.pos.x - car.pos.x, cz = z.pos.z - car.pos.z, cd = Math.hypot(cx, cz);
     if (cd < 2.3) {
+      if (Math.abs(car.speed) > 6 && z.boss) { blood(new V3(z.pos.x, 1.5, z.pos.z), 14); sfx.thud(); z.hp -= 5; car.speed *= -0.35; shake = 0.45; if (z.hp <= 0) killZombie(z, '로드킬'); continue; }
       if (Math.abs(car.speed) > 6) { blood(new V3(z.pos.x, 1, z.pos.z), 12); sfx.thud(); car.speed *= 0.82; z.hp = 0; killZombie(z, '로드킬'); shake = 0.2; continue; }
       if (cd > 0.01) { z.pos.x += cx / cd * (2.3 - cd); z.pos.z += cz / cd * (2.3 - cd); }
     }
@@ -1409,11 +1765,12 @@ function updateZombies(dt) {
     z.groan -= dt; if (z.groan <= 0) { z.groan = rand(3, 9); if (chasing) sfx.groan(clamp(1 - dist / 30, 0, 1)); }
     // attack
     z.atk -= dt;
-    const reach = player.inCar ? 2.6 : 1.3;
+    const reach = player.inCar ? 2.6 : z.boss ? 2.3 : 1.3;
     if (dist < reach && z.atk <= 0 && player.act !== 'roll' && !(z.stun > 0) && (!player.inCar || Math.abs(car.speed) < 3)) {
-      z.atk = player.inCar ? 1.5 : 1.1;
+      z.atk = player.inCar ? 1.5 : z.boss ? 1.7 : 1.1;
       if (z.h.rec) { fadeTo(z.h.rec, 'Punch_Right', 0.1, true); z.h.rec.actions.Punch_Right.timeScale = 1.6; z.punchT = 0.55; }
-      const dmg = player.inCar ? 5 : rand(9, 14);
+      const dmg = player.inCar ? 5 : z.boss ? 24 : rand(9, 14);
+      if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
       player.hp -= dmg; sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
       if (player.hp <= 0) return gameOver();
     }
@@ -1421,6 +1778,7 @@ function updateZombies(dt) {
 }
 
 function spawnLogic(dt) {
+  if (player.floor > 0) return;
   state.spawnT -= dt;
   const alive = zombies.filter(z => !z.dead).length, max = Math.min(16 + Math.floor(state.t / 18), 42);
   if (state.spawnT <= 0 && alive < max) {
@@ -1444,11 +1802,30 @@ function updatePickups(dt) {
     else { state.bats++; sfx.bat(); toast(`배터리 ${state.bats}/3`, 1500, '#4fa8ff'); for (const z of zombies) if (!z.dead && z.pos.distanceTo(p.pos) < 45) z.alert = 10; }
     removePickup(p); updateHud();
   }
-  if (state.bats >= 3 && player.pos.distanceTo(tower.position) < 6) win();
+  if (state.stage === 1 && state.bats >= 3) {
+    const dT = (player.inCar ? car.pos : player.pos).distanceTo(tower.position);
+    if (!state.bossSpawned && dT < 38) spawnBoss();
+    if (state.bossDead && !player.inCar && dT < 6 && state.mode === 'play') powerOn();
+  }
+  updateBoss();
 }
 
 const heroFill = new THREE.PointLight(0xc8d4ff, 1.1, 7, 1.6); scene.add(heroFill);
 function updateCamera(dt) {
+  if (player.fp && state.mode !== 'title') {
+    heroFill.visible = false;
+    const q = (cam.pitch - 0.28) * 1.25, sp = Math.hypot(player.vel.x, player.vel.z);
+    const bob = sp > 0.5 ? Math.sin(state.t * (player.running ? 13 : 9)) * 0.03 * Math.min(1, sp / 4) : 0;
+    player.eye = (player.eye || 1.6) + ((player.act === 'roll' ? 0.85 : 1.6) - (player.eye || 1.6)) * Math.min(1, dt * 10);
+    camera.position.set(player.pos.x, player.eye + bob, player.pos.z);
+    if (shake > 0) { shake -= dt; camera.position.x += rand(-1, 1) * shake * 0.12; camera.position.y += rand(-1, 1) * shake * 0.12; }
+    const wantFov = player.running ? 78 : 72;
+    if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix(); }
+    camera.lookAt(camera.position.x + Math.sin(cam.yaw) * Math.cos(q), camera.position.y - Math.sin(q), camera.position.z + Math.cos(cam.yaw) * Math.cos(q));
+    updateViewModel(dt);
+    return;
+  }
+  VM.visible = false;
   heroFill.position.set(camera.position.x * 0.6 + player.pos.x * 0.4, 2.4, camera.position.z * 0.6 + player.pos.z * 0.4); heroFill.visible = !player.inCar;
   let pivot, dist, h;
   if (player.inCar) {
@@ -1502,10 +1879,11 @@ function updateFx(dt) {
     carLamp.intensity = 0; carBeamL.visible = carBeamR.visible = false;
     const fa = player.facing; const fx = Math.sin(fa), fz = Math.cos(fa);
     const flick = Math.random() < 0.004 ? 0.2 : 1;
-    flash.intensity = 2.6 * flick;
+    flash.intensity = (player.fp ? 1.3 : 2.6) * flick;
     flash.position.set(player.pos.x + fx * 0.45, 1.35, player.pos.z + fz * 0.45);
     flash.target.position.set(player.pos.x + fx * 10, 0.2, player.pos.z + fz * 10);
-    flashBeam.visible = true; flashBeam.material.opacity = 0.06 * flick;
+    if (player.fp) { const q = (cam.pitch - 0.28) * 1.25; flash.position.set(player.pos.x + fx * 0.15, 1.5, player.pos.z + fz * 0.15); flash.target.position.set(player.pos.x + fx * 10 * Math.cos(q), 1.5 - Math.sin(q) * 10, player.pos.z + fz * 10 * Math.cos(q)); }
+    flashBeam.visible = !player.fp; flashBeam.material.opacity = 0.06 * flick;
     flashBeam.position.copy(flash.position); flashBeam.lookAt(flash.target.position);
   }
   if (moon.castShadow) { moon.position.set(player.pos.x - 30, 60, player.pos.z + 20); moon.target.position.copy(player.pos); }
@@ -1515,7 +1893,7 @@ function updateFx(dt) {
   else lockRing.visible = false;
   // lamps flicker
   for (const l of lamps) if (l.flicker) { const on = Math.sin(state.t * 13 + l.base * 50) > -0.7 || Math.random() < 0.5; l.d.material.opacity = on ? l.base : 0.05; l.hm.color.setRGB(on ? 3 : 0.2, on ? 2.6 : 0.2, on ? 1.9 : 0.2); }
-  for (const f of signFlick) { const on = Math.sin(state.t * 9 + f.seed) > -0.5 || Math.random() < 0.3; f.m.material.opacity = on ? 1 : 0.08; f.d.material.opacity = on ? 0.28 : 0.02; }
+  if (!state.powered) for (const f of signFlick) { const on = Math.sin(state.t * 9 + f.seed) > -0.5 || Math.random() < 0.3; f.m.material.opacity = on ? 1 : 0.08; f.d.material.opacity = on ? 0.28 : 0.02; }
   // beacon
   const on = Math.sin(state.t * (state.bats >= 3 ? 8 : 2)) > 0;
   beaconMat.color.setHex(on ? (state.bats >= 3 ? 0xff3030 : 0x882020) : 0x220808); if (on) beaconMat.color.multiplyScalar(3);
@@ -1528,10 +1906,10 @@ function updateFx(dt) {
   }
   rainGeo.attributes.position.needsUpdate = true;
   // car prompt
-  const near = !player.inCar && player.pos.distanceTo(car.pos) < 3.6;
-  $('btnCar').hidden = !(isTouch && (near || player.inCar)); $('btnCar').textContent = player.inCar ? '하차' : '탑승';
+  const act = currentAction(), bc = $('btnCar');
+  bc.hidden = !(isTouch && act); if (act && bc.textContent !== act.label) bc.textContent = act.label;
   const pr = $('prompt');
-  if (!isTouch && (near || player.inCar)) { pr.hidden = false; pr.textContent = player.inCar ? 'E 하차 · W/S 가속/후진 · A/D 핸들' : 'E 차에 타기'; } else pr.hidden = true;
+  if (!isTouch && act) { pr.hidden = false; if (pr.textContent !== act.hint) pr.textContent = act.hint; } else pr.hidden = true;
   if (!player.inCar && AC && engGain) engGain.gain.value = 0;
   $('stFill').style.transform = `scaleX(${player.st / 100})`;
   // low hp heartbeat
@@ -1543,7 +1921,7 @@ function updateFx(dt) {
 function fmt(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
 function showScreen(html) { $('card').innerHTML = html; const s = $('screen'); s.hidden = false; s.classList.add('over'); $('hud').hidden = true; $('touch').hidden = true; if (AC && engGain) engGain.gain.value = 0;
   try { document.exitPointerLock && document.exitPointerLock(); } catch (_) {}
-  $('againBtn').addEventListener('click', start); }
+  $('againBtn').addEventListener('click', () => start(state.stage)); }
 function gameOver() {
   state.mode = 'over'; hurtFlash(0);
   showScreen(`<div class="stamp">감염 확인</div><h1>여기까지<em>다</em></h1><p class="sub">거리는 다시 조용해졌다. 다음엔 차를 더 일찍 찾아보자.</p>
@@ -1603,23 +1981,25 @@ function revive() {
 }
 function win() {
   state.mode = 'over';
-  showScreen(`<div class="stamp" style="color:#4fa8ff;border-color:#4fa8ff">신호 송신</div><h1>구조 요청 <em>완료</em></h1><p class="sub">무전탑이 깜빡이기 시작했다. 벽 너머에서 응답이 들려온다.</p>
+  showScreen(`<div class="stamp" style="color:#4fa8ff;border-color:#4fa8ff">신호 송신</div><h1>전기 <em>복구</em></h1><p class="sub">거대 좀비가 쓰러지고 무전탑에 불이 들어왔다. 마을 전체에 전기가 돌아오자 아파트에서 구조 신호가 잡힌다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
-    <button class="go" id="againBtn" type="button">한 판 더</button>`);
+    <button class="go" id="nextBtn" type="button">다음 스테이지 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">한 판 더</button></div>`);
+  $('nextBtn').addEventListener('click', () => start(2));
 }
-function start() {
+function start(n) {
+  n = n === 2 ? 2 : 1;
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   startMusic(); $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
-  reset();
+  reset(); state.stage = n; if (n === 2) setupStage2(); updateHud(true);
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
   state.mode = 'play';
-  toast('배터리 3개를 찾아라', 2200);
+  toast(n === 2 ? `새벽아파트 101동 ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
   if (isTouch) { try { const el = document.documentElement; el.requestFullscreen && el.requestFullscreen().catch(() => {}); } catch (_) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }
 }
-$('startBtn').addEventListener('click', start);
+$('startBtn').addEventListener('click', () => start(1)); $('st2Btn').addEventListener('click', () => start(2));
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
-  loadModels().then(() => { setupHero(); if (state.mode === 'title') reset(); b.disabled = false; b.textContent = '생존 시작'; }); }
+  loadModels().then(() => { setupHero(); if (state.mode === 'title') reset(); b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = false; }); }
 
 // ---------- loop ----------
 let last = performance.now(), mmT = 0;
@@ -1631,7 +2011,7 @@ function frame(now) {
     state.t += dt; player.fireCd -= dt; player.aimHold -= dt;
     updatePlayer(dt);
     if (state.mode === 'play') updateZombies(dt);
-    if (state.mode === 'play') { spawnLogic(dt); updatePickups(dt); }
+    if (state.mode === 'play') { spawnLogic(dt); updatePickups(dt); updateApt(dt); }
     $('timeText').textContent = fmt(state.t);
     mmT -= dt; if (mmT <= 0) { mmT = 0.1; drawMinimap(); }
   } else {
@@ -1645,7 +2025,7 @@ function frame(now) {
 }
 reset(); state.mode = 'title';
 requestAnimationFrame(frame);
-window.__game = { state, player, car, zombies, pickups, scene, renderer, SAMPLES };
+window.__game = { state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction };
 })();
 </script>
 
