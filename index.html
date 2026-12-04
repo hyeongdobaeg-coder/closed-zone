@@ -196,6 +196,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
 <script>
 // Stop browser page zoom (pinch / double-tap) on phones; if it happens anyway, snap back to 1x.
 (function(){
@@ -242,7 +243,8 @@ const ENV = (() => {
   t.needsUpdate = true; return t;
 })();
 // post-processing: HDR bloom + filmic grade
-let composer = null, gradePass = null;
+let composer = null, gradePass = null, fxaaPass = null;
+function setFxaa() { if (fxaaPass) { const pr = renderer.getPixelRatio(); fxaaPass.material.uniforms.resolution.value.set(1 / (innerWidth * pr), 1 / (innerHeight * pr)); } }
 try {
   if (THREE.EffectComposer && THREE.UnrealBloomPass && renderer.capabilities.isWebGL2) {
     const pr = renderer.getPixelRatio();
@@ -251,21 +253,22 @@ try {
     composer.addPass(new THREE.RenderPass(scene, camera));
     composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), isTouch ? 0.8 : 1.0, 0.6, 0.72));
     gradePass = new THREE.ShaderPass({
-      uniforms: { tDiffuse: { value: null }, exposure: { value: 1.5 } },
+      uniforms: { tDiffuse: { value: null }, exposure: { value: 1.65 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform sampler2D tDiffuse; uniform float exposure; varying vec2 vUv;
         vec3 fit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
         vec3 aces(vec3 c){ const mat3 I = mat3(vec3(0.59719,0.07600,0.02840), vec3(0.35458,0.90834,0.13383), vec3(0.04823,0.01566,0.83777));
           const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327), vec3(-0.53108,1.10813,-0.07276), vec3(-0.07367,-0.00605,1.07602));
           c *= exposure / 0.6; c = I * c; c = fit(c); c = O * c; return clamp(c, 0.0, 1.0); }
-        void main(){ vec3 c = aces(texture2D(tDiffuse, vUv).rgb);
+        void main(){ vec2 dd = (vUv - 0.5) * 0.0035; vec3 c = aces(vec3(texture2D(tDiffuse, vUv + dd).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - dd).b));
           float l = dot(c, vec3(0.299, 0.587, 0.114));
           c = mix(c * vec3(0.9, 1.0, 1.1), c * vec3(1.06, 1.0, 0.92), smoothstep(0.15, 0.7, l));
-          c = mix(vec3(l), c, 0.85);
+          c = mix(vec3(l), c, 0.92); c = smoothstep(0.0, 1.0, c) * 0.35 + c * 0.65;
           vec2 d = vUv - 0.5; c *= 1.0 - dot(d, d) * 1.1;
           gl_FragColor = vec4(c, 1.0); }`
     });
     composer.addPass(gradePass);
+    if (THREE.FXAAShader) { fxaaPass = new THREE.ShaderPass(THREE.FXAAShader); composer.addPass(fxaaPass); setFxaa(); }
     renderer.toneMapping = THREE.NoToneMapping;
   }
 } catch (e) { composer = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; }
@@ -274,7 +277,17 @@ const FOG = 0x0a0d12;
 scene.background = new THREE.Color(FOG);
 scene.fog = new THREE.FogExp2(FOG, 0.028);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 170);
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+// adaptive resolution: sharper on fast phones, lighter on slow ones
+const RES = { t: 0, n: 0, steps: isTouch ? [1, 1.25, 1.5, 2] : [1.25, 1.5, 2], i: 0, settle: 4 };
+RES.i = RES.steps.indexOf(renderer.getPixelRatio()); if (RES.i < 0) RES.i = RES.steps.length - 2;
+function adaptRes(dt) {
+  if (!(dt > 0) || state.mode !== 'play') return; RES.t += Math.min(dt, 0.25); RES.n++;
+  if (RES.t < RES.settle) return; const fps = RES.n / RES.t; RES.t = 0; RES.n = 0; RES.settle = 3;
+  let ni = RES.i; if (fps < 38 && RES.i > 0) ni--; else if (fps > 56 && RES.i < RES.steps.length - 1 && RES.steps[RES.i + 1] <= (devicePixelRatio || 1)) ni++;
+  if (ni === RES.i) return; RES.i = ni; renderer.setPixelRatio(RES.steps[ni]); renderer.setSize(innerWidth, innerHeight);
+  if (composer) { composer.setPixelRatio(RES.steps[ni]); composer.setSize(innerWidth, innerHeight); } setFxaa();
+}
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); setFxaa(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 const amb = new THREE.AmbientLight(0x3c4660, 0.6); scene.add(amb);
 scene.add(new THREE.HemisphereLight(0x52607e, 0x0c0c0c, 0.35));
@@ -461,7 +474,7 @@ const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), beaconMat);
 // quarantine wall
 {
   const mat = new THREE.MeshStandardMaterial({ color: 0x3a3c3f });
-  const stripe = new THREE.MeshBasicMaterial({ color: 0x5a1a14 });
+  const stripe = new THREE.MeshStandardMaterial({ color: 0x5a1a14, roughness: 0.8 }); // lit, so it no longer glows as a red band across the sky
   for (const [x, z, w, d] of [[0, -109, 226, 4], [0, 109, 226, 4], [-109, 0, 4, 226], [109, 0, 4, 226]]) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, 5, d), mat); m.position.set(x, 2.5, z); scene.add(m); solidMeshes.push(m);
     const s = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.4, d + 0.05), stripe); s.position.set(x, 3.4, z); scene.add(s);
@@ -552,6 +565,9 @@ const lamps = [];
 {
   const poleGeo = new THREE.BoxGeometry(0.18, 6, 0.18), poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2c30 });
   const headGeo = new THREE.BoxGeometry(0.5, 0.18, 0.9);
+  const coneGeo = new THREE.CylinderGeometry(0.3, 3.2, 6, 20, 1, true);
+  const coneTex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); })();
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffc98a, alphaMap: coneTex, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
   for (const x of ROADS) for (const z of ROADS) {
     if (R() < 0.4) continue;
     const px = x + 6.4, pz = z + 6.4;
@@ -559,7 +575,8 @@ const lamps = [];
     const hm = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 1.9) });
     const h = new THREE.Mesh(headGeo, hm); h.position.set(px - 0.5, 6, pz - 0.5); scene.add(h);
     const d = decal(px - 1.2, pz - 1.2, 15, 0xffc57a, 0.42);
-    lamps.push({ hm, d, flicker: R() < 0.35, base: 0.42 });
+    const cone = new THREE.Mesh(coneGeo, coneMat.clone()); cone.position.set(px - 0.5, 3, pz - 0.5); scene.add(cone);
+    lamps.push({ hm, d, cone, flicker: R() < 0.35, base: 0.42 });
   }
 }
 
@@ -1825,8 +1842,10 @@ function updatePlayer(dt) {
   if (player.inCar) { updateCar(dt, clamp(ix, -1, 1), clamp(iy, -1, 1)); return; }
   player.rollCd -= dt; player.comboWin -= dt; if (player.comboWin <= 0 && !player.act) player.combo = 0;
   const swordMode = player.weapon === 'sword';
-  const wantRun = (keys.ShiftLeft || keys.ShiftRight || (joy.id !== null && Math.hypot(joy.x, joy.y) > 0.92)) && mag > 0.1;
-  const running = wantRun && player.st > 4 && !player.act;
+  const jm = joy.id !== null ? Math.hypot(joy.x, joy.y) : 0;
+  const wantRun = (keys.ShiftLeft || keys.ShiftRight || jm > (player.running ? 0.75 : 0.9)) && mag > 0.1;
+  if (player.st <= 1) player.tired = true; else if (player.st > 25) player.tired = false; // hysteresis: no on/off flicker at low stamina
+  const running = wantRun && !player.tired && !player.act;
   player.st = clamp(player.st + (running ? -18 : player.act === 'roll' ? 0 : 14) * dt, 0, 100);
   const f = aimDir(), fx = f.x, fz = f.z, rx = -fz, rz = fx;
   let mx = 0, mz = 0;
@@ -2134,7 +2153,7 @@ function updateFx(dt) {
   if (player.target && !player.inCar) { lockRing.visible = true; lockRing.position.set(player.target.pos.x, 0.08, player.target.pos.z); lockRing.rotation.z += dt * 3; }
   else lockRing.visible = false;
   // lamps flicker
-  for (const l of lamps) if (l.flicker) { const on = Math.sin(state.t * 13 + l.base * 50) > -0.7 || Math.random() < 0.5; l.d.material.opacity = on ? l.base : 0.05; l.hm.color.setRGB(on ? 3 : 0.2, on ? 2.6 : 0.2, on ? 1.9 : 0.2); }
+  for (const l of lamps) if (l.flicker) { const on = Math.sin(state.t * 13 + l.base * 50) > -0.7 || Math.random() < 0.5; l.d.material.opacity = on ? l.base : 0.05; if (l.cone) l.cone.material.opacity = on ? 0.06 : 0.01; l.hm.color.setRGB(on ? 3 : 0.2, on ? 2.6 : 0.2, on ? 1.9 : 0.2); }
   if (!state.powered) for (const f of signFlick) { const on = Math.sin(state.t * 9 + f.seed) > -0.5 || Math.random() < 0.3; f.m.material.opacity = on ? 1 : 0.08; f.d.material.opacity = on ? 0.28 : 0.02; }
   // beacon
   const on = Math.sin(state.t * (state.bats >= 3 ? 8 : 2)) > 0;
@@ -2274,6 +2293,7 @@ function frame(now) {
   updateCamera(dt);
   if (window.__dbgCam) window.__dbgCam(camera);
   if (composer) composer.render(); else renderer.render(scene, camera);
+  adaptRes(dt);
 }
 reset(); state.mode = 'title';
 requestAnimationFrame(frame);
