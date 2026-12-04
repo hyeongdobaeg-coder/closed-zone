@@ -80,6 +80,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #btnFire{width:86px;height:86px;font-size:20px;right:max(26px,env(safe-area-inset-right,0px));bottom:max(26px,env(safe-area-inset-bottom,0px))}
 #btnReload{width:58px;height:58px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 100px);bottom:max(22px,env(safe-area-inset-bottom,0px))}
 #btnRoll{width:62px;height:62px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 196px);bottom:max(26px,env(safe-area-inset-bottom,0px))}
+#btnPause{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 154px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--ink);background:var(--panel);border:1px solid rgba(255,255,255,.25);padding:6px 0;cursor:pointer}
+#pauseOv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,6,10,.72);backdrop-filter:blur(3px)}
+#pauseOv[hidden]{display:none}
+#pauseOv .pc{display:grid;gap:10px;text-align:center;padding:20px}
+#pauseOv h2{font-family:var(--display);font-size:clamp(34px,7vw,56px);margin:0 0 6px;color:#eee;font-weight:400}
+#pauseOv p{font-size:12px;opacity:.65;margin:4px 0 0;max-width:360px}
 #btnMusic{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 124px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.15);padding:4px 0;cursor:pointer}
 #btnSwap{width:54px;height:54px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 112px);bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + 74px)}
 #btnCar{width:64px;height:64px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 14px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 100px);border-color:var(--amber);color:var(--amber)}
@@ -96,6 +102,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .keys b{color:var(--ink);font-weight:700}
 .keys h3{margin:0 0 2px;font-size:11px;letter-spacing:.15em;color:var(--amber);font-weight:700}
 .go{justify-self:center;font-family:var(--display);font-size:22px;color:#fff;background:var(--blood);border:0;padding:12px 38px;cursor:pointer;letter-spacing:.06em}
+.go.cont{background:#2f7d4a;margin-bottom:8px}
 .go2.ext{position:fixed;z-index:70;top:max(8px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);color:#111;background:#ffcf5a;border:0;font-size:17px;padding:10px 22px;box-shadow:0 4px 18px rgba(0,0,0,.6);white-space:nowrap}
 .fsHint{font-size:12px;opacity:.7;margin:8px 0 0;line-height:1.5}
 .go2{justify-self:center;font-family:var(--display);font-size:16px;color:var(--ink);background:transparent;border:1px solid #444a52;padding:9px 26px;cursor:pointer;letter-spacing:.06em}
@@ -140,6 +147,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 
 <div id="game"></div>
 
+<div id="pauseOv" hidden><div class="pc"><h2>일시정지</h2><button class="go" id="resumeBtn" type="button">계속하기</button><button class="go2" id="quitBtn" type="button">나가기</button><p id="pauseNote"></p></div></div>
 <div id="hud" hidden>
   <div class="vitals">
     <div class="hprow"><svg class="drop" viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1C10 1 2 11 2 17a8 8 0 0 0 16 0C18 11 10 1 10 1z"/></svg>
@@ -155,6 +163,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   </div>
   <canvas id="minimap" width="236" height="236"></canvas>
   <button id="btnMusic" type="button">음악 켬 (M)</button>
+  <button id="btnPause" type="button">⏸ 일시정지 (P)</button>
   <div id="cross"><i class="cring"></i><b class="cu"></b><b class="cd"></b><b class="cl"></b><b class="cr"></b><i id="crossDot"></i></div>
   <div id="toast"></div>
   <div id="prompt" hidden></div>
@@ -185,6 +194,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
       <div><h3>휴대폰 (가로)</h3><b>왼쪽</b> 드래그 이동 · 끝까지 밀면 달리기<br><b>오른쪽</b> 드래그 시점 회전<br><b>사격 / 장전 / 검 / 구르기 / 탑승</b> 버튼<br>검은 누르고 있으면 3단 연속기</div>
       <div><h3>키보드 · 마우스</h3><b>WASD</b> 이동 · <b>Shift</b> 달리기<br><b>마우스</b> 시점 · <b>클릭/Space</b> 사격<br><b>R</b> 장전 · <b>Q</b> 총/검 · <b>C</b> 구르기<br><b>E</b> 차 타기/내리기 · <b>M</b> 음악</div>
     </div>
+    <button class="go cont" id="contBtn" type="button" hidden disabled>이어하기</button>
     <button class="go" id="startBtn" type="button">생존 시작</button>
     <button class="go2" id="st2Btn" type="button" disabled>스테이지 2 · 아파트 바로 하기</button>
     <button class="go2 ext" id="extBtn" type="button" hidden>⛶ 전체화면으로 열기 (브라우저)</button>
@@ -1563,7 +1573,7 @@ function rideTo(f) {
 function tryDoor(d) {
   if (d === APT.target && APT.cur === APT.tsite && !APT.m.hasKey) { playS('punch', 0.35, 1.3); toast(`${d.num}호 도어락이 고장났다 · 관리실 마스터키가 필요하다`, 2200, '#ff8a5a'); return; }
   if (d !== APT.target || APT.cur !== APT.tsite) { playS('punch', 0.35, 1.3); playS('punch', 0.3, 1.25, 0.18); toast(`${d.num}호 · 잠겨 있다`, 900); return; }
-  d.open = true; APT.tOpen = true; d.room.visible = true; colliders.splice(colliders.indexOf(d.col), 1); playS('gear', 0.6, 1.2);
+  d.open = true; APT.tOpen = true; saveGame(); d.room.visible = true; colliders.splice(colliders.indexOf(d.col), 1); playS('gear', 0.6, 1.2);
   toast('문이 열렸다', 1200, '#6cff9a'); updateHud(true);
 }
 function survPose(sit) {
@@ -1573,7 +1583,7 @@ function survPose(sit) {
   s.elbowL.rotation.x = s.elbowR.rotation.x = sit ? -1.35 : -0.25; s.head.rotation.x = sit ? 0.3 : 0.05;
 }
 function powerApt() {
-  APT.m.power = true; playS('gear', 0.7, 0.7); if (AC) { tone('sawtooth', 60, 120, 0.25, 0.8); }
+  APT.m.power = true; saveGame(); playS('gear', 0.7, 0.7); if (AC) { tone('sawtooth', 60, 120, 0.25, 0.8); }
   if (APT.pwrMat) APT.pwrMat.color.setRGB(0.3, 2.2, 0.6);
   toast('비상 전원 ON · 관리인이 마스터키를 들고 별빛 노래방으로 도망쳤다', 3400, '#6cff9a'); updateHud(true);
 }
@@ -1614,7 +1624,7 @@ function spawnDog() {
   $('bossName').textContent = '좀비견'; bossBar.hidden = false; updateBoss(); updateHud(true);
 }
 function stage2Clear() {
-  state.mode = 'over';
+  state.mode = 'over'; saveGame(true);
   showScreen(`<div class="stamp" style="color:#6cff9a;border-color:#6cff9a">스테이지 2 클리어</div><h1>생존자 <em>구조</em></h1><p class="sub">${APT.target.num}호의 생존자와 함께 좀비견을 쓰러뜨리고 아파트를 빠져나왔다. 이제 둘이다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
     <button class="go" id="againBtn" type="button">스테이지 2 다시</button><div class="btnrow"><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
@@ -1625,10 +1635,12 @@ function setupStage2() {
   for (const d of APT.doors) { if (d.open && !colliders.includes(d.col)) colliders.push(d.col); d.open = false; d.room.visible = false; d.mesh.position.x = d.x; }
   APT.visited = {}; APT.rescued = APT.dogSpawned = APT.dogDead = APT.tOpen = false; APT.cur = APT.lastDong = null; survPose(true);
   const cands = APT.doors.filter(d => d.f >= 10);
-  const t = APT.target = cands[Math.floor(Math.random() * cands.length)];
-  { const ds = APT.sites.filter(q => q.kind === 'apt'); APT.door = APT.tsite = ds[Math.floor(Math.random() * ds.length)]; }
+  const RS = SAVE_RESTORE && SAVE_RESTORE.stage === 2 ? SAVE_RESTORE : null;
+  const t = APT.target = (RS && APT.doors.find(d => d.num === RS.num)) || cands[Math.floor(Math.random() * cands.length)];
+  { const ds = APT.sites.filter(q => q.kind === 'apt'); APT.door = APT.tsite = (RS && ds.find(q => q.dong === RS.dong)) || ds[Math.floor(Math.random() * ds.length)]; }
   { const pick = (lo, hi, no) => { let f; do f = lo + Math.floor(Math.random() * (hi - lo + 1)); while (no.includes(f)); return f; };
     const kf = pick(6, 12, [t.f]); APT.m = { power: false, keyF: kf, kitF: pick(2, 14, [t.f, kf]), hasKey: false, hasKit: false }; if (APT.pwrMat) APT.pwrMat.color.setRGB(2.4, 0.3, 0.2);
+    if (RS && RS.m) { Object.assign(APT.m, RS.m); APT.tOpen = !!RS.tOpen; if (APT.m.power && APT.pwrMat) APT.pwrMat.color.setRGB(0.3, 2.2, 0.6); }
     for (const p of pickups.filter(p => p.type === 'key' || p.type === 'kit')) removePickup(p); }
   const s = APT.surv; s.g.visible = true; s.g.position.set(t.x + 1.5, 0, t.z + t.s * 3.9); s.g.rotation.y = t.s > 0 ? Math.PI : 0;
   const d = APT.door; player.pos.set(d.x + d.nx * 9, 0, d.z + d.nz * 9); collide(player.pos, 0.45); cam.yaw = Math.atan2(-d.nx, -d.nz); player.facing = cam.yaw;
@@ -2344,8 +2356,8 @@ function updatePickups(dt) {
     p.g.rotation.y += dt * 1.6; p.g.position.y = 0.6 + Math.sin(p.t * 2.5) * 0.12;
     if (p.pos.distanceTo(player.pos) > r) continue;
     if (p.type === 'ammo') { const pst = player.weapon === 'gun' ? null : player.stash.gun; const res = pst ? pst.reserve : player.reserve; if (res >= 64) continue; const n = 6 + Math.floor(Math.random() * 5); if (pst) pst.reserve = Math.min(64, pst.reserve + n); else player.reserve = Math.min(64, player.reserve + n); toast(`탄약 +${n}`, 900, '#e0c060'); sfx.pick(); }
-    else if (p.type === 'key') { APT.m.hasKey = true; sfx.bat(); toast(`마스터키 획득! ${APT.target.num}호로 가자`, 2400, '#ffc840'); }
-    else if (p.type === 'kit') { APT.m.hasKit = true; sfx.bat(); toast('구급상자 획득!', 1800, '#ffffff'); }
+    else if (p.type === 'key') { APT.m.hasKey = true; saveGame(); sfx.bat(); toast(`마스터키 획득! ${APT.target.num}호로 가자`, 2400, '#ffc840'); }
+    else if (p.type === 'kit') { APT.m.hasKit = true; saveGame(); sfx.bat(); toast('구급상자 획득!', 1800, '#ffffff'); }
     else if (p.type === 'shotgun') { player.hasSG = true; player.stash.shotgun = { ammo: 5, reserve: 15 }; sfx.bat(); toast('샷건 획득! 무기 버튼으로 교체', 2200, '#ff9a40'); setWeapon('shotgun'); }
     else if (p.type === 'shells') { if (!player.hasSG) continue; const n = 4 + Math.floor(Math.random() * 3); if (player.weapon === 'shotgun') player.reserve = Math.min(30, player.reserve + n); else player.stash.shotgun.reserve = Math.min(30, player.stash.shotgun.reserve + n); toast(`샷건 탄 +${n}`, 900, '#ff6a50'); sfx.pick(); }
     else if (p.type === 'med') { if (player.hp >= 100) continue; player.hp = Math.min(100, player.hp + 35); toast('치료 +35', 900, '#ff8080'); sfx.pick(); hurtFlash(0); }
@@ -2549,7 +2561,32 @@ function win() {
   showScreen(`<div class="stamp" style="color:#4fa8ff;border-color:#4fa8ff">신호 송신</div><h1>전기 <em>복구</em></h1><p class="sub">거대 좀비가 쓰러지고 무전탑에 불이 들어왔다. 마을 전체에 전기가 돌아오자 아파트에서 구조 신호가 잡힌다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
     <button class="go" id="nextBtn" type="button">다음 스테이지 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">한 판 더</button></div>`);
-  $('nextBtn').addEventListener('click', () => start(2));
+  saveGame(true); $('nextBtn').addEventListener('click', () => start(2));
+}
+// ---------- save / continue (localStorage, per device) ----------
+let SAVE_RESTORE = null;
+function loadSave() { try { const v = JSON.parse(localStorage.getItem('cz_save') || 'null'); return v && v.stage ? v : null; } catch (_) { return null; } }
+function saveGame(fresh) {
+  if (state.stage !== 2 && !fresh) return;
+  const sv = { stage: 2, t: Date.now() };
+  if (!fresh && APT.target) {
+    const st = Object.assign({}, player.stash); if (player.weapon !== 'sword') st[player.weapon] = { ammo: player.ammo, reserve: player.reserve };
+    Object.assign(sv, { dong: APT.tsite.dong, num: APT.target.num, tOpen: !!APT.tOpen, m: { power: APT.m.power, hasKey: APT.m.hasKey, hasKit: APT.m.hasKit }, hasSG: player.hasSG, stash: st, hp: Math.max(40, Math.round(player.hp)), kills: state.kills });
+  }
+  try { localStorage.setItem('cz_save', JSON.stringify(sv)); } catch (_) {}
+  refreshCont();
+}
+function saveLabel(sv) { if (!sv.m) return '이어하기 · 스테이지 2'; const n = (sv.m.power ? 1 : 0) + (sv.m.hasKey ? 1 : 0) + (sv.m.hasKit ? 1 : 0); return `이어하기 · 스테이지 2 (미션 ${Math.min(3, n + 1)}/3)`; }
+function refreshCont() { const sv = loadSave(), b = $('contBtn'); if (!b) return; b.hidden = !sv; if (sv) b.textContent = saveLabel(sv); }
+function continueGame() {
+  const sv = loadSave(); if (!sv) return start(1);
+  SAVE_RESTORE = sv; start(sv.stage); SAVE_RESTORE = null;
+  if (sv.m) {
+    if (sv.hasSG) { player.hasSG = true; for (const q of pickups.filter(q => q.type === 'shotgun')) removePickup(q); }
+    player.stash = sv.stash || {}; const g = player.stash.gun; if (g) { player.ammo = g.ammo; player.reserve = g.reserve; }
+    player.hp = sv.hp || 100; state.kills = sv.kills || 0; updateHud(true);
+    toast(`저장된 곳부터 · ${APT.tsite.name} ${APT.target.num}호`, 2600, '#6cff9a');
+  }
 }
 function start(n) {
   n = n === 2 ? 2 : 1; $('extBtn').hidden = true;
@@ -2573,9 +2610,9 @@ function start(n) {
   } else if (inApp && ios) { hint.hidden = false; hint.textContent = '오른쪽 아래 ⋯ 메뉴에서 "Safari로 열기"를 누르면 더 크게 플레이할 수 있어요.'; }
   else if (ios && !standalone && /lastsurvivor\.kr$/.test(location.hostname)) { hint.hidden = false; hint.textContent = '전체화면 팁: Safari 공유 버튼 → "홈 화면에 추가" 후 아이콘으로 실행하면 주소창 없이 플레이돼요.'; }
 }
-$('startBtn').addEventListener('click', () => start(1)); $('st2Btn').addEventListener('click', () => start(2));
+$('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => start(2));
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
-  loadModels().then(() => { setupHero(); if (state.mode === 'title') reset(); b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = false; }); }
+  loadModels().then(() => { setupHero(); if (state.mode === 'title') reset(); b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = false; $('contBtn').disabled = false; }); }
 
 // ---------- loop ----------
 let last = performance.now(), mmT = 0;
@@ -2592,7 +2629,7 @@ function frame(now) {
     mmT -= dt; if (mmT <= 0) { mmT = 0.1; drawMinimap(); }
   } else {
     // idle orbit on title
-    cam.yaw += dt * 0.08;
+    if (state.mode === 'title') cam.yaw += dt * 0.08;
   }
   updateFx(dt);
   updateCamera(dt);
@@ -2601,6 +2638,21 @@ function frame(now) {
   if (composer) composer.render(); else { renderer.autoClear = true; renderer.render(scene, camera); if (VM.visible) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, camera); renderer.autoClear = true; } }
   adaptRes(dt);
 }
+// ---------- pause ----------
+function pauseGame() {
+  if (state.mode !== 'play') return; state.mode = 'pause'; closeElev();
+  try { document.exitPointerLock && document.exitPointerLock(); } catch (_) {}
+  if (AC && AC.state === 'running') AC.suspend();
+  joy.id = look.id = null; joy.x = joy.y = 0; $('lookBase').hidden = true; if ($('joyBase')) $('joyBase').hidden = true; for (const k in keys) keys[k] = false;
+  $('pauseNote').textContent = state.stage === 2 ? '스테이지 2는 미션을 깰 때마다 자동 저장돼요. 나가도 "이어하기"로 이어서 할 수 있어요.' : '스테이지 1은 저장되지 않아요. 나가면 처음부터 다시 해야 해요.';
+  $('pauseOv').hidden = false;
+}
+function resumeGame() { if (state.mode !== 'pause') return; $('pauseOv').hidden = true; if (AC && AC.state === 'suspended') AC.resume(); last = performance.now(); state.mode = 'play'; }
+$('btnPause').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pauseGame(); });
+$('resumeBtn').addEventListener('click', resumeGame);
+$('quitBtn').addEventListener('click', () => { if (state.stage === 2) saveGame(); location.reload(); });
+addEventListener('keydown', e => { if (e.code === 'KeyP' || (e.code === 'Escape' && $('elev').hidden)) { if (state.mode === 'play') pauseGame(); else if (state.mode === 'pause') resumeGame(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 reset(); state.mode = 'title';
 requestAnimationFrame(frame);
 window.__game = { vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction };
