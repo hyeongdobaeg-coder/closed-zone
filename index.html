@@ -2068,13 +2068,15 @@ function killZombie(z, label) {
 function toggleCar() {
   if (state.mode !== 'play') return;
   if (player.inCar) {
-    if (Math.abs(car.speed) > 4) { toast('속도를 줄여야 내릴 수 있다', 1000); return; }
-    const right = new V3(-Math.cos(car.heading), 0, Math.sin(car.heading));
-    for (const s of [-1, 1]) {
-      const p = car.pos.clone().addScaledVector(right, s * 2.2);
-      if (freeAt(p.x, p.z, 0.45)) { player.pos.copy(p); break; }
-      if (s === 1) { player.pos.copy(car.pos).add(new V3(0, 0, 3)); collide(player.pos, 0.45); }
-    }
+    // always let the player out: stop the car, then find the nearest free spot around it
+    car.speed = 0; car.steer = 0;
+    const right = new V3(-Math.cos(car.heading), 0, Math.sin(car.heading)), fwd = new V3(Math.sin(car.heading), 0, Math.cos(car.heading));
+    let spot = null;
+    for (const r of [2.2, 3, 4, 5.5]) { for (const d of [right, right.clone().negate(), fwd.clone().negate(), fwd]) {
+      const p = car.pos.clone().addScaledVector(d, r); if (freeAt(p.x, p.z, 0.45)) { spot = p; break; } } if (spot) break; }
+    if (!spot) for (let a = 0; a < 16 && !spot; a++) { const p = car.pos.clone().add(new V3(Math.cos(a * 0.3927) * 3.5, 0, Math.sin(a * 0.3927) * 3.5)); if (freeAt(p.x, p.z, 0.45)) spot = p; }
+    if (spot) player.pos.copy(spot); else { player.pos.copy(car.pos).add(new V3(0, 0, 3)); collide(player.pos, 0.45); }
+    player.pos.y = 0;
     player.inCar = false; P.g.visible = true; car.speed = 0;
   } else if (player.pos.distanceTo(car.pos) < 3.6) {
     player.inCar = true; P.g.visible = false; player.reload = 0; $('reload').hidden = true;
