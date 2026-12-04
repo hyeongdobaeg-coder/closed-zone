@@ -113,7 +113,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   <div class="topc">
     <div class="clock"><span id="timeText">00:00</span> · 처치 <span id="killText">0</span></div>
     <div class="obj" id="objText">배터리 0/3 · 광장 무전탑으로 가져가기</div>
-    <div id="bossBar" hidden><span>거대 좀비</span><div class="bb"><i id="bossFill"></i></div></div>
+    <div id="bossBar" hidden><span id="bossName">거대 좀비</span><div class="bb"><i id="bossFill"></i></div></div>
   </div>
   <canvas id="minimap" width="236" height="236"></canvas>
   <button id="btnMusic" type="button">음악 켬 (M)</button>
@@ -691,7 +691,7 @@ function removePickup(p) { scene.remove(p.g, p.d); pickups.splice(pickups.indexO
 // ---------- zombies ----------
 const zombies = [];
 // ---------- GLB models (Quaternius, CC0 1.0) ----------
-const MODELS = { hero: null, walker: null };
+const MODELS = { hero: null, walker: null, dog: null };
 function makeRec(root, clips) { const mixer = new THREE.AnimationMixer(root), actions = {}; for (const c of clips) actions[c.name] = mixer.clipAction(c); return { mixer, actions, cur: null }; }
 function fadeTo(rec, name, dur = 0.2, once = false) {
   if (rec.cur === name) return; const a = rec.actions[name]; if (!a) return;
@@ -708,7 +708,7 @@ function loadModels() {
     const bin = atob(j.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     return new Promise(res => loader.parse(buf.buffer, '', g => res(g), () => res(null)));
   }).catch(() => null);
-  return Promise.all([one('hero'), one('walker')]).then(([h, w]) => { MODELS.hero = h; MODELS.walker = w; }).catch(() => {});
+  return Promise.all([one('hero'), one('walker'), one('dog')]).then(([h, w, d]) => { MODELS.hero = h; MODELS.walker = w; MODELS.dog = d; }).catch(() => {});
 }
 const SWORD_COL = { Metal: [0xc8ccd2, 0.22, 0.95], Metal_Dark: [0x2a2c30, 0.4, 0.8], Brown2: [0x2a1a12, 0.7, 0] };
 const HERO_COL = { White: 0xe6c25a, DarkBrown: 0x5c1620, LightBrown: 0x2a1a14, Black: 0x121316, Gold: 0x6a5a40, Brown: 0x1a1210, Skin: 0xe0b49a };
@@ -1236,6 +1236,8 @@ function rideTo(f) {
   fadeThen(() => {
     const dx = player.pos.x - fx0(player.floor); player.floor = f; player.pos.x = fx0(f) + Math.min(dx, -0.4); cam.yaw = Math.PI / 2; player.facing = cam.yaw;
     cam.pv = null; visitFloor(f); updateHud(true);
+    if (APT.rescued) APT.surv.g.position.set(player.pos.x - 0.9, 0, player.pos.z + 0.6);
+    if (APT.rescued && f === 1 && !APT.dogSpawned) setTimeout(spawnDog, 700);
     if (AC) { tone('sine', 1318, 1318, 0.12, 0.7); setTimeout(() => tone('sine', 1046, 1046, 0.1, 0.9), 220); }
     toast(`${f}층`, 1200);
   });
@@ -1245,9 +1247,40 @@ function tryDoor(d) {
   d.open = true; d.room.visible = true; colliders.splice(colliders.indexOf(d.col), 1); playS('gear', 0.6, 1.2);
   toast('문이 열렸다', 1200, '#6cff9a'); updateHud(true);
 }
+function survPose(sit) {
+  const s = APT.surv; s.hips.position.y = sit ? 0.42 : 0.93; s.hips.rotation.x = 0;
+  for (const l of [s.legL, s.legR]) l.rotation.x = sit ? -1.35 : 0; for (const k of [s.kneeL, s.kneeR]) k.rotation.x = sit ? 1.55 : 0;
+  s.armL.rotation.set(sit ? -0.55 : 0, 0, sit ? 0.12 : -0.06); s.armR.rotation.set(sit ? -0.55 : 0, 0, sit ? -0.12 : 0.06);
+  s.elbowL.rotation.x = s.elbowR.rotation.x = sit ? -1.35 : -0.25; s.head.rotation.x = sit ? 0.3 : 0.05;
+}
 function rescue() {
+  APT.rescued = true; survPose(false); playS('gear', 0.3, 1.4);
+  toast('생존자가 따라온다 · 1층으로 내려가 탈출하라', 2800, '#6cff9a'); updateHud(true);
+}
+function spawnDog() {
+  APT.dogSpawned = true;
+  const d = MODELS.dog; if (!d) { APT.dogDead = true; return; }
+  const m = THREE.SkeletonUtils.clone(d.scene);
+  const tint = { 'Material.003': 0x5e5a4c };
+  m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = !isTouch; o.material = o.material.clone(); o.material.roughness = 0.85; o.material.metalness = 0;
+    o.material.color.multiply(new THREE.Color(0.55, 0.58, 0.5)); if (tint[o.material.name]) o.material.color.setHex(tint[o.material.name]); if (o.material.emissive) o.material.emissive.setHex(0); } });
+  m.updateMatrixWorld(true); let hgt = 0; const bv = new V3(); m.traverse(o => { if (o.isBone) { o.getWorldPosition(bv); hgt = Math.max(hgt, bv.y); } }); m.scale.setScalar(1.6 / Math.max(0.1, hgt));
+  const g = new THREE.Group(); g.add(m);
+  const clips = []; const ren = { Walk: 'Walk', Run: 'Gallop', Punch_Right: 'Attack', Death: 'Death', HitRecieve: 'Idle_HitReact_Left', Idle: 'Idle' };
+  for (const [k, v] of Object.entries(ren)) { const c = d.animations.find(a => a.name === v); if (c) { const cc = c.clone(); cc.name = k; clips.push(cc); } }
+  const rec = makeRec(m, clips); fadeTo(rec, 'Run', 0);
+  const h = { g, rec, armL: new THREE.Object3D(), armR: new THREE.Object3D(), tilt: 0 };
+  g.position.set(fx0(1) + 22, 0, 0); scene.add(g);
+  for (let k = 0; k < 3; k++) splat(fx0(1) + 20 + Math.random() * 5, 0.025, rand(-1, 1), 1.2 + Math.random());
+  const z = { h, pos: g.position, hp: 18, maxHp: 18, speed: 5.2, alert: 999, wdir: 0, wt: 0, phase: 0, atk: 0.8, dead: false, deadT: 0, groan: 2, face: -Math.PI / 2, punchT: 0, boss: true, dog: true, floor: 1 };
+  zombies.push(z); state.boss = z;
+  for (const e of [0, 0.25, 0.6]) playS('snarl', 1, 0.75 + e * 0.3, e, 0.4);
+  shake = 0.4; toast('좀비가 된 개가 로비를 막고 있다!', 2600, '#ff5a4a');
+  $('bossName').textContent = '좀비견'; bossBar.hidden = false; updateBoss(); updateHud(true);
+}
+function stage2Clear() {
   state.mode = 'over';
-  showScreen(`<div class="stamp" style="color:#6cff9a;border-color:#6cff9a">스테이지 2 클리어</div><h1>생존자 <em>구조</em></h1><p class="sub">${APT.target.num}호의 문이 열리자 떨리는 손이 손전등을 내려놓았다. 이제 둘이다.</p>
+  showScreen(`<div class="stamp" style="color:#6cff9a;border-color:#6cff9a">스테이지 2 클리어</div><h1>생존자 <em>구조</em></h1><p class="sub">${APT.target.num}호의 생존자와 함께 좀비견을 쓰러뜨리고 아파트를 빠져나왔다. 이제 둘이다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
     <button class="go" id="againBtn" type="button">스테이지 2 다시</button><div class="btnrow"><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
   $('homeBtn').addEventListener('click', () => start(1));
@@ -1255,7 +1288,7 @@ function rescue() {
 function setupStage2() {
   for (const p of pickups.filter(p => p.type === 'bat')) removePickup(p);
   for (const d of APT.doors) { if (d.open && !colliders.includes(d.col)) colliders.push(d.col); d.open = false; d.room.visible = false; d.mesh.position.x = d.x; }
-  APT.visited = {};
+  APT.visited = {}; APT.rescued = APT.dogSpawned = APT.dogDead = false; survPose(true);
   const cands = APT.doors.filter(d => d.f >= 3);
   const t = APT.target = cands[Math.floor(Math.random() * cands.length)];
   const s = APT.surv; s.g.visible = true; s.g.position.set(t.x + 1.5, 0, t.z + t.s * 3.9); s.g.rotation.y = t.s > 0 ? Math.PI : 0;
@@ -1268,9 +1301,10 @@ function currentAction() {
   if (player.floor > 0) {
     const lx = player.pos.x - fx0(player.floor), lz = player.pos.z;
     if (lx < 1.4 && Math.abs(lz) < 1.3) return { label: '층 선택', hint: 'E 엘리베이터 층 선택', fn: openElev };
-    if (player.floor === 1 && lx > APT.L - 1.9) return { label: '나가기', hint: 'E 밖으로 나가기', fn: exitApt };
+    if (player.floor === 1 && lx > APT.L - 1.9 && !APT.rescued) return { label: '나가기', hint: 'E 밖으로 나가기', fn: exitApt };
     const t = APT.target;
-    if (t && t.open && t.f === player.floor && player.pos.distanceTo(APT.surv.g.position) < 3.0) return { label: '구조', hint: 'E 생존자 구조하기', fn: rescue };
+    if (player.floor === 1 && lx > APT.L - 1.9 && APT.rescued) return APT.dogDead ? { label: '탈출', hint: 'E 생존자와 탈출하기', fn: stage2Clear } : { label: '나가기', hint: '좀비견을 처치해야 나갈 수 있다', fn: () => toast('좀비견을 먼저 처치하라', 1200, '#ff5a4a') };
+    if (t && t.open && !APT.rescued && t.f === player.floor && player.pos.distanceTo(APT.surv.g.position) < 3.0) return { label: '구조', hint: 'E 생존자 구조하기', fn: rescue };
     for (const d of APT.doors) if (d.f === player.floor && !d.open && Math.hypot(player.pos.x - d.x, player.pos.z - d.z) < 1.5) return { label: '문 열기', hint: `E ${d.num}호 문 열기`, fn: () => tryDoor(d) };
     return null;
   }
@@ -1285,6 +1319,14 @@ function updateApt(dt) {
   if (APT.glow) APT.glow.material.opacity = state.stage === 2 && !inside ? 0.45 + Math.sin(state.t * 3) * 0.15 : 0;
   for (const d of APT.doors) if (d.open && d.slide < 1) { d.slide = Math.min(1, d.slide + dt * 1.6); d.mesh.position.x = d.x + d.slide * 0.95; }
   if (!inside) return;
+  if (APT.rescued) {
+    const s = APT.surv, sp = s.g.position, dx = player.pos.x - sp.x, dz = player.pos.z - sp.z, d = Math.hypot(dx, dz);
+    const mv = d > 1.7 ? Math.min(d - 1.7, (d > 4 ? 5 : 3.4) * dt) : 0;
+    if (mv > 0) { sp.x += dx / d * mv; sp.z += dz / d * mv; collide(sp, 0.3); s.g.rotation.y = Math.atan2(dx, dz); }
+    s.ph = (s.ph || 0) + mv * 3.2; const sw = mv > 0 ? Math.sin(s.ph) * 0.5 : 0;
+    s.legL.rotation.x = -sw; s.legR.rotation.x = sw; s.kneeL.rotation.x = Math.max(0, -sw) * 0.8; s.kneeR.rotation.x = Math.max(0, sw) * 0.8;
+    s.armL.rotation.x = sw * 0.6; s.armR.rotation.x = -sw * 0.6;
+  }
   const near = APT.fixtures.filter(x => x.f === player.floor && !x.dead).map(x => [x, Math.abs(x.x - player.pos.x)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
   near.forEach(([x], i) => {
     let on = 1; if (x.flick) { on = Math.sin(state.t * 11 + x.seed) > -0.6 || Math.random() < 0.3 ? 1 : 0.05; x.m.material.color.setScalar(on > 0.5 ? 2.2 : 0.1); }
@@ -1341,7 +1383,7 @@ function spawnBoss() {
   state.boss = z;
   playS('snarl', 1, 0.5, 0, 0.5); playS('groan', 1, 0.45, 0.2, 0.6); shake = 0.6;
   toast('거대 좀비가 무전탑을 지키고 있다!', 2600, '#ff5a4a');
-  bossBar.hidden = false; updateBoss(); updateHud(true);
+  $('bossName').textContent = '거대 좀비'; bossBar.hidden = false; updateBoss(); updateHud(true);
 }
 function updateBoss() { if (state.boss) bossFill.style.transform = `scaleX(${Math.max(0, state.boss.hp / state.boss.maxHp)})`; }
 function setPower(on) {
@@ -1370,7 +1412,7 @@ function toast(msg, ms = 1600, color) {
 function hurtFlash(a) { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = a; requestAnimationFrame(() => { h.style.transition = ''; h.style.opacity = player.hp < 35 ? 0.35 : 0; }); }
 
 function reset() {
-  if (player.fp) setInside(false); player.floor = -1; closeElev(); state.stage = 1; APT.target = null; APT.surv.g.visible = false;
+  if (player.fp) setInside(false); player.floor = -1; closeElev(); state.stage = 1; APT.target = null; APT.surv.g.visible = false; APT.rescued = APT.dogSpawned = APT.dogDead = false;
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
   setPower(false); bossBar.hidden = true;
@@ -1522,7 +1564,8 @@ function muzzleFlash() {
 }
 function killZombie(z, label) {
   z.dead = true; z.deadT = 0; state.kills++;
-  if (z.boss) { state.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('보스 처치! 무전탑에 배터리를 넣어라', 2600, '#6cff9a'), 50); }
+  if (z.dog) { APT.dogDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 0.8, z.pos.z), 24); shake = 0.4; setTimeout(() => toast('좀비견 처치! 출구로 탈출하라', 2400, '#6cff9a'), 50); updateHud(true); }
+  else if (z.boss) { state.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('보스 처치! 무전탑에 배터리를 넣어라', 2600, '#6cff9a'), 50); }
   if (label) toast(label, 700, '#e0a84a');
   if (Math.random() < 0.18) { const p = z.pos.clone(); collide(p, 0.4); addPickup('ammo', p); }
   updateHud();
@@ -1549,13 +1592,13 @@ function toggleCar() {
 const mm = $('minimap').getContext('2d');
 let hudCache = {};
 function updateHud(force) {
-  const h = { bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
+  const h = { rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
   $('hpFill').style.transform = `scaleX(${h.hp / 100})`;
   const sw = player.weapon === 'sword';
   $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= 2);
   $('killText').textContent = h.k;
-  if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : player.floor > 0 ? `${player.floor}층 · 목표 ${t.num}호${t.open ? ' · 생존자 구조' : ''}` : `새벽아파트 101동 ${t.num}호 · 생존자 구조`; return; }
+  if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : player.floor > 0 ? `${player.floor}층 · 목표 ${t.num}호${t.open ? ' · 생존자 구조' : ''}` : `새벽아파트 101동 ${t.num}호 · 생존자 구조`; return; }
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
   $('objText').textContent = h.b >= 3 ? '배터리 3/3 · 광장 무전탑으로!' : `배터리 ${h.b}/3 · 광장 무전탑으로 가져가기`;
 }
@@ -1751,8 +1794,8 @@ function updateZombies(dt) {
       const far = dist > 45;
       z.lod = (z.lod || 0) + dt;
       if (!far || z.lod > 0.15) { rec.mixer.update(z.lod); z.lod = 0;
-        if (z.punchT <= 0) { z.h.armL.rotateOnAxis(ZAX, -1.15 + Math.sin(z.phase * 0.7) * 0.12); z.h.armR.rotateOnAxis(ZAX, 1.25 + Math.sin(z.phase * 0.6) * 0.12); } }
-      g.rotation.z = z.h.tilt * 0.3;
+        if (z.punchT <= 0 && !z.dog) { z.h.armL.rotateOnAxis(ZAX, -1.15 + Math.sin(z.phase * 0.7) * 0.12); z.h.armR.rotateOnAxis(ZAX, 1.25 + Math.sin(z.phase * 0.6) * 0.12); } }
+      g.rotation.z = z.dog ? 0 : z.h.tilt * 0.3;
     } else {
     const sw = Math.sin(z.phase) * 0.55;
     z.h.legL.rotation.x = -sw; z.h.legR.rotation.x = sw;
@@ -1765,11 +1808,11 @@ function updateZombies(dt) {
     z.groan -= dt; if (z.groan <= 0) { z.groan = rand(3, 9); if (chasing) sfx.groan(clamp(1 - dist / 30, 0, 1)); }
     // attack
     z.atk -= dt;
-    const reach = player.inCar ? 2.6 : z.boss ? 2.3 : 1.3;
+    const reach = player.inCar ? 2.6 : z.dog ? 1.9 : z.boss ? 2.3 : 1.3;
     if (dist < reach && z.atk <= 0 && player.act !== 'roll' && !(z.stun > 0) && (!player.inCar || Math.abs(car.speed) < 3)) {
-      z.atk = player.inCar ? 1.5 : z.boss ? 1.7 : 1.1;
+      z.atk = player.inCar ? 1.5 : z.dog ? 1.15 : z.boss ? 1.7 : 1.1;
       if (z.h.rec) { fadeTo(z.h.rec, 'Punch_Right', 0.1, true); z.h.rec.actions.Punch_Right.timeScale = 1.6; z.punchT = 0.55; }
-      const dmg = player.inCar ? 5 : z.boss ? 24 : rand(9, 14);
+      const dmg = player.inCar ? 5 : z.dog ? 16 : z.boss ? 24 : rand(9, 14);
       if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
       player.hp -= dmg; sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
       if (player.hp <= 0) return gameOver();
