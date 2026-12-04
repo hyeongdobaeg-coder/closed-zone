@@ -79,7 +79,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #btnFire{width:86px;height:86px;font-size:20px;right:max(26px,env(safe-area-inset-right,0px));bottom:max(26px,env(safe-area-inset-bottom,0px))}
 #btnReload{width:58px;height:58px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 100px);bottom:max(22px,env(safe-area-inset-bottom,0px))}
 #btnRoll{width:62px;height:62px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 196px);bottom:max(26px,env(safe-area-inset-bottom,0px))}
-#btnInv{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 154px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.15);padding:4px 0;cursor:pointer}
 #btnMusic{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 124px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.15);padding:4px 0;cursor:pointer}
 #btnSwap{width:54px;height:54px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 112px);bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + 74px)}
 #btnCar{width:64px;height:64px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 14px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 100px);border-color:var(--amber);color:var(--amber)}
@@ -153,7 +152,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   </div>
   <canvas id="minimap" width="236" height="236"></canvas>
   <button id="btnMusic" type="button">음악 켬 (M)</button>
-  <button id="btnInv" type="button">상하 반전 끔</button>
   <div id="cross"><i class="cring"></i><b class="cu"></b><b class="cd"></b><b class="cl"></b><b class="cr"></b><i id="crossDot"></i></div>
   <div id="toast"></div>
   <div id="prompt" hidden></div>
@@ -1106,8 +1104,8 @@ gameEl.addEventListener('pointerdown', e => {
 });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') {
-    if (document.pointerLockElement === renderer.domElement) { cam.yaw -= e.movementX * 0.0019 * lookK(); cam.pitch = clamp(cam.pitch + e.movementY * 0.0015 * lookK(), -0.12, 0.75); look.t = state.t; }
-    else if (mouseDrag) { const dx = e.clientX - mouseDrag.x, dy = e.clientY - mouseDrag.y; mouseDrag.moved += Math.abs(dx) + Math.abs(dy); mouseDrag.x = e.clientX; mouseDrag.y = e.clientY; cam.yaw -= dx * 0.0036 * lookK(); cam.pitch = clamp(cam.pitch + dy * 0.003 * lookK(), -0.12, 0.75); look.t = state.t; }
+    if (document.pointerLockElement === renderer.domElement) { cam.yaw -= e.movementX * 0.0019 * lookK(); cam.pitch = clamp(cam.pitch + e.movementY * 0.0015 * lookK(), -0.45, 0.75); look.t = state.t; }
+    else if (mouseDrag) { const dx = e.clientX - mouseDrag.x, dy = e.clientY - mouseDrag.y; mouseDrag.moved += Math.abs(dx) + Math.abs(dy); mouseDrag.x = e.clientX; mouseDrag.y = e.clientY; cam.yaw -= dx * 0.0036 * lookK(); cam.pitch = clamp(cam.pitch + dy * 0.003 * lookK(), -0.45, 0.75); look.t = state.t; }
     return;
   }
   if (e.pointerId === joy.id) {
@@ -1116,7 +1114,7 @@ addEventListener('pointermove', e => {
     joy.x = dx / max; joy.y = -dy / max; $('joyKnob').style.transform = `translate(${dx}px,${dy}px)`;
   } else if (e.pointerId === look.id) {
     const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
-    cam.yaw -= dx * 0.0045 * lookK(); cam.pitch = clamp(cam.pitch + (invY ? -dy : dy) * 0.0032 * lookK(), -0.12, 0.75); look.t = state.t;
+    cam.yaw -= dx * 0.0045 * lookK(); cam.pitch = clamp(cam.pitch + dy * 0.0032 * lookK(), -0.45, 0.75); look.t = state.t;
     { let kx = e.clientX - look.sx, ky = e.clientY - look.sy; const d = Math.hypot(kx, ky); if (d > 40) { kx *= 40 / d; ky *= 40 / d; } $('lookKnob').style.transform = `translate(${kx}px,${ky}px)`; }
   }
 }, { passive: false });
@@ -1140,9 +1138,6 @@ holdBtn('btnFire', () => input.touchFire = true, () => input.touchFire = false);
 holdBtn('btnReload', () => startReload());
 holdBtn('btnSwap', () => swapWeapon());
 holdBtn('btnRoll', () => roll());
-let invY = false; try { invY = localStorage.getItem('cz_invY') === '1'; } catch (e) {}
-const invLabel = () => { $('btnInv').textContent = invY ? '상하 반전 켬' : '상하 반전 끔'; }; invLabel();
-$('btnInv').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); invY = !invY; try { localStorage.setItem('cz_invY', invY ? '1' : '0'); } catch (e2) {} invLabel(); toast(invY ? '시점 상하 반전 켬' : '시점 상하 반전 끔', 1000); });
 $('btnMusic').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); toggleMusic(); });
 holdBtn('btnCar', () => doAction());
 document.addEventListener('contextmenu', e => e.preventDefault());
