@@ -80,7 +80,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #btnFire{width:86px;height:86px;font-size:20px;right:max(26px,env(safe-area-inset-right,0px));bottom:max(26px,env(safe-area-inset-bottom,0px))}
 #btnReload{width:58px;height:58px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 100px);bottom:max(22px,env(safe-area-inset-bottom,0px))}
 #btnRoll{width:62px;height:62px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 196px);bottom:max(26px,env(safe-area-inset-bottom,0px))}
-#btnPause{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 154px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--ink);background:var(--panel);border:1px solid rgba(255,255,255,.25);padding:6px 0;cursor:pointer}
+#btnPause{display:inline-grid;place-items:center;vertical-align:middle;margin-left:8px;width:30px;height:30px;padding:0;pointer-events:auto;font:11px/1 var(--body);letter-spacing:-1px;color:var(--ink);background:var(--panel);border:1px solid rgba(255,255,255,.25);border-radius:50%;cursor:pointer}
 #pauseOv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,6,10,.72);backdrop-filter:blur(3px)}
 #pauseOv[hidden]{display:none}
 #pauseOv .pc{display:grid;gap:10px;text-align:center;padding:20px}
@@ -156,14 +156,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
     <div class="ammo" id="ammoBox"><span id="mag"></span><span id="ammoNow">8</span><span class="sep">/</span><span id="ammoRes">16</span><small>9mm</small></div>
   </div>
   <div class="topc">
-    <div class="clock"><span id="timeText">00:00</span> · 처치 <span id="killText">0</span></div>
+    <div class="clock"><span id="timeText">00:00</span> · 처치 <span id="killText">0</span><button id="btnPause" type="button" title="일시정지 (P)" aria-label="일시정지">❚❚</button></div>
     <div class="obj" id="objText">배터리 0/3 · 광장 무전탑으로 가져가기</div>
     <div id="guide" hidden><svg viewBox="0 0 20 20" id="guideArr" aria-hidden="true"><path d="M10 1l7 15-7-4-7 4z"/></svg><span id="guideTxt">목표</span><b id="guideDist"></b></div>
     <div id="bossBar" hidden><span id="bossName">거대 좀비</span><div class="bb"><i id="bossFill"></i></div></div>
   </div>
   <canvas id="minimap" width="236" height="236"></canvas>
   <button id="btnMusic" type="button">음악 켬 (M)</button>
-  <button id="btnPause" type="button">⏸ 일시정지 (P)</button>
   <div id="cross"><i class="cring"></i><b class="cu"></b><b class="cd"></b><b class="cl"></b><b class="cr"></b><i id="crossDot"></i></div>
   <div id="toast"></div>
   <div id="prompt" hidden></div>
