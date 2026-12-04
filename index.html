@@ -311,7 +311,14 @@ function adaptRes(dt) {
   if (ni === RES.i) return; RES.i = ni; renderer.setPixelRatio(RES.steps[ni]); renderer.setSize(innerWidth, innerHeight);
   if (composer) { composer.setPixelRatio(RES.steps[ni]); composer.setSize(innerWidth, innerHeight); } setFxaa();
 }
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); if (composer) composer.setSize(innerWidth, innerHeight); setFxaa(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+// keep canvas + camera matched to the real screen (iOS fullscreen/rotation can fire resize before the size settles)
+const VIEW = { w: 0, h: 0, chk: 0 };
+function fitView(force) { const w = innerWidth, h = innerHeight; if (!w || !h || (!force && w === VIEW.w && h === VIEW.h)) return; VIEW.w = w; VIEW.h = h;
+  renderer.setSize(w, h); if (composer) composer.setSize(w, h); setFxaa(); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function fitSoon() { fitView(); [80, 250, 500, 900, 1500].forEach(t => setTimeout(fitView, t)); }
+addEventListener('resize', fitSoon); addEventListener('orientationchange', fitSoon);
+document.addEventListener('fullscreenchange', fitSoon); document.addEventListener('webkitfullscreenchange', fitSoon);
+if (window.visualViewport) visualViewport.addEventListener('resize', fitSoon);
 
 const amb = new THREE.AmbientLight(0x3c4660, 0.6); scene.add(amb);
 scene.add(new THREE.HemisphereLight(0x52607e, 0x0c0c0c, 0.35));
@@ -2603,6 +2610,7 @@ function continueGame() {
   }
 }
 function start(n) {
+  fitSoon();
   n = n === 2 ? 2 : 1; { const eb = $('extBtn'); if (eb) eb.hidden = true; }
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   startMusic(); $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
@@ -2632,6 +2640,7 @@ $('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventLi
 let last = performance.now(), mmT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (now - VIEW.chk > 400) { VIEW.chk = now; fitView(); }
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (state.hitstop > 0) { state.hitstop -= dt; dt *= 0.08; }
   if (state.mode === 'play') {
