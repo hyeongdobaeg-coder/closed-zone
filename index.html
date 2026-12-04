@@ -49,6 +49,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #ohp i{position:absolute;inset:0;background:#e8483c;transform-origin:left}
 .topc{position:absolute;top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);text-align:center;display:grid;gap:3px}
 .clock{font-family:var(--display);font-size:22px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+#guide{display:flex;width:max-content;margin:5px auto 0;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#fff;background:rgba(10,14,20,.72);border:1px solid rgba(110,255,160,.45);padding:3px 11px 3px 6px;border-radius:14px;white-space:nowrap}
+#guide svg{width:20px;height:20px;flex:none;transition:transform .1s linear}#guide svg path{fill:#6cff9a}
+#guide.boss{border-color:rgba(255,70,60,.6)}#guide.boss svg path{fill:#ff4a3a}#guide b{color:#6cff9a;font-variant-numeric:tabular-nums}#guide.boss b{color:#ff6a5a}
+#guide.near{animation:gnear 1s infinite}@keyframes gnear{50%{border-color:#fff}}
 .obj{font-size:12px;color:var(--amber);background:var(--panel);padding:3px 10px;border-radius:2px;white-space:nowrap}
 #minimap{position:absolute;top:max(10px,env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));width:118px;height:118px;border-radius:50%;
   border:1px solid rgba(255,255,255,.2);background:rgba(5,7,10,.7)}
@@ -139,6 +143,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   <div class="topc">
     <div class="clock"><span id="timeText">00:00</span> · 처치 <span id="killText">0</span></div>
     <div class="obj" id="objText">배터리 0/3 · 광장 무전탑으로 가져가기</div>
+    <div id="guide" hidden><svg viewBox="0 0 20 20" id="guideArr" aria-hidden="true"><path d="M10 1l7 15-7-4-7 4z"/></svg><span id="guideTxt">목표</span><b id="guideDist"></b></div>
     <div id="bossBar" hidden><span id="bossName">거대 좀비</span><div class="bb"><i id="bossFill"></i></div></div>
   </div>
   <canvas id="minimap" width="236" height="236"></canvas>
@@ -1474,7 +1479,7 @@ function reset() {
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
   setPower(false); bossBar.hidden = true;
-  Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: false, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
+  Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: 0, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
   Object.assign(player, { facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
   car.pos.set(20, 0, 2); car.heading = 0; car.speed = 0; car.g.rotation.set(0, 0, 0); car.g.position.copy(car.pos);
@@ -1692,6 +1697,16 @@ function updateHud(force) {
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
   $('objText').textContent = h.b >= 3 ? '배터리 3/3 · 광장 무전탑으로!' : `배터리 ${h.b}/3 · 광장 무전탑으로 가져가기`;
 }
+function currentGoal() {
+  if (state.mode !== 'play' || player.fp || player.floor > 0) return null;
+  const px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
+  if (state.stage === 2) return APT.door ? { x: APT.door.x, z: APT.door.z, label: APT.rescued ? '출구' : '아파트 입구' } : null;
+  if (state.bossSpawned && !state.bossDead && state.boss) return { x: state.boss.pos.x, z: state.boss.pos.z, label: '보스', boss: true };
+  if (state.bats >= 3) return { x: tower.position.x, z: tower.position.z, label: '무전탑' };
+  let best = null, bd = 1e9;
+  for (const q of pickups) if (q.type === 'bat') { const d = Math.hypot(q.pos.x - px, q.pos.z - pz); if (d < bd) { bd = d; best = q; } }
+  return best ? { x: best.pos.x, z: best.pos.z, label: '배터리' } : { x: tower.position.x, z: tower.position.z, label: '무전탑' };
+}
 function drawMinimap() {
   const S = 236, c = S / 2, s = 1.7, yaw = cam.yaw, px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
   const a = -Math.cos(yaw), b = -Math.sin(yaw), cc = Math.sin(yaw), d = -Math.cos(yaw);
@@ -1708,7 +1723,19 @@ function drawMinimap() {
   for (const z of zombies) if (!z.dead && (z.alert > 0 || Math.hypot(z.pos.x - px, z.pos.z - pz) < 26)) dot(z.pos.x, z.pos.z, 1.5, '#d0302a');
   mm.restore(); mm.setTransform(1, 0, 0, 1, 0, 0);
   // far battery arrows on ring
-  for (const p of pickups) if (p.type === 'bat' || state.bats >= 3) {}
+  { // north mark on the rim
+    const nx = c - (c - 12) * cc, ny = c - (c - 12) * d;
+    mm.font = 'bold 17px sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillStyle = 'rgba(0,0,0,.6)'; mm.beginPath(); mm.arc(nx, ny, 11, 0, 7); mm.fill(); mm.fillStyle = '#ff6a5a'; mm.fillText('N', nx, ny + 1); }
+  const G = currentGoal(), gd = $('guide');
+  if (G) {
+    const dx = G.x - px, dz = G.z - pz, sx = s * (a * dx + cc * dz), sy = s * (b * dx + d * dz), r = Math.hypot(sx, sy), R = c - 14, col = G.boss ? '#ff4a3a' : '#6cff9a';
+    const ang = Math.atan2(sx, -sy), pulse = 1 + Math.sin(performance.now() / 180) * 0.25;
+    if (r < R) { mm.strokeStyle = col; mm.lineWidth = 3; mm.beginPath(); mm.arc(c + sx, c + sy, 7 * pulse, 0, 7); mm.stroke(); mm.fillStyle = col; mm.beginPath(); mm.arc(c + sx, c + sy, 3.5, 0, 7); mm.fill(); }
+    else { const ex = c + Math.sin(ang) * R, ey = c - Math.cos(ang) * R; mm.save(); mm.translate(ex, ey); mm.rotate(ang); mm.fillStyle = col; mm.strokeStyle = '#000'; mm.lineWidth = 2; mm.beginPath(); mm.moveTo(0, -12); mm.lineTo(9, 7); mm.lineTo(0, 2); mm.lineTo(-9, 7); mm.closePath(); mm.stroke(); mm.fill(); mm.restore(); }
+    const dist = Math.round(Math.hypot(dx, dz));
+    gd.hidden = false; gd.className = (G.boss ? 'boss' : '') + (dist < 12 ? ' near' : ''); $('guideArr').style.transform = `rotate(${ang.toFixed(3)}rad)`;
+    $('guideTxt').textContent = G.label; $('guideDist').textContent = dist + 'm';
+  } else gd.hidden = true;
   mm.fillStyle = '#e8e4da'; mm.beginPath(); mm.moveTo(c, c - 8); mm.lineTo(c - 5, c + 5); mm.lineTo(c + 5, c + 5); mm.closePath(); mm.fill();
 }
 
@@ -2071,7 +2098,7 @@ function gameOver() {
   state.mode = 'over'; hurtFlash(0);
   showScreen(`<div class="stamp">감염 확인</div><h1>여기까지<em>다</em></h1><p class="sub">거리는 다시 조용해졌다. 다음엔 차를 더 일찍 찾아보자.</p>
     <div class="stats"><span>${fmt(state.t)}<small>생존 시간</small></span><span>${state.kills}<small>처치</small></span><span>${state.bats}/3<small>배터리</small></span></div>
-    ${state.revived ? '' : `<button class="go" id="reviveBtn" type="button">${hasPass() ? '▶ 이어하기' : '▶ 광고 보고 이어하기'}</button>`}
+    ${state.revived >= MAX_REVIVE ? '<p class="sub" style="font-size:12px">이어하기를 모두 사용했어요</p>' : `<button class="go" id="reviveBtn" type="button">${hasPass() ? '▶ 이어하기' : '▶ 광고 보고 이어하기'} (${MAX_REVIVE - state.revived}/${MAX_REVIVE})</button>`}
     <div class="btnrow"><button class="go2" id="againBtn" type="button">처음부터 다시</button></div>
     ${hasPass() ? '<p class="sub" style="font-size:12px">광고 제거 패스 사용 중</p>' : `<button class="passlink" id="passBtn" type="button">광고 없이 이어하기: 광고 제거 패스 ${PASS_PRICE.toLocaleString('ko-KR')}원</button>`}`);
   const rb = $('reviveBtn'); if (rb) rb.addEventListener('click', () => hasPass() ? revive() : showAd(revive));
@@ -2114,8 +2141,9 @@ function buyPass() {
   document.body.appendChild(box);
   document.getElementById('passClose').addEventListener('click', () => box.remove());
 }
+const MAX_REVIVE = 3;
 function revive() {
-  state.revived = true;
+  state.revived = (state.revived | 0) + 1;
   Object.assign(player, { hp: 100, st: 100, act: null, actT: 0, combo: 0, queued: false, hurtCd: 0 });
   if (player.ammo + player.reserve < 8) player.reserve += 8;
   for (const z of zombies) { if (z.dead) continue; const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, d = Math.hypot(dx, dz);
