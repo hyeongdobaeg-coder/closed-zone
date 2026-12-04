@@ -1831,8 +1831,8 @@ function updatePlayer(dt) {
   const f = aimDir(), fx = f.x, fz = f.z, rx = -fz, rz = fx;
   let mx = 0, mz = 0;
   if (mag > 0.08) { const l = Math.hypot(ix, iy); mx = (fx * iy + rx * ix) / l * mag; mz = (fz * iy + rz * ix) / l * mag; }
-  const aimingGun = !swordMode && (player.aimHold > 0 || !!player.target);
-  const sp = running ? 6.6 : aimingGun ? 3.2 : 3.9;
+  const aimingGun = !swordMode && (player.aimHold > 0 || !!player.target || !running); // gun out = always face the camera (strafe), so firing never swings the aim
+  const sp = running ? 6.6 : aimingGun ? 3.6 : 3.9;
   // velocity with acceleration / deceleration
   const v = player.vel;
   if (player.act === 'roll') {
@@ -1853,10 +1853,10 @@ function updatePlayer(dt) {
   let face = player.facing;
   if (player.act) face = player.facing;
   else if (aimingGun && player.target && (player.aimHold > 0 || input.fireHeld)) face = Math.atan2(player.target.pos.x - player.pos.x, player.target.pos.z - player.pos.z);
-  else if (aimingGun && player.aimHold > 0) face = cam.yaw;
+  else if (aimingGun) face = cam.yaw;
   else if (speed > 0.4) face = Math.atan2(v.x, v.z);
   if (player.fp) face = cam.yaw;
-  const turn = angDiff(player.facing, face) * Math.min(1, dt * (aimingGun ? (state.aimOn ? 4 : 7) : 9));
+  const turn = angDiff(player.facing, face) * Math.min(1, dt * (aimingGun ? (state.aimOn ? 5 : 12) : 9));
   player.facing += turn; if (player.fp) player.facing = cam.yaw; P.g.rotation.y = player.facing;
   player.bank = (player.bank || 0) + ((clamp(-turn / Math.max(dt, 1e-3) * 0.04, -0.22, 0.22) * Math.min(1, speed / 5)) - (player.bank || 0)) * Math.min(1, dt * 6);
   // footsteps
