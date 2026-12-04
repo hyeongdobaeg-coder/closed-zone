@@ -93,6 +93,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   background:radial-gradient(ellipse at 50% 120%,rgba(120,20,16,.45),transparent 60%),linear-gradient(#07090c,#0d1116);
   padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .screen.over{background:rgba(5,6,8,.78)}
+.screen{touch-action:pan-y}
+.screen button,#pauseOv button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .card{max-width:640px;display:grid;gap:14px;text-align:center}
 .card h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,9vw,92px);line-height:.95;margin:0;letter-spacing:.02em;text-wrap:balance}
 .card h1 em{font-style:normal;color:var(--blood)}
@@ -228,7 +230,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   document.addEventListener('touchmove',function(e){if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
   document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
   var lastEnd=0;
-  document.addEventListener('touchend',function(e){var n=Date.now();if(n-lastEnd<350&&e.cancelable)e.preventDefault();lastEnd=n;},{passive:false});
+  document.addEventListener('touchend',function(e){var n=Date.now();if(e.target&&e.target.closest&&e.target.closest('button')){lastEnd=0;return;}if(n-lastEnd<350&&e.cancelable)e.preventDefault();lastEnd=n;},{passive:false});
   function reset(){ m.content=VP.replace('maximum-scale=1','maximum-scale=1.0001'); setTimeout(function(){m.content=VP;},30); }
   if(window.visualViewport){var t=0;visualViewport.addEventListener('resize',function(){if(visualViewport.scale>1.01){clearTimeout(t);t=setTimeout(reset,250);}});}
 })();
@@ -1101,6 +1103,14 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
+// fast, reliable taps for menu buttons (touch): fire on pointerup, swallow the late native click
+(function () { let down = null, dx = 0, dy = 0, skip = 0, syn = false; const sel = '#screen button, #pauseOv button';
+  document.addEventListener('pointerdown', e => { down = e.pointerType === 'mouse' ? null : e.target.closest && e.target.closest(sel); dx = e.clientX; dy = e.clientY; }, true);
+  document.addEventListener('pointerup', e => { const b = e.target.closest && e.target.closest(sel);
+    if (b && b === down && !b.disabled && Math.hypot(e.clientX - dx, e.clientY - dy) < 24) { skip = Date.now() + 700; syn = true; try { b.click(); } finally { syn = false; } }
+    down = null; }, true);
+  document.addEventListener('click', e => { if (!syn && Date.now() < skip && e.target.closest && e.target.closest(sel)) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 const gameEl = $('game');
 gameEl.addEventListener('pointerdown', e => {
   if (state.mode !== 'play') return;
@@ -2593,7 +2603,7 @@ function continueGame() {
   }
 }
 function start(n) {
-  n = n === 2 ? 2 : 1; $('extBtn').hidden = true;
+  n = n === 2 ? 2 : 1; { const eb = $('extBtn'); if (eb) eb.hidden = true; }
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   startMusic(); $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
   reset(); state.stage = n; if (n === 2) setupStage2(); updateHud(true);
@@ -2659,7 +2669,7 @@ addEventListener('keydown', e => { if (e.code === 'KeyP' || (e.code === 'Escape'
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 reset(); state.mode = 'title';
 requestAnimationFrame(frame);
-window.__game = { vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win };
+window.__game = { vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver };
 })();
 </script>
 
