@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap">
+<meta name="google-adsense-account" content="ca-pub-3350708001385351"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3350708001385351" crossorigin="anonymous" data-ad-frequency-hint="30s"></script>
 </head>
 <body>
 <title>최후의 생존자</title>
@@ -2490,24 +2491,26 @@ function gameOver() {
   const pb = $('passBtn'); if (pb) pb.addEventListener('click', buyPass);
 }
 // ---------- revive / ads / pass ----------
-// AD_CLIENT: AdSense publisher id (ca-pub-...) once H5 Games Ads is approved. Empty = test ad screen.
-const AD_CLIENT = '';
+// AD_CLIENT: AdSense publisher id, only on the real domain (artifact/preview keep the test ad screen).
+const AD_CLIENT = /(^|\.)lastsurvivor\.kr$/.test(location.hostname) ? 'ca-pub-3350708001385351' : '';
 const PASS_PRICE = 2900;
 function hasPass() { try { return localStorage.getItem('cz_adfree') === '1'; } catch (_) { return false; } }
 function setPass() { try { localStorage.setItem('cz_adfree', '1'); } catch (_) {} }
 try { if (new URLSearchParams(location.search).get('pass') === 'test') setPass(); } catch (_) {}
-if (AD_CLIENT) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + AD_CLIENT; sc.setAttribute('data-ad-frequency-hint', '30s'); sc.crossOrigin = 'anonymous'; document.head.appendChild(sc);
+if (AD_CLIENT) { if (!document.querySelector('script[src*="adsbygoogle"]')) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + AD_CLIENT; sc.setAttribute('data-ad-frequency-hint', '30s'); sc.crossOrigin = 'anonymous'; document.head.appendChild(sc); }
   window.adsbygoogle = window.adsbygoogle || []; window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); }; adConfig({ preloadAdBreaks: 'on', sound: 'on' }); }
 function showAd(done) {
   if (AD_CLIENT && window.adBreak) {
-    let given = false;
+    let given = false, started = false, finished = false;
+    const finish = () => { if (finished) return; finished = true; if (given) done(); else testAd(done); };
+    setTimeout(() => { if (!started) finish(); }, 4000);
     adBreak({ type: 'reward', name: 'revive',
-      beforeAd: () => { if (AC) AC.suspend(); },
+      beforeAd: () => { started = true; if (AC) AC.suspend(); },
       afterAd: () => { if (AC) AC.resume(); },
-      beforeReward: (showAdFn) => showAdFn(),
+      beforeReward: (showAdFn) => { started = true; showAdFn(); },
       adViewed: () => { given = true; },
       adDismissed: () => {},
-      adBreakDone: () => { if (given) done(); else testAd(done); } });
+      adBreakDone: () => finish() });
     return;
   }
   testAd(done);
