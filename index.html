@@ -120,6 +120,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #elevBtns{display:grid;grid-template-columns:repeat(5,auto);gap:10px}
 #elevBtns .eb{width:52px;height:52px;border-radius:50%;border:2px solid #c8ccd2;background:#202326;color:#ffd27a;font-family:var(--display);font-size:22px;cursor:pointer}
 #elevBtns .eb.cur{color:#555;border-color:#555}
+#elevBtns .eb.lk{color:#6a4a40;border-color:#5a3a34;background:#1a1414}
 @media (max-height:440px){ #elevBtns .eb{width:46px;height:46px;font-size:19px} }
 .go:disabled{opacity:.5;cursor:wait}
 .go:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -768,11 +769,16 @@ function addPickup(type, pos) {
     const rc = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.09), st); rc.position.set(-0.28, 0.0, 0);
     const sk = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), wood); sk.position.set(-0.6, -0.06, 0); sk.rotation.z = 0.2;
     g.add(b, pm, rc, sk); g.rotation.z = 0.25; g.scale.setScalar(1.3); }
+  else if (type === 'key') { const gold = new THREE.MeshStandardMaterial({ color: 0xffc840, metalness: 0.9, roughness: 0.25, emissive: 0x4a3000, envMap: ENV });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 20), gold); ring.position.y = 0.18; const sh = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.04), gold); sh.position.y = -0.06;
+    const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.04), gold); t1.position.set(0.06, -0.16, 0); const t2 = t1.clone(); t2.position.y = -0.08; g.add(ring, sh, t1, t2); g.scale.setScalar(1.6); }
+  else if (type === 'kit') { const w = new THREE.MeshStandardMaterial({ color: 0xf0f0ea, roughness: 0.4, emissive: 0x202020 }), r = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 0.2, 0.15) });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.22), w); const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.23), r), c2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.23), r); g.add(b, c1, c2); g.scale.setScalar(1.3); }
   else if (type === 'shells') { const red = new THREE.MeshStandardMaterial({ color: 0xc0201a, roughness: 0.4, emissive: 0x300404 });
     for (const [x, z] of [[-0.09, 0], [0.09, 0], [0, 0.11], [0, -0.11]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.26, 12), red); c.position.set(x, 0, z); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.07, 12), brassPick); h.position.set(x, -0.15, z); g.add(c, h); } g.scale.setScalar(1.5); }
   else g.add(new THREE.Mesh(batGeo, batMat));
   g.position.copy(pos); g.position.y = 0.6; scene.add(g);
-  const col = type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
+  const col = type === 'key' ? 0xffc840 : type === 'kit' ? 0xffffff : type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
   const d = decal(pos.x, pos.z, type === 'bat' || type === 'shotgun' ? 7 : 3.2, col, type === 'bat' || type === 'shotgun' ? 0.8 : 0.5);
   pickups.push({ type, g, d, pos: pos.clone(), t: Math.random() * 6 });
 }
@@ -1134,7 +1140,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 // ---------- stage 2: apartment (first person inside) ----------
 // Each floor is built side by side far east of the city (x >= 680) so the existing y=0 movement,
 // collision and zombie code work unchanged; the elevator just moves the player between floors.
-const APT = { floors: 5, L: 34, W: 1.7, H: 2.9, base: 600, gap: 80, units: [[9, 1], [9, -1], [22, 1], [22, -1]],
+const APT = { floors: 15, m: { power: false, keyF: 7, kitF: 4, hasKey: false, hasKit: false }, L: 34, W: 1.7, H: 2.9, base: 600, gap: 80, units: [[9, 1], [9, -1], [22, 1], [22, -1]],
   doors: [], fixtures: [], target: null, visited: {}, door: null, surv: null, wallsByFloor: {} };
 const fx0 = f => APT.base + f * APT.gap;
 function canvasTex(w, h, draw, rx, ry) {
@@ -1231,6 +1237,9 @@ function buildFloor(f) {
     mb.position.set(ox + 12, 1.35, W - 0.2); scene.add(mb);
     const ofc = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.9), aptMats.glass); ofc.position.set(ox + 22, 1.5, -W + 0.12); scene.add(ofc);
     const ot = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.26), textPlate('관리실', 192, 56, '#20262c', '#d8d2c0', 34)); ot.position.set(ox + 22, 2.15, -W + 0.12); scene.add(ot);
+    { const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.14), aptMats.steel); box.position.set(ox + 20.4, 1.3, -W + 0.08); scene.add(box);
+      APT.pwrMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.3, 0.2) }); const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.04), APT.pwrMat); led.position.set(ox + 20.4, 1.52, -W + 0.17); scene.add(led);
+      const lt = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.16), textPlate('비상 전원', 192, 52, '#2a1a14', '#ffb070', 30)); lt.position.set(ox + 20.4, 1.82, -W + 0.12); scene.add(lt); }
   } else {
     wallZ(ox + L, -W, W, [], aptMats.wall);
     const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ color: 0x14202c })); win.rotation.y = -Math.PI / 2; win.position.set(ox + L - 0.11, 1.55, 0); scene.add(win);
@@ -1301,19 +1310,21 @@ function setInside(on) {
 }
 function visitFloor(f) {
   if (APT.visited[f]) return; APT.visited[f] = true;
-  const n = [0, 1, 2, 3, 3, 4][f];
+  const n = Math.min(5, 1 + Math.floor(f / 3));
   for (let i = 0; i < n; i++) {
     let p; for (let t = 0; t < 20; t++) { p = new V3(fx0(f) + 5 + Math.random() * (APT.L - 8), 0, rand(-0.9, 0.9)); if (p.distanceTo(player.pos) > 9) break; }
     const z = spawnZombie(p); z.floor = f; z.speed *= 0.85;
   }
   if (f === 1) for (let i = 0; i < 3; i++) spawnPup(fx0(1) + 6 + Math.random() * (APT.L - 14), rand(-0.9, 0.9), 1);
   if (f > 1) addPickup(Math.random() < 0.5 ? 'ammo' : 'med', new V3(fx0(f) + 4 + Math.random() * (APT.L - 8), 0, rand(-0.8, 0.8)));
+  if (f === APT.m.keyF && !APT.m.hasKey) addPickup('key', new V3(fx0(f) + 12 + Math.random() * (APT.L - 16), 0, rand(-0.6, 0.6)));
+  if (f === APT.m.kitF && !APT.m.hasKit) addPickup('kit', new V3(fx0(f) + 12 + Math.random() * (APT.L - 16), 0, rand(-0.6, 0.6)));
 }
 function enterApt() {
   fadeThen(() => {
     player.floor = 1; player.pos.set(fx0(1) + APT.L - 2.8, 0, 0); cam.yaw = -Math.PI / 2; player.facing = cam.yaw;
     setInside(true); visitFloor(1); playS('gear', 0.5);
-    toast(`${APT.target.num}호를 찾아라 · 엘리베이터는 복도 끝`, 2600);
+    toast(APT.m.power ? `${APT.target.num}호를 찾아라` : "먼저 관리실 비상 전원을 켜라 · 복도 오른쪽 관리실", 2800);
   });
 }
 function exitApt() {
@@ -1326,8 +1337,8 @@ function openElev() {
   const box = $('elevBtns'); box.innerHTML = '';
   for (let f = APT.floors; f >= 1; f--) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = f; b.className = 'eb' + (f === player.floor ? ' cur' : '');
-    b.disabled = f === player.floor;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); rideTo(f); });
+    b.disabled = f === player.floor; const locked = f > 5 && !APT.m.power; if (locked) b.classList.add('lk');
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (locked) { toast('6층 이상은 비상 전원이 필요하다 · 1층 관리실', 1800, '#ff8a5a'); return; } rideTo(f); });
     box.appendChild(b);
   }
   $('elev').hidden = false;
@@ -1335,7 +1346,7 @@ function openElev() {
 function closeElev() { $('elev').hidden = true; }
 $('elevX').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); closeElev(); });
 function rideTo(f) {
-  closeElev(); if (state.mode !== 'play' || player.floor < 1) return;
+  closeElev(); if (state.mode !== 'play' || player.floor < 1) return; if (f > 5 && !APT.m.power) { toast('6층 이상은 비상 전원이 필요하다 · 1층 관리실', 1800, '#ff8a5a'); return; }
   playS('gear', 0.45, 0.8);
   fadeThen(() => {
     const dx = player.pos.x - fx0(player.floor); player.floor = f; player.pos.x = fx0(f) + Math.min(dx, -0.4); cam.yaw = Math.PI / 2; player.facing = cam.yaw;
@@ -1347,6 +1358,7 @@ function rideTo(f) {
   });
 }
 function tryDoor(d) {
+  if (d === APT.target && !APT.m.hasKey) { playS('punch', 0.35, 1.3); toast(`${d.num}호 도어락이 고장났다 · 관리실 마스터키가 필요하다`, 2200, '#ff8a5a'); return; }
   if (d !== APT.target) { playS('punch', 0.35, 1.3); playS('punch', 0.3, 1.25, 0.18); toast(`${d.num}호 · 잠겨 있다`, 900); return; }
   d.open = true; d.room.visible = true; colliders.splice(colliders.indexOf(d.col), 1); playS('gear', 0.6, 1.2);
   toast('문이 열렸다', 1200, '#6cff9a'); updateHud(true);
@@ -1357,7 +1369,13 @@ function survPose(sit) {
   s.armL.rotation.set(sit ? -0.55 : 0, 0, sit ? 0.12 : -0.06); s.armR.rotation.set(sit ? -0.55 : 0, 0, sit ? -0.12 : 0.06);
   s.elbowL.rotation.x = s.elbowR.rotation.x = sit ? -1.35 : -0.25; s.head.rotation.x = sit ? 0.3 : 0.05;
 }
+function powerApt() {
+  APT.m.power = true; playS('gear', 0.7, 0.7); if (AC) { tone('sawtooth', 60, 120, 0.25, 0.8); }
+  if (APT.pwrMat) APT.pwrMat.color.setRGB(0.3, 2.2, 0.6);
+  toast(`비상 전원 ON · 엘리베이터 전 층 운행 · 마스터키는 ${APT.m.keyF}층에 있다`, 3200, '#6cff9a'); updateHud(true);
+}
 function rescue() {
+  if (!APT.m.hasKit) { toast(`생존자가 다쳤다 · ${APT.m.kitF}층에서 구급상자를 찾아와라`, 2400, '#ff8a5a'); return; }
   APT.rescued = true; survPose(false); playS('gear', 0.3, 1.4);
   toast('생존자가 따라온다 · 1층으로 내려가 탈출하라', 2800, '#6cff9a'); updateHud(true);
 }
@@ -1403,8 +1421,11 @@ function setupStage2() {
   for (const p of pickups.filter(p => p.type === 'bat')) removePickup(p);
   for (const d of APT.doors) { if (d.open && !colliders.includes(d.col)) colliders.push(d.col); d.open = false; d.room.visible = false; d.mesh.position.x = d.x; }
   APT.visited = {}; APT.rescued = APT.dogSpawned = APT.dogDead = false; survPose(true);
-  const cands = APT.doors.filter(d => d.f >= 3);
+  const cands = APT.doors.filter(d => d.f >= 10);
   const t = APT.target = cands[Math.floor(Math.random() * cands.length)];
+  { const pick = (lo, hi, no) => { let f; do f = lo + Math.floor(Math.random() * (hi - lo + 1)); while (no.includes(f)); return f; };
+    const kf = pick(6, 12, [t.f]); APT.m = { power: false, keyF: kf, kitF: pick(2, 14, [t.f, kf]), hasKey: false, hasKit: false }; if (APT.pwrMat) APT.pwrMat.color.setRGB(2.4, 0.3, 0.2);
+    for (const p of pickups.filter(p => p.type === 'key' || p.type === 'kit')) removePickup(p); }
   const s = APT.surv; s.g.visible = true; s.g.position.set(t.x + 1.5, 0, t.z + t.s * 3.9); s.g.rotation.y = t.s > 0 ? Math.PI : 0;
   const d = APT.door; player.pos.set(d.x + d.nx * 9, 0, d.z + d.nz * 9); collide(player.pos, 0.45); cam.yaw = Math.atan2(-d.nx, -d.nz); player.facing = cam.yaw;
   if (APT.glow) APT.glow.material.opacity = 0.55;
@@ -1418,6 +1439,7 @@ function currentAction() {
   if (player.floor > 0) {
     const lx = player.pos.x - fx0(player.floor), lz = player.pos.z;
     if (lx < 1.4 && Math.abs(lz) < 1.3) return { label: '층 선택', hint: 'E 엘리베이터 층 선택', fn: openElev };
+    if (player.floor === 1 && !APT.m.power && Math.hypot(lx - 20.4, lz + APT.W) < 1.7) return { label: '전원', hint: 'E 관리실 비상 전원 켜기', fn: powerApt };
     if (player.floor === 1 && lx > APT.L - 1.9 && !APT.rescued) return { label: '나가기', hint: 'E 밖으로 나가기', fn: exitApt };
     const t = APT.target;
     if (player.floor === 1 && lx > APT.L - 1.9 && APT.rescued) return APT.dogDead ? { label: '탈출', hint: 'E 생존자와 탈출하기', fn: stage2Clear } : { label: '나가기', hint: '좀비견을 처치해야 나갈 수 있다', fn: () => toast('좀비견을 먼저 처치하라', 1200, '#ff5a4a') };
@@ -1453,7 +1475,7 @@ function updateApt(dt) {
 // first-person view model
 const VM = new THREE.Group(); vmRoot.add(VM); scene.add(camera); VM.visible = false;
 vmScene.add(new THREE.HemisphereLight(0xc8d0e0, 0x2a2620, 1.1));
-const vmKey = new THREE.DirectionalLight(0xfff0dd, 1.5); vmKey.position.set(0.6, 1, 0.4); vmRoot.add(vmKey); vmKey.target.position.set(0, 0, -1); vmRoot.add(vmKey.target);
+const vmKey = new THREE.DirectionalLight(0xfff0dd, 1.15); vmKey.position.set(0.6, 1, 0.4); vmRoot.add(vmKey); vmKey.target.position.set(0, 0, -1); vmRoot.add(vmKey.target);
 const vmRim = new THREE.DirectionalLight(0x88a8ff, 0.5); vmRim.position.set(-0.8, 0.3, -0.6); vmRoot.add(vmRim);
 const vmFlash = new THREE.PointLight(0xffa850, 0, 2.5, 2); vmFlash.position.set(0.15, -0.05, -0.75); vmRoot.add(vmFlash);
 const vmMuzzle = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64);
@@ -1825,8 +1847,15 @@ function toggleCar() {
 // ---------- hud ----------
 const mm = $('minimap').getContext('2d');
 let hudCache = {};
+function aptObjective(t) {
+  const m = APT.m, fl = player.floor > 0 ? `${player.floor}층 · ` : '';
+  if (!m.power) return `${fl}미션 1/3 · 1층 관리실에서 비상 전원 켜기`;
+  if (!m.hasKey) return `${fl}미션 2/3 · ${m.keyF}층 복도에서 마스터키 찾기`;
+  if (!m.hasKit) return `${fl}미션 3/3 · ${m.kitF}층에서 구급상자 찾기`;
+  return `${fl}${t.f}층 ${t.num}호 · ${t.open ? '생존자 구조' : '문 열고 생존자 구조'}`;
+}
 function updateHud(force) {
-  const h = { rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
+  const h = { mp: APT.m.power, mk: APT.m.hasKey, mt: APT.m.hasKit, rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
   $('hpFill').style.transform = `scaleX(${h.hp / 100})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
   $('ohpFill').style.background = h.hp < 35 ? '#ff2a1a' : h.hp < 65 ? '#e8a03c' : '#5ad86a';
@@ -1836,7 +1865,7 @@ function updateHud(force) {
   const sw = player.weapon === 'sword';
   $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= (player.weapon === 'shotgun' ? 1 : 2)); $('ammoBox').classList.toggle('sw', sw);
   $('killText').textContent = h.k;
-  if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : player.floor > 0 ? `${player.floor}층 · 목표 ${t.num}호${t.open ? ' · 생존자 구조' : ''}` : `새벽아파트 101동 ${t.num}호 · 생존자 구조`; return; }
+  if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : aptObjective(t); return; }
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
   $('objText').textContent = h.b >= 3 ? '배터리 3/3 · 광장 무전탑으로!' : `배터리 ${h.b}/3 · 광장 무전탑으로 가져가기`;
 }
@@ -2103,6 +2132,8 @@ function updatePickups(dt) {
     p.g.rotation.y += dt * 1.6; p.g.position.y = 0.6 + Math.sin(p.t * 2.5) * 0.12;
     if (p.pos.distanceTo(player.pos) > r) continue;
     if (p.type === 'ammo') { const pst = player.weapon === 'gun' ? null : player.stash.gun; const res = pst ? pst.reserve : player.reserve; if (res >= 64) continue; const n = 6 + Math.floor(Math.random() * 5); if (pst) pst.reserve = Math.min(64, pst.reserve + n); else player.reserve = Math.min(64, player.reserve + n); toast(`탄약 +${n}`, 900, '#e0c060'); sfx.pick(); }
+    else if (p.type === 'key') { APT.m.hasKey = true; sfx.bat(); toast(`마스터키 획득! ${APT.target.num}호로 가자`, 2400, '#ffc840'); }
+    else if (p.type === 'kit') { APT.m.hasKit = true; sfx.bat(); toast('구급상자 획득!', 1800, '#ffffff'); }
     else if (p.type === 'shotgun') { player.hasSG = true; player.stash.shotgun = { ammo: 5, reserve: 15 }; sfx.bat(); toast('샷건 획득! 무기 버튼으로 교체', 2200, '#ff9a40'); setWeapon('shotgun'); }
     else if (p.type === 'shells') { if (!player.hasSG) continue; const n = 4 + Math.floor(Math.random() * 3); if (player.weapon === 'shotgun') player.reserve = Math.min(30, player.reserve + n); else player.stash.shotgun.reserve = Math.min(30, player.stash.shotgun.reserve + n); toast(`샷건 탄 +${n}`, 900, '#ff6a50'); sfx.pick(); }
     else if (p.type === 'med') { if (player.hp >= 100) continue; player.hp = Math.min(100, player.hp + 35); toast('치료 +35', 900, '#ff8080'); sfx.pick(); hurtFlash(0); }
