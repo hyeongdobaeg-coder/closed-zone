@@ -704,14 +704,20 @@ const pickups = [];
 const ammoGeo = new THREE.BoxGeometry(0.6, 0.38, 0.4), medGeo = new THREE.BoxGeometry(0.55, 0.42, 0.42), batGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.7, 12);
 const ammoMat = new THREE.MeshStandardMaterial({ color: 0x6d6a2a, emissive: 0x2a2808 }), medMat = new THREE.MeshStandardMaterial({ color: 0xe6e2da, emissive: 0x222222 });
 const crossMat = new THREE.MeshBasicMaterial({ color: 0xc8322a }), batMat = new THREE.MeshStandardMaterial({ color: 0x2f8fff, emissive: 0x1450a0 });
+// pickups look like what they give: a cluster of bullets, a blood drop
+const bulletCase = new THREE.CylinderGeometry(0.055, 0.055, 0.34, 12), bulletTip = new THREE.ConeGeometry(0.055, 0.16, 12).translate(0, 0.0, 0);
+const brassPick = new THREE.MeshStandardMaterial({ color: 0xd8a040, metalness: 0.9, roughness: 0.25, emissive: 0x3a2400, envMap: ENV }), copperPick = new THREE.MeshStandardMaterial({ color: 0xc06a3a, metalness: 0.9, roughness: 0.3, emissive: 0x2a1004, envMap: ENV });
+const dropGeo = (() => { const prof = [];
+  for (let i = 0; i <= 24; i++) { const t = i / 24, y = -0.2 + t * 0.6;
+    const r = t < 0.35 ? 0.2 * Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.35) / 0.35, 2))) : 0.2 * Math.pow(Math.cos((t - 0.35) / 0.65 * Math.PI / 2), 1.5);
+    prof.push(new THREE.Vector2(Math.max(0.0005, r), y)); }
+  return new THREE.LatheGeometry(prof, 20); })();
+const dropMat = new THREE.MeshStandardMaterial({ color: 0xd0201a, roughness: 0.15, metalness: 0.1, emissive: 0x500404, envMap: ENV, envMapIntensity: 1.2 });
 function addPickup(type, pos) {
   const g = new THREE.Group();
-  if (type === 'ammo') g.add(new THREE.Mesh(ammoGeo, ammoMat));
-  else if (type === 'med') {
-    g.add(new THREE.Mesh(medGeo, medMat));
-    const a = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.44), crossMat); a.position.y = 0.01; const b = a.clone(); b.rotation.y = Math.PI / 2;
-    a.position.y = b.position.y = 0.22; g.add(a, b);
-  } else g.add(new THREE.Mesh(batGeo, batMat));
+  if (type === 'ammo') { for (const [x, z] of [[-0.11, 0], [0.11, 0], [0, 0.13], [0, -0.13], [0, 0]]) { const c = new THREE.Mesh(bulletCase, brassPick); c.position.set(x, 0, z); const t = new THREE.Mesh(bulletTip, copperPick); t.position.set(x, 0.24, z); g.add(c, t); } g.scale.setScalar(1.6); }
+  else if (type === 'med') { const d = new THREE.Mesh(dropGeo, dropMat); d.position.y = -0.05; g.add(d); g.scale.setScalar(1.55); }
+  else g.add(new THREE.Mesh(batGeo, batMat));
   g.position.copy(pos); g.position.y = 0.6; scene.add(g);
   const col = type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : 0x3aa0ff;
   const d = decal(pos.x, pos.z, type === 'bat' ? 7 : 3.2, col, type === 'bat' ? 0.8 : 0.5);
