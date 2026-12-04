@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=satoshi@400,500,700&display=swap">
-<meta name="google-adsense-account" content="ca-pub-3350708001385351"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3350708001385351" crossorigin="anonymous" data-ad-frequency-hint="30s"></script><title>최후의 생존자</title><meta name="description" content="좀비로 봉쇄된 도시에서 살아남아라. 설치 없이 폰·PC 브라우저에서 바로 하는 3D 좀비 생존 게임."><meta property="og:type" content="website"><meta property="og:site_name" content="최후의 생존자"><meta property="og:title" content="최후의 생존자 · 좀비 생존 게임"><meta property="og:description" content="좀비로 봉쇄된 도시, 살아남아라. 설치 없이 링크만 누르면 바로 플레이!"><meta property="og:url" content="http://lastsurvivor.kr/"><meta property="og:image" content="http://lastsurvivor.kr/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#07080c"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="google-adsense-account" content="ca-pub-3350708001385351"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3350708001385351" crossorigin="anonymous" data-ad-frequency-hint="30s"></script><title>최후의 생존자</title><meta name="description" content="좀비로 봉쇄된 도시에서 살아남아라. 설치 없이 폰·PC 브라우저에서 바로 하는 3D 좀비 생존 게임."><meta property="og:type" content="website"><meta property="og:site_name" content="최후의 생존자"><meta property="og:title" content="최후의 생존자 · 좀비 생존 게임"><meta property="og:description" content="좀비로 봉쇄된 도시, 살아남아라. 설치 없이 링크만 누르면 바로 플레이!"><meta property="og:url" content="http://lastsurvivor.kr/"><meta property="og:image" content="http://lastsurvivor.kr/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#07080c"><link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json">
 </head>
 <body>
 <title>최후의 생존자</title>
@@ -96,6 +96,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .keys b{color:var(--ink);font-weight:700}
 .keys h3{margin:0 0 2px;font-size:11px;letter-spacing:.15em;color:var(--amber);font-weight:700}
 .go{justify-self:center;font-family:var(--display);font-size:22px;color:#fff;background:var(--blood);border:0;padding:12px 38px;cursor:pointer;letter-spacing:.06em}
+.go2.ext{color:#ffcf5a;border-color:#ffcf5a;margin-top:6px}
+.fsHint{font-size:12px;opacity:.7;margin:8px 0 0;line-height:1.5}
 .go2{justify-self:center;font-family:var(--display);font-size:16px;color:var(--ink);background:transparent;border:1px solid #444a52;padding:9px 26px;cursor:pointer;letter-spacing:.06em}
 .btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
 .passlink{justify-self:center;background:none;border:0;color:var(--amber);font-size:13px;text-decoration:underline;cursor:pointer;font-family:var(--body)}
@@ -185,6 +187,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
     </div>
     <button class="go" id="startBtn" type="button">생존 시작</button>
     <button class="go2" id="st2Btn" type="button" disabled>스테이지 2 · 아파트 바로 하기</button>
+    <button class="go2 ext" id="extBtn" type="button" hidden>⛶ 전체화면으로 열기 (브라우저)</button>
+    <p class="fsHint" id="fsHint" hidden></p>
     <p style="font-size:10px;opacity:.45;margin-top:10px;line-height:1.5">효과음: Oculus Audio Pack (Meta, CC BY 4.0) · Zombies Sound Pack (OpenGameArt, CC0) · 주인공: Mixamo</p>
   </div>
 </div>
@@ -2557,6 +2561,17 @@ function start(n) {
   state.mode = 'play';
   toast(n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
   if (isTouch) { try { const el = document.documentElement; el.requestFullscreen && el.requestFullscreen().catch(() => {}); } catch (_) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }
+}
+// in-app browsers (KakaoTalk etc.) can't go fullscreen: offer to reopen in the real browser
+{ const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua);
+  const kakao = /KAKAOTALK/i.test(ua), inApp = kakao || /Instagram|FBAN|FBAV|NAVER\(|Line\/|DaumApps|everytimeApp|SamsungBrowser\/[\d.]+ .*CrossApp/i.test(ua);
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  const eb = $('extBtn'), hint = $('fsHint'), url = location.href;
+  if (kakao || (inApp && android)) {
+    eb.hidden = false; eb.textContent = ios ? '⛶ 전체화면으로 열기 (Safari)' : '⛶ 전체화면으로 열기 (크롬)';
+    eb.addEventListener('click', () => { location.href = kakao ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url) : 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=' + location.protocol.replace(':', '') + ';package=com.android.chrome;end'; });
+  } else if (inApp && ios) { hint.hidden = false; hint.textContent = '오른쪽 아래 ⋯ 메뉴에서 "Safari로 열기"를 누르면 더 크게 플레이할 수 있어요.'; }
+  else if (ios && !standalone && /lastsurvivor\.kr$/.test(location.hostname)) { hint.hidden = false; hint.textContent = '전체화면 팁: Safari 공유 버튼 → "홈 화면에 추가" 후 아이콘으로 실행하면 주소창 없이 플레이돼요.'; }
 }
 $('startBtn').addEventListener('click', () => start(1)); $('st2Btn').addEventListener('click', () => start(2));
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
