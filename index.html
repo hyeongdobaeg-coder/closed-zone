@@ -1114,7 +1114,7 @@ addEventListener('pointermove', e => {
     joy.x = dx / max; joy.y = -dy / max; $('joyKnob').style.transform = `translate(${dx}px,${dy}px)`;
   } else if (e.pointerId === look.id) {
     const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
-    cam.yaw -= dx * 0.0045 * lookK(); cam.pitch = clamp(cam.pitch + dy * 0.0032 * lookK(), -0.12, 0.75); look.t = state.t;
+    cam.yaw -= dx * 0.0045 * lookK(); cam.pitch = clamp(cam.pitch - dy * 0.0032 * lookK(), -0.12, 0.75); look.t = state.t;
     { let kx = e.clientX - look.sx, ky = e.clientY - look.sy; const d = Math.hypot(kx, ky); if (d > 40) { kx *= 40 / d; ky *= 40 / d; } $('lookKnob').style.transform = `translate(${kx}px,${ky}px)`; }
   }
 }, { passive: false });
