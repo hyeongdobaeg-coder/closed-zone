@@ -96,7 +96,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .keys b{color:var(--ink);font-weight:700}
 .keys h3{margin:0 0 2px;font-size:11px;letter-spacing:.15em;color:var(--amber);font-weight:700}
 .go{justify-self:center;font-family:var(--display);font-size:22px;color:#fff;background:var(--blood);border:0;padding:12px 38px;cursor:pointer;letter-spacing:.06em}
-.go2.ext{color:#ffcf5a;border-color:#ffcf5a;margin-top:6px}
+.go2.ext{position:fixed;z-index:70;top:max(8px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);color:#111;background:#ffcf5a;border:0;font-size:17px;padding:10px 22px;box-shadow:0 4px 18px rgba(0,0,0,.6);white-space:nowrap}
 .fsHint{font-size:12px;opacity:.7;margin:8px 0 0;line-height:1.5}
 .go2{justify-self:center;font-family:var(--display);font-size:16px;color:var(--ink);background:transparent;border:1px solid #444a52;padding:9px 26px;cursor:pointer;letter-spacing:.06em}
 .btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
@@ -2552,7 +2552,7 @@ function win() {
   $('nextBtn').addEventListener('click', () => start(2));
 }
 function start(n) {
-  n = n === 2 ? 2 : 1;
+  n = n === 2 ? 2 : 1; $('extBtn').hidden = true;
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   startMusic(); $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
   reset(); state.stage = n; if (n === 2) setupStage2(); updateHud(true);
