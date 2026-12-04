@@ -105,6 +105,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .go.cont{background:#2f7d4a;margin-bottom:8px}
 .go2.ext{position:fixed;z-index:70;top:max(8px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);color:#111;background:#ffcf5a;border:0;font-size:17px;padding:10px 22px;box-shadow:0 4px 18px rgba(0,0,0,.6);white-space:nowrap}
 .fsHint{font-size:12px;opacity:.7;margin:8px 0 0;line-height:1.5}
+.go2.locked{opacity:.55;cursor:not-allowed;border-style:dashed}
 .go2{justify-self:center;font-family:var(--display);font-size:16px;color:var(--ink);background:transparent;border:1px solid #444a52;padding:9px 26px;cursor:pointer;letter-spacing:.06em}
 .btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
 .passlink{justify-self:center;background:none;border:0;color:var(--amber);font-size:13px;text-decoration:underline;cursor:pointer;font-family:var(--body)}
@@ -2561,10 +2562,13 @@ function win() {
   showScreen(`<div class="stamp" style="color:#4fa8ff;border-color:#4fa8ff">신호 송신</div><h1>전기 <em>복구</em></h1><p class="sub">거대 좀비가 쓰러지고 무전탑에 불이 들어왔다. 마을 전체에 전기가 돌아오자 아파트에서 구조 신호가 잡힌다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
     <button class="go" id="nextBtn" type="button">다음 스테이지 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">한 판 더</button></div>`);
+  try { localStorage.setItem('cz_s1', '1'); } catch (_) {} refreshSt2();
   saveGame(true); $('nextBtn').addEventListener('click', () => start(2));
 }
 // ---------- save / continue (localStorage, per device) ----------
 let SAVE_RESTORE = null;
+function s1Cleared() { try { return localStorage.getItem('cz_s1') === '1' || !!localStorage.getItem('cz_save'); } catch (_) { return false; } }
+function refreshSt2() { const b = $('st2Btn'); if (!b) return; const ok = s1Cleared(); b.classList.toggle('locked', !ok); b.textContent = ok ? '스테이지 2 · 아파트 바로 하기' : '🔒 스테이지 2 · 스테이지 1을 깨면 열려요'; if (!ok) b.disabled = true; }
 function loadSave() { try { const v = JSON.parse(localStorage.getItem('cz_save') || 'null'); return v && v.stage ? v : null; } catch (_) { return null; } }
 function saveGame(fresh) {
   if (state.stage !== 2 && !fresh) return;
@@ -2610,9 +2614,9 @@ function start(n) {
   } else if (inApp && ios) { hint.hidden = false; hint.textContent = '오른쪽 아래 ⋯ 메뉴에서 "Safari로 열기"를 누르면 더 크게 플레이할 수 있어요.'; }
   else if (ios && !standalone && /lastsurvivor\.kr$/.test(location.hostname)) { hint.hidden = false; hint.textContent = '전체화면 팁: Safari 공유 버튼 → "홈 화면에 추가" 후 아이콘으로 실행하면 주소창 없이 플레이돼요.'; }
 }
-$('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => start(2));
+$('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) start(2); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
-  loadModels().then(() => { setupHero(); if (state.mode === 'title') reset(); b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = false; $('contBtn').disabled = false; }); }
+  loadModels().then(() => { setupHero(); if (state.mode === 'title') reset(); b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false; }); }
 
 // ---------- loop ----------
 let last = performance.now(), mmT = 0;
@@ -2655,7 +2659,7 @@ addEventListener('keydown', e => { if (e.code === 'KeyP' || (e.code === 'Escape'
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 reset(); state.mode = 'title';
 requestAnimationFrame(frame);
-window.__game = { vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction };
+window.__game = { vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win };
 })();
 </script>
 
