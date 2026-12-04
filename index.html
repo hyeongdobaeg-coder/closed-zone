@@ -1564,6 +1564,17 @@ function aimRay() {
     if (y < 0 || y > top || t < minT || t > best) continue;
     best = t; bz = z; bh = player.fp ? y > top - (z.dog ? 0.5 : z.pup ? 0.25 : 0.34 * sc) : Math.random() < 0.2;
   }
+  if (!bz && hh > 1e-6) { // aim assist cone: a zombie close to the line of fire counts as a hit (view never moves)
+    const cone = player.fp ? 0.075 : 0.16, wallD = wall ? wall.distance : 1e9, hl = Math.sqrt(hh); let bestA = cone;
+    for (const z of zombies) {
+      if (z.dead) continue; const zx = z.pos.x - o.x, zz = z.pos.z - o.z, zd = Math.hypot(zx, zz);
+      if (zd < 0.5 || zd > 32 || zd > wallD + 0.5) continue;
+      const cosA = (zx * d.x + zz * d.z) / (zd * hl); if (cosA <= 0) continue;
+      const ang = Math.acos(Math.min(1, cosA)) - Math.atan((z.dog ? 0.75 : z.boss ? 1.0 : z.pup ? 0.45 : 0.55) / zd);
+      if (ang < bestA) { bestA = ang; bz = z; }
+    }
+    if (bz) { const zy = bz.dog ? 0.9 : bz.pup ? 0.45 : bz.boss ? 2.0 : 1.25; const pt = new V3(bz.pos.x, zy, bz.pos.z); return { z: bz, head: false, wall: false, point: pt }; }
+  }
   return { z: bz, head: bh, wall: !bz && !!wall && wall.distance <= best + 1e-3, point: o.clone().addScaledVector(d, best) };
 }
 const laserMat = new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
