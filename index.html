@@ -98,8 +98,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #bossBar .bb{width:min(320px,40vw);height:7px;background:rgba(0,0,0,.55);border:1px solid rgba(255,90,74,.55)}
 #bossBar i{display:block;height:100%;background:#c8322a;transform-origin:left;transition:transform .15s}
 #cross{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:5;will-change:transform}
-#crossDot{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 0 0 9px rgba(255,255,255,.14)}
-#cross.on #crossDot{background:#ff5a4a;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 0 0 9px rgba(255,90,74,.22)}
+#crossDot{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.7)}
+#cross b{position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);border-radius:1px;transition:transform .12s}
+#cross .cu,#cross .cd{left:-1.5px;width:3px;height:11px}#cross .cl,#cross .cr{top:-1.5px;height:3px;width:11px}
+#cross .cu{top:-20px}#cross .cd{top:9px}#cross .cl{left:-20px}#cross .cr{left:9px}
+#cross .cring{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);box-sizing:border-box;transition:transform .12s,border-color .12s}
+#cross.on #crossDot,#cross.on b{background:#ff3b2e}#cross.on .cring{border-color:rgba(255,59,46,.85);transform:scale(.72)}
+#cross.on .cu{transform:translateY(5px)}#cross.on .cd{transform:translateY(-5px)}#cross.on .cl{transform:translateX(5px)}#cross.on .cr{transform:translateX(-5px)}
 #cross.hit #crossDot{animation:chit .25s}#cross.head #crossDot{animation:chead .35s}
 @keyframes chit{0%{background:#ff4a3a;transform:scale(1.8)}100%{background:#fff;transform:scale(1)}}
 @keyframes chead{0%{background:#ffd24a;transform:scale(2.4)}100%{background:#fff;transform:scale(1)}}
@@ -138,7 +143,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   </div>
   <canvas id="minimap" width="236" height="236"></canvas>
   <button id="btnMusic" type="button">음악 켬 (M)</button>
-  <div id="cross"><i id="crossDot"></i></div>
+  <div id="cross"><i class="cring"></i><b class="cu"></b><b class="cd"></b><b class="cl"></b><b class="cr"></b><i id="crossDot"></i></div>
   <div id="toast"></div>
   <div id="prompt" hidden></div>
   <div id="reload" hidden><i id="reloadFill"></i></div>
@@ -1506,7 +1511,7 @@ function aimRay() {
   const hh = d.x * d.x + d.z * d.z;
   for (const z of zombies) {
     if (z.dead || hh < 1e-6) continue;
-    const sc = z.h.g.scale.y || 1, r = z.dog ? 0.6 : z.boss ? 0.85 : 0.45, top = z.dog ? 1.45 : 1.8 * sc;
+    const sc = z.h.g.scale.y || 1, r = z.dog ? 0.75 : z.boss ? 1.0 : 0.62, top = z.dog ? 1.45 : 1.8 * sc;
     const tc = ((z.pos.x - o.x) * d.x + (z.pos.z - o.z) * d.z) / hh;
     const hx = o.x + d.x * tc - z.pos.x, hz = o.z + d.z * tc - z.pos.z, h2 = hx * hx + hz * hz;
     if (h2 > r * r) continue;
@@ -1516,6 +1521,10 @@ function aimRay() {
   }
   return { z: bz, head: bh, wall: !bz && !!wall && wall.distance <= best + 1e-3, point: o.clone().addScaledVector(d, best) };
 }
+const laserMat = new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+const laser = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), laserMat); laser.renderOrder = 8; scene.add(laser);
+const laserDot = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,60,40,1)'); r.addColorStop(1, 'rgba(255,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+laserDot.scale.set(0.45, 0.45, 1); laserDot.renderOrder = 9; scene.add(laserDot);
 const crossEl = $('cross');
 function crossHit(head) { crossEl.classList.remove('hit', 'head'); void crossEl.offsetWidth; crossEl.classList.add(head ? 'head' : 'hit'); }
 function findTarget() {
@@ -2041,10 +2050,10 @@ function updateFx(dt) {
   $('stFill').style.transform = `scaleX(${player.st / 100})`;
   { const ohp = $('ohp'), show = state.mode === 'play' && !player.fp && !player.inCar;
     ohp.hidden = !show; if (show) { const v = tmp.set(player.pos.x, 2.05, player.pos.z).project(camera); ohp.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px)`; } }
-  crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play';
+  crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play'; laser.visible = laserDot.visible = false;
   if (!crossEl.hidden) {
     let x = innerWidth / 2, y = innerHeight / 2, on = false;
-    if (!player.fp) { const a = aimRay(); on = !!a.z; const v = a.point.project(camera); if (v.z < 1) { x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } }
+    if (!player.fp) { const a = aimRay(); on = !!a.z; const f = player.facing, gx = player.pos.x + Math.sin(f) * 0.55 + Math.cos(f) * 0.12, gz = player.pos.z + Math.cos(f) * 0.55 - Math.sin(f) * 0.12; laser.position.set(gx, 1.38, gz); const ln = laser.position.distanceTo(a.point); laser.scale.set(1, 1, Math.max(0.01, ln)); laser.lookAt(a.point); laser.visible = laserDot.visible = true; laserMat.opacity = on ? 0.8 : 0.45 + Math.sin(state.t * 9) * 0.08; laserDot.position.copy(a.point); laserDot.scale.setScalar(on ? 0.6 : 0.42); const v = a.point.project(camera); if (v.z < 1) { x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } }
     else { on = !!aimRay().z; }
     crossEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; crossEl.classList.toggle('on', on);
   }
