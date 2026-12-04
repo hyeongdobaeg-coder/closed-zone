@@ -1993,7 +1993,7 @@ function updateCamera(dt) {
     pivot = new V3(car.pos.x, 1.9, car.pos.z); dist = 9.5; h = 0.32;
   } else {
     const f = aimDir(); const rx = -f.z, rz = f.x;
-    pivot = new V3(player.pos.x + rx * 0.5, 1.6, player.pos.z + rz * 0.5); dist = 4.3;
+    pivot = new V3(player.pos.x + rx * 0.45, 1.45, player.pos.z + rz * 0.45); dist = 3.1;
   }
   const p = cam.pitch + (h || 0) * 0.3;
   const dir = new V3(-Math.sin(cam.yaw) * Math.cos(p), Math.sin(p), -Math.cos(cam.yaw) * Math.cos(p));
@@ -2006,7 +2006,7 @@ function updateCamera(dt) {
   camera.position.copy(pivot).addScaledVector(dir, d);
   if (camera.position.y < 0.4) camera.position.y = 0.4;
   if (shake > 0) { shake -= dt; camera.position.x += rand(-1, 1) * shake * 0.4; camera.position.y += rand(-1, 1) * shake * 0.4; }
-  camera.lookAt(pivot.x + Math.sin(cam.yaw) * 4, pivot.y - 0.2, pivot.z + Math.cos(cam.yaw) * 4);
+  camera.lookAt(pivot.x + Math.sin(cam.yaw) * 4, pivot.y - (player.inCar ? 0.2 : 0.75), pivot.z + Math.cos(cam.yaw) * 4);
 }
 
 function updateFx(dt) {
