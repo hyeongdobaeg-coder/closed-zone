@@ -32,6 +32,21 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .ammo .sep,.ammo #ammoRes{color:var(--dim);font-size:18px}
 .ammo small{font-family:var(--body);font-size:10px;color:var(--dim);letter-spacing:.1em;margin-left:4px}
 .ammo.low #ammoNow{color:var(--blood)}
+.hprow{display:flex;align-items:center;gap:6px}
+.drop{width:15px;height:19px;fill:#d8322a;filter:drop-shadow(0 0 4px rgba(220,40,30,.6));flex:none}
+.bar.hp{flex:1;height:15px;border-color:rgba(255,90,74,.35);background:rgba(40,0,0,.45)}
+.bar.hp i{background:linear-gradient(#e8483c,#a01c16)}
+.bar.hp b{position:absolute;right:5px;top:50%;transform:translateY(-50%);font-family:var(--display);font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 2px #000}
+.vitals.crit .drop{animation:beat .9s infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.35)}30%{transform:scale(1)}45%{transform:scale(1.2)}}
+#mag{display:flex;gap:3px;align-items:flex-end;margin-right:4px}
+#mag i{width:7px;height:20px;border-radius:3.5px 3.5px 1px 1px;background:linear-gradient(#e0b06a 0 32%,#c8902e 32% 100%);box-shadow:inset 0 -3px 0 #8a5e1a,0 0 0 1px rgba(0,0,0,.5)}
+#mag i.e{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.ammo.low #mag i:not(.e){animation:blink .6s infinite}@keyframes blink{50%{opacity:.35}}
+.ammo #ammoNow{display:none}.ammo.sw #mag{display:none}.ammo.sw #ammoNow{display:inline}
+#lowhp{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(120,0,0,.55) 80%,rgba(70,0,0,.9) 100%);transition:opacity .4s;z-index:3}
+#ohp{position:fixed;left:0;top:0;width:54px;height:5px;margin:-2.5px 0 0 -27px;background:rgba(0,0,0,.55);border:1px solid rgba(0,0,0,.7);pointer-events:none;z-index:4;will-change:transform}
+#ohp i{position:absolute;inset:0;background:#e8483c;transform-origin:left}
 .topc{position:absolute;top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);text-align:center;display:grid;gap:3px}
 .clock{font-family:var(--display);font-size:22px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
 .obj{font-size:12px;color:var(--amber);background:var(--panel);padding:3px 10px;border-radius:2px;white-space:nowrap}
@@ -111,10 +126,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 
 <div id="hud" hidden>
   <div class="vitals">
-    <div class="lbl">체력</div>
-    <div class="bar"><i id="hpFill"></i></div>
+    <div class="hprow"><svg class="drop" viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1C10 1 2 11 2 17a8 8 0 0 0 16 0C18 11 10 1 10 1z"/></svg>
+      <div class="bar hp"><i id="hpFill"></i><b id="hpNum">100</b></div></div>
     <div class="bar st"><i id="stFill"></i></div>
-    <div class="ammo" id="ammoBox"><span id="ammoNow">8</span><span class="sep">/</span><span id="ammoRes">16</span><small>9mm</small></div>
+    <div class="ammo" id="ammoBox"><span id="mag"></span><span id="ammoNow">8</span><span class="sep">/</span><span id="ammoRes">16</span><small>9mm</small></div>
   </div>
   <div class="topc">
     <div class="clock"><span id="timeText">00:00</span> · 처치 <span id="killText">0</span></div>
@@ -128,7 +143,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   <div id="prompt" hidden></div>
   <div id="reload" hidden><i id="reloadFill"></i></div>
 </div>
-<div id="hurt"></div>
+<div id="lowhp"></div><div id="hurt"></div>
+<div id="ohp"><i id="ohpFill"></i></div>
 <div id="vig"></div><div id="grain"></div>
 
 <div id="touch" hidden>
@@ -657,10 +673,10 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 // ---------- car ----------
 const car = { g: new THREE.Group(), pos: new V3(20, 0, 2), heading: 0, speed: 0, steer: 0, wheels: [], fronts: [] };
 {
-  const bodyM = new THREE.MeshStandardMaterial({ color: 0x7a1f1c, roughness: 0.28, metalness: 0.6, envMap: ENV, envMapIntensity: 1.5 }), glass = new THREE.MeshStandardMaterial({ color: 0x141a22, roughness: 0.08, metalness: 0.8, envMap: ENV, envMapIntensity: 1.5 });
+  const bodyM = new THREE.MeshStandardMaterial({ color: 0xb8302a, roughness: 0.25, metalness: 0.6, envMap: ENV, envMapIntensity: 1.5 }), glass = new THREE.MeshStandardMaterial({ color: 0x141a22, roughness: 0.08, metalness: 0.8, envMap: ENV, envMapIntensity: 1.5 });
   const b = new THREE.Mesh(new THREE.BoxGeometry(2, 0.72, 4.3), bodyM); b.position.y = 0.72; b.castShadow = true; car.g.add(b);
   const c = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.62, 2.2), glass); c.position.set(0, 1.38, -0.3); car.g.add(c);
-  const hl = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.9, 2.5) }), tl = new THREE.MeshBasicMaterial({ color: 0x8a0e0e });
+  const hl = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.9, 2.5) }), tl = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.25, 0.2) });
   for (const x of [-0.7, 0.7]) {
     const h = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.18, 0.05), hl); h.position.set(x, 0.82, 2.16); car.g.add(h);
     const t = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.16, 0.05), tl); t.position.set(x, 0.82, -2.16); car.g.add(t);
@@ -671,9 +687,17 @@ const car = { g: new THREE.Group(), pos: new V3(20, 0, 2), heading: 0, speed: 0,
     const w = new THREE.Mesh(wg, wm); piv.add(w); car.g.add(piv);
     car.wheels.push(w); if (z > 0) car.fronts.push(piv);
   }
+  car.hz = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.6, 0.2) });
+  for (const [x, z] of [[-0.98, 2.1], [0.98, 2.1], [-0.98, -2.1], [0.98, -2.1]]) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.22), car.hz); h.position.set(x, 0.86, z); car.g.add(h); }
   scene.add(car.g);
 }
-const carGlow = decal(0, 0, 4, 0xffd27a, 0);
+const carGlow = decal(0, 0, 7, 0xffb040, 0);
+// floating marker above the car so it can be found from a distance
+const carMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(224,168,74,0.95)'; g.beginPath(); g.moveTo(48, 92); g.lineTo(30, 62); g.arc(48, 40, 30, Math.PI * 0.8, Math.PI * 0.2); g.closePath(); g.fill();
+  g.fillStyle = '#14110c'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('차', 48, 41);
+  return new THREE.CanvasTexture(c); })(), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false }));
+carMark.scale.set(0.055, 0.055, 1); carMark.renderOrder = 9; scene.add(carMark);
 
 // ---------- pickups ----------
 const pickups = [];
@@ -1625,9 +1649,13 @@ let hudCache = {};
 function updateHud(force) {
   const h = { rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
-  $('hpFill').style.transform = `scaleX(${h.hp / 100})`;
+  $('hpFill').style.transform = `scaleX(${h.hp / 100})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
+  $('ohpFill').style.background = h.hp < 35 ? '#ff2a1a' : h.hp < 65 ? '#e8a03c' : '#5ad86a';
+  $('lowhp').style.opacity = Math.pow(1 - h.hp / 100, 1.6).toFixed(2); document.querySelector('.vitals').classList.toggle('crit', h.hp < 35);
+  { const mg = $('mag'); if (mg.children.length !== 8) { mg.innerHTML = ''; for (let i = 0; i < 8; i++) mg.appendChild(document.createElement('i')); }
+    for (let i = 0; i < 8; i++) mg.children[i].classList.toggle('e', i >= h.a); }
   const sw = player.weapon === 'sword';
-  $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= 2);
+  $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= 2); $('ammoBox').classList.toggle('sw', sw);
   $('killText').textContent = h.k;
   if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : player.floor > 0 ? `${player.floor}층 · 목표 ${t.num}호${t.open ? ' · 생존자 구조' : ''}` : `새벽아파트 101동 ${t.num}호 · 생존자 구조`; return; }
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
@@ -1644,7 +1672,7 @@ function drawMinimap() {
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r, 0, 7); mm.fill(); };
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb');
   for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' ? 3.4 : 1.5, p.type === 'bat' ? '#3aa0ff' : p.type === 'med' ? '#ff7070' : '#d8c060');
-  if (!player.inCar) dot(car.pos.x, car.pos.z, 2.6, '#e0a84a');
+  if (!player.inCar) { dot(car.pos.x, car.pos.z, 4.2, '#14110c'); dot(car.pos.x, car.pos.z, 3.4, '#ffb040'); }
   if (state.stage === 2 && APT.door) dot(APT.door.x, APT.door.z, 3.6, '#6cff9a');
   for (const z of zombies) if (!z.dead && (z.alert > 0 || Math.hypot(z.pos.x - px, z.pos.z - pz) < 26)) dot(z.pos.x, z.pos.z, 1.5, '#d0302a');
   mm.restore(); mm.setTransform(1, 0, 0, 1, 0, 0);
@@ -1961,7 +1989,10 @@ function updateFx(dt) {
     flashBeam.position.copy(flash.position); flashBeam.lookAt(flash.target.position);
   }
   if (moon.castShadow) { moon.position.set(player.pos.x - 30, 60, player.pos.z + 20); moon.target.position.copy(player.pos); }
-  carGlow.position.set(car.pos.x, 0.04, car.pos.z); carGlow.material.opacity = (!player.inCar && player.pos.distanceTo(car.pos) < 14) ? 0.25 + Math.sin(state.t * 4) * 0.1 : 0;
+  { const cd = player.pos.distanceTo(car.pos), out = !player.inCar && !(player.floor > 0), blink = Math.sin(state.t * 6) > 0;
+    carGlow.position.set(car.pos.x, 0.04, car.pos.z); carGlow.material.opacity = out && cd < 60 ? (blink ? 0.55 : 0.25) : 0;
+    car.hz.color.setRGB(out && blink ? 3 : 0.25, out && blink ? 1.6 : 0.15, out && blink ? 0.2 : 0.05);
+    carMark.visible = out && cd > 5 && state.mode === 'play'; carMark.position.set(car.pos.x, 2.9 + Math.sin(state.t * 2.5) * 0.15, car.pos.z); }
   // lock ring
   if (player.target && !player.inCar) { lockRing.visible = true; lockRing.position.set(player.target.pos.x, 0.08, player.target.pos.z); lockRing.rotation.z += dt * 3; }
   else lockRing.visible = false;
@@ -1986,6 +2017,8 @@ function updateFx(dt) {
   if (!isTouch && act) { pr.hidden = false; if (pr.textContent !== act.hint) pr.textContent = act.hint; } else pr.hidden = true;
   if (!player.inCar && AC && engGain) engGain.gain.value = 0;
   $('stFill').style.transform = `scaleX(${player.st / 100})`;
+  { const ohp = $('ohp'), show = state.mode === 'play' && !player.fp && !player.inCar;
+    ohp.hidden = !show; if (show) { const v = tmp.set(player.pos.x, 2.05, player.pos.z).project(camera); ohp.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px)`; } }
   crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play';
   if (!crossEl.hidden) {
     let x = innerWidth / 2, y = innerHeight / 2, on = false;
