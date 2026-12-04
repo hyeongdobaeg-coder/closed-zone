@@ -1041,6 +1041,8 @@ const keys = {};
 const input = { mx: 0, my: 0, fire: false, run: false };
 const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, look = { id: null, x: 0, y: 0, t: -9 };
 const cam = { yaw: Math.PI, pitch: 0.28 };
+// aim slowdown: look turns slower while the crosshair sits on a zombie (no auto aim)
+const lookK = () => state.aimOn ? 0.45 : 1;
 let mouseDrag = null;
 addEventListener('keydown', e => {
   keys[e.code] = true;
@@ -1072,8 +1074,8 @@ gameEl.addEventListener('pointerdown', e => {
 });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') {
-    if (document.pointerLockElement === renderer.domElement) { cam.yaw -= e.movementX * 0.0026; cam.pitch = clamp(cam.pitch + e.movementY * 0.002, -0.12, 0.75); look.t = state.t; }
-    else if (mouseDrag) { const dx = e.clientX - mouseDrag.x, dy = e.clientY - mouseDrag.y; mouseDrag.moved += Math.abs(dx) + Math.abs(dy); mouseDrag.x = e.clientX; mouseDrag.y = e.clientY; cam.yaw -= dx * 0.005; cam.pitch = clamp(cam.pitch + dy * 0.004, -0.12, 0.75); look.t = state.t; }
+    if (document.pointerLockElement === renderer.domElement) { cam.yaw -= e.movementX * 0.0019 * lookK(); cam.pitch = clamp(cam.pitch + e.movementY * 0.0015 * lookK(), -0.12, 0.75); look.t = state.t; }
+    else if (mouseDrag) { const dx = e.clientX - mouseDrag.x, dy = e.clientY - mouseDrag.y; mouseDrag.moved += Math.abs(dx) + Math.abs(dy); mouseDrag.x = e.clientX; mouseDrag.y = e.clientY; cam.yaw -= dx * 0.0036 * lookK(); cam.pitch = clamp(cam.pitch + dy * 0.003 * lookK(), -0.12, 0.75); look.t = state.t; }
     return;
   }
   if (e.pointerId === joy.id) {
@@ -1082,7 +1084,7 @@ addEventListener('pointermove', e => {
     joy.x = dx / max; joy.y = -dy / max; $('joyKnob').style.transform = `translate(${dx}px,${dy}px)`;
   } else if (e.pointerId === look.id) {
     const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
-    cam.yaw -= dx * 0.0075; cam.pitch = clamp(cam.pitch + dy * 0.005, -0.12, 0.75); look.t = state.t;
+    cam.yaw -= dx * 0.0045 * lookK(); cam.pitch = clamp(cam.pitch + dy * 0.0032 * lookK(), -0.12, 0.75); look.t = state.t;
   }
 }, { passive: false });
 function endPointer(e) {
@@ -1644,14 +1646,15 @@ function meleeDamage(step) {
   for (const z of zombies) if (!z.dead && z.pos.distanceTo(player.pos) < 14) z.alert = Math.max(z.alert, 3);
 }
 function roll() {
-  if (state.mode !== 'play' || player.inCar || player.act === 'roll' || player.rollCd > 0 || player.st < 12) return;
+  if (state.mode !== 'play' || player.inCar || player.act === 'roll' || player.rollCd > 0 || player.st < 3) return;
+  const wasRunning = !!player.running;
   let ix = joy.x, iy = joy.y;
   if (keys.KeyW || keys.ArrowUp) iy += 1; if (keys.KeyS || keys.ArrowDown) iy -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1;
   const f = aimDir(); let dx, dz;
   if (Math.hypot(ix, iy) > 0.1) { const l = Math.hypot(ix, iy); dx = (f.x * iy - f.z * ix) / l; dz = (f.z * iy + f.x * ix) / l; }
   else { dx = Math.sin(player.facing); dz = Math.cos(player.facing); }
   player.act = 'roll'; player.actDur = player.actT = 0.55; player.rollDir = new V3(dx, 0, dz); player.facing = Math.atan2(dx, dz);
-  player.st -= 12; player.rollCd = 0.75; player.reload = 0; $('reload').hidden = true; sfx.roll();
+  player.st = Math.max(0, player.st - (wasRunning ? 8 : 12)); player.rollBoost = wasRunning ? 1.25 : 1; player.rollCd = wasRunning ? 0.5 : 0.75; player.reload = 0; $('reload').hidden = true; sfx.roll();
   playSeg('Roll', 0.04, 0.86, 0.6, 0.05);
 }
 function shoot() {
@@ -1811,7 +1814,7 @@ function updatePlayer(dt) {
   // velocity with acceleration / deceleration
   const v = player.vel;
   if (player.act === 'roll') {
-    const k = player.actT / player.actDur; v.copy(player.rollDir).multiplyScalar(9.5 * (0.35 + 0.65 * k));
+    const k = player.actT / player.actDur; v.copy(player.rollDir).multiplyScalar(9.5 * (player.rollBoost || 1) * (0.35 + 0.65 * k));
   } else if (player.act) {
     v.multiplyScalar(Math.max(0, 1 - dt * 7));
   } else {
@@ -1831,7 +1834,7 @@ function updatePlayer(dt) {
   else if (aimingGun && player.aimHold > 0) face = cam.yaw;
   else if (speed > 0.4) face = Math.atan2(v.x, v.z);
   if (player.fp) face = cam.yaw;
-  const turn = angDiff(player.facing, face) * Math.min(1, dt * (aimingGun ? 14 : 9));
+  const turn = angDiff(player.facing, face) * Math.min(1, dt * (aimingGun ? (state.aimOn ? 4 : 7) : 9));
   player.facing += turn; if (player.fp) player.facing = cam.yaw; P.g.rotation.y = player.facing;
   player.bank = (player.bank || 0) + ((clamp(-turn / Math.max(dt, 1e-3) * 0.04, -0.22, 0.22) * Math.min(1, speed / 5)) - (player.bank || 0)) * Math.min(1, dt * 6);
   // footsteps
@@ -2131,12 +2134,12 @@ function updateFx(dt) {
   $('stFill').style.transform = `scaleX(${player.st / 100})`;
   { const ohp = $('ohp'), show = state.mode === 'play' && !player.fp && !player.inCar;
     ohp.hidden = !show; if (show) { const v = tmp.set(player.pos.x, 2.05, player.pos.z).project(camera); ohp.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px)`; } }
-  crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play'; laser.visible = laserDot.visible = false;
+  crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play'; state.aimOn = false; laser.visible = laserDot.visible = false;
   if (!crossEl.hidden) {
     let x = innerWidth / 2, y = innerHeight / 2, on = false;
     if (!player.fp) { const a = aimRay(); on = !!a.z; const f = player.facing, gx = player.pos.x + Math.sin(f) * 0.55 + Math.cos(f) * 0.12, gz = player.pos.z + Math.cos(f) * 0.55 - Math.sin(f) * 0.12; laser.position.set(gx, 1.38, gz); const ln = laser.position.distanceTo(a.point); laser.scale.set(1, 1, Math.max(0.01, ln)); laser.lookAt(a.point); laser.visible = laserDot.visible = true; laserMat.opacity = on ? 0.8 : 0.45 + Math.sin(state.t * 9) * 0.08; laserDot.position.copy(a.point); laserDot.scale.setScalar(on ? 0.6 : 0.42); const v = a.point.project(camera); if (v.z < 1) { x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } }
     else { on = !!aimRay().z; }
-    crossEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; crossEl.classList.toggle('on', on);
+    crossEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; crossEl.classList.toggle('on', on); state.aimOn = on;
   }
   // low hp heartbeat
   if (player.hp < 35) { state.beatT -= dt; if (state.beatT <= 0) { state.beatT = 0.9; sfx.beat(); } }
