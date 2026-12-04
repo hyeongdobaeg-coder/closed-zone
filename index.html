@@ -1145,7 +1145,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 // ---------- stage 2: apartment (first person inside) ----------
 // Each floor is built side by side far east of the city (x >= 680) so the existing y=0 movement,
 // collision and zombie code work unchanged; the elevator just moves the player between floors.
-const APT = { floors: 15, m: { power: false, keyF: 7, kitF: 4, hasKey: false, hasKit: false }, L: 34, W: 1.7, H: 2.9, base: 600, gap: 80, units: [[9, 1], [9, -1], [22, 1], [22, -1]],
+const APT = { floors: 15, m: { power: false, keyF: 7, kitF: 4, hasKey: false, hasKit: false }, L: 46, W: 2.6, H: 2.9, base: 600, gap: 80, RX0: 25, RX1: 33, RD: 3.4, units: [[8, 1], [8, -1], [20, 1], [20, -1], [38, 1], [38, -1]],
   doors: [], fixtures: [], target: null, visited: {}, door: null, surv: null, wallsByFloor: {} };
 const fx0 = f => APT.base + f * APT.gap;
 function canvasTex(w, h, draw, rx, ry) {
@@ -1181,6 +1181,11 @@ const aptMats = {
   lampOff: new THREE.MeshBasicMaterial({ color: 0x24262a }),
   wood: new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 0.8 }),
   cloth: new THREE.MeshStandardMaterial({ color: 0x6a7480, roughness: 0.95 }),
+  sofa: new THREE.MeshStandardMaterial({ color: 0x5a3a34, roughness: 0.9 }),
+  card: new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.95 }),
+  conc: new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x9a968c, roughness: 0.95 }),
+  tape: new THREE.MeshBasicMaterial({ map: canvasTex(64, 16, g => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#1a1a1a' : '#e8c020'; g.beginPath(); g.moveTo(i * 10, 0); g.lineTo(i * 10 + 10, 0); g.lineTo(i * 10 + 2, 16); g.lineTo(i * 10 - 8, 16); g.fill(); } }), color: new THREE.Color(0.8, 0.8, 0.8) }),
+  vend: new THREE.MeshBasicMaterial({ map: canvasTex(64, 128, g => { g.fillStyle = '#0c1824'; g.fillRect(0, 0, 64, 128); const cs = ['#e83a3a', '#3a8ae8', '#f0c030', '#40c060', '#e8e8e8']; for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) { g.fillStyle = cs[(r * 3 + c) % 5]; g.fillRect(6 + c * 14, 8 + r * 18, 9, 13); } g.fillStyle = '#1a2a3a'; g.fillRect(4, 102, 56, 20); }), color: new THREE.Color(1.5, 1.6, 1.8) }),
   exit: new THREE.MeshBasicMaterial({ map: canvasTex(128, 48, (g, w, h) => { g.fillStyle = '#0c8a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8fff0'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('비상구', w / 2, h / 2 + 1); }), color: new THREE.Color(1.6, 1.6, 1.6) }),
 };
 const bloodTex = canvasTex(128, 128, (g, w, h) => {
@@ -1218,7 +1223,12 @@ function buildFloor(f) {
   const ox = fx0(f), { L, W, H } = APT;
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(L + 4, 16), aptMats.floor); fl.rotation.x = -Math.PI / 2; fl.position.set(ox + (L - 4) / 2 + 1, 0, 0); fl.receiveShadow = true; scene.add(fl);
   const ce = new THREE.Mesh(new THREE.PlaneGeometry(L + 4, 16), aptMats.ceil); ce.rotation.x = Math.PI / 2; ce.position.set(ox + (L - 4) / 2 + 1, H, 0); scene.add(ce);
-  const unitGaps = s => f === 1 ? [] : APT.units.filter(u => u[1] === s).map(u => [ox + u[0], 1.1]);
+  const { RX0, RX1, RD } = APT;
+  const unitGaps = s => (f === 1 ? [] : APT.units.filter(u => u[1] === s).map(u => [ox + u[0], 1.1])).concat([[ox + (RX0 + RX1) / 2, RX1 - RX0 - 0.4]]);
+  for (const s of [-1, 1]) {
+    const za = s > 0 ? W : -W - RD, zb = s > 0 ? W + RD : -W;
+    wallX(s * (W + RD), ox + RX0, ox + RX1, [], aptMats.wall); wallZ(ox + RX0, za, zb, [], aptMats.wall); wallZ(ox + RX1, za, zb, [], aptMats.wall);
+  }
   wallX(W, ox, ox + L, unitGaps(1), aptMats.wall);
   wallX(-W, ox, ox + L, unitGaps(-1), aptMats.wall);
   // west wall with elevator opening, elevator car behind it
@@ -1272,12 +1282,57 @@ function buildFloor(f) {
     APT.fixtures.push({ f, x: ox + x, z: 0, m, dead, flick, seed: R() * 50 });
   }
   { const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.6), aptMats.lampOn.clone()); m.position.set(ox - 1.25, H - 0.03, 0); scene.add(m); APT.fixtures.push({ f, x: ox - 1.25, z: 0, m, dead: false, flick: false, seed: 0 }); }
+  buildAptExtras(f, ox);
   // blood
   for (let i = 0; i < 2 + f % 3; i++) splat(ox + 4 + R() * (L - 8), 0.02, (R() - 0.5) * 2, 1 + R() * 1.6);
   if (f > 1) splat(ox + 6 + R() * (L - 12), 1.2 + R() * 0.6, (R() < 0.5 ? 1 : -1) * (W - 0.11), 1.2 + R(), R() < 0.5 ? Math.PI : 0, true);
 }
+// lounge + stair hall recesses, pillars and per-floor barricades so each floor plays differently
+function buildAptExtras(f, ox) {
+  const { W, H, RX0, RX1, RD } = APT, cx = (RX0 + RX1) / 2, ls = f % 2 ? 1 : -1, ss = -ls, back = W + RD;
+  // lounge
+  aBox(2.6, 0.45, 0.85, aptMats.sofa, ox + cx, 0.23, ls * (back - 0.55), true);
+  aBox(2.6, 0.55, 0.2, aptMats.sofa, ox + cx, 0.72, ls * (back - 0.2), false);
+  aBox(0.85, 0.45, 1.8, aptMats.sofa, ox + RX0 + 0.55, 0.23, ls * (W + 1.5), true);
+  aBox(1.2, 0.4, 0.6, aptMats.wood, ox + cx + 0.2, 0.2, ls * (W + 1.45), true);
+  aBox(1.0, 1.9, 0.8, aptMats.dark, ox + RX1 - 0.65, 0.95, ls * (back - 0.5), true);
+  { const v = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.6), aptMats.vend); v.position.set(ox + RX1 - 0.65, 1.0, ls * (back - 0.91)); if (ls > 0) v.rotation.y = Math.PI; scene.add(v); }
+  { const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.45, 10), aptMats.dark); pot.position.set(ox + RX0 + 0.45, 0.23, ls * (back - 0.45)); scene.add(pot);
+    const lv = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({ color: 0x3a4a2a, roughness: 0.9, flatShading: true })); lv.position.set(pot.position.x, 0.8, pot.position.z); lv.scale.y = 1.3; scene.add(lv); }
+  { const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.6), aptMats.lampOn.clone()); m.position.set(ox + cx, H - 0.03, ls * (W + RD / 2)); scene.add(m); APT.fixtures.push({ f, x: ox + cx, z: ls * (W + RD / 2), m, dead: false, flick: R() < 0.5, seed: R() * 50 }); }
+  // stair hall (locked fire door) with clutter
+  { const d = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.15, 0.08), aptMats.steel); d.position.set(ox + cx, 1.08, ss * (back - 0.14)); scene.add(d);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.22), aptMats.exit); sg.position.set(ox + cx, 2.45, ss * (back - 0.12)); if (ss > 0) sg.rotation.y = Math.PI; scene.add(sg);
+    const lt = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.16), textPlate('계단 폐쇄', 160, 52, '#3a1410', '#ffd0b0', 26)); lt.position.set(ox + cx, 1.5, ss * (back - 0.19)); if (ss > 0) lt.rotation.y = Math.PI; scene.add(lt); }
+  for (let i = 0; i < 4; i++) { const w = 0.5 + R() * 0.35; aBox(w, 0.4 + R() * 0.4, w, aptMats.card, ox + RX0 + 0.7 + R() * (RX1 - RX0 - 1.4), 0.3, ss * (W + 0.9 + R() * (RD - 1.6)), true).rotation.y = 0; }
+  { const r = R(), m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.6), r < 0.4 ? aptMats.lampOff : aptMats.lampOn.clone()); m.position.set(ox + cx, H - 0.03, ss * (W + RD / 2)); scene.add(m); APT.fixtures.push({ f, x: ox + cx, z: ss * (W + RD / 2), m, dead: r < 0.4, flick: r < 0.75, seed: R() * 50 }); }
+  // pillars split the wide hall into two lanes
+  for (const px of [11.25, 28, 41.5]) aBox(0.5, H, 0.5, aptMats.conc, ox + px, H / 2, 0, true, true);
+  // barricades: half-width furniture piles, side and spot vary per floor
+  const cands = f === 1 ? [5.5, 33.5] : [5.5, 14, 23.5, 33.5, 44];
+  const pickN = f === 1 ? 1 : 2 + (R() < 0.5 ? 1 : 0);
+  const pool = cands.slice(); for (let i = 0; i < pickN && pool.length; i++) {
+    const x = ox + pool.splice(Math.floor(R() * pool.length), 1)[0], s = R() < 0.5 ? 1 : -1;
+    aBox(1.5, 0.8, 1.0, aptMats.wood, x, 0.4, s * (W - 0.6), true);
+    aBox(0.75, 0.65, 0.7, aptMats.card, x - 0.2, 0.33, s * 1.3, true);
+    aBox(0.6, 0.5, 0.6, aptMats.card, x + 0.25, 0.25, s * 0.8, true);
+    aBox(0.55, 0.45, 0.55, aptMats.card, x + 0.1, 1.03, s * (W - 0.7), false).rotation.y = R();
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.1), aptMats.tape); t.position.set(x, 0.95, s * 1.2); t.rotation.y = Math.PI / 2 + 0.25 * s; t.rotation.z = 0.15; t.material.side = THREE.DoubleSide; scene.add(t);
+  }
+}
+function aptFree(x, z, r) { for (const c of colliders) if (x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) return false; return true; }
+function aptSpot(f, x0, x1, recessOk, avoid) {
+  const ox = fx0(f), { W, RX0, RX1, RD } = APT; let p = new V3(ox + x0, 0, 0);
+  for (let t = 0; t < 50; t++) {
+    let x = ox + x0 + Math.random() * (x1 - x0), z = rand(-W + 0.5, W - 0.5);
+    if (recessOk && Math.random() < 0.35) { x = ox + RX0 + 0.8 + Math.random() * (RX1 - RX0 - 1.6); z = (Math.random() < 0.5 ? 1 : -1) * (W + 0.6 + Math.random() * (RD - 1.2)); }
+    if (!aptFree(x, z, 0.45)) continue; p = new V3(x, 0, z);
+    if (!avoid || p.distanceTo(avoid) > 9) return p;
+  }
+  return p;
+}
 for (let f = 1; f <= APT.floors; f++) buildFloor(f);
-const aptLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xe6eeff, 0, 8.5, 1.7); scene.add(l); return l; });
+const aptLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xe6eeff, 0, 11, 1.6); scene.add(l); return l; });
 // survivor: sits hugging her knees in the target flat
 APT.surv = rig({ female: true, skin: S(0xe0b49a, 0.6), lips: S(0x9a4f4a, 0.4), top: S(0x8a9098, 0.9), sleeve: S(0x8a9098, 0.9), bottom: S(0x2a3550, 0.8), shoe: S(0xdedad2, 0.7), hair: S(0x2a1a12, 0.5), eye: S(0x1a1210, 0.3) });
 { const s = APT.surv; s.hips.position.y = 0.42; for (const l of [s.legL, s.legR]) l.rotation.x = -1.35; for (const k of [s.kneeL, s.kneeR]) k.rotation.x = 1.55;
@@ -1317,13 +1372,13 @@ function visitFloor(f) {
   if (APT.visited[f]) return; APT.visited[f] = true;
   const n = Math.min(5, 1 + Math.floor(f / 3));
   for (let i = 0; i < n; i++) {
-    let p; for (let t = 0; t < 20; t++) { p = new V3(fx0(f) + 5 + Math.random() * (APT.L - 8), 0, rand(-0.9, 0.9)); if (p.distanceTo(player.pos) > 9) break; }
+    const p = aptSpot(f, 5, APT.L - 3, true, player.pos);
     const z = spawnZombie(p); z.floor = f; z.speed *= 0.85;
   }
-  if (f === 1) for (let i = 0; i < 3; i++) spawnPup(fx0(1) + 6 + Math.random() * (APT.L - 14), rand(-0.9, 0.9), 1);
-  if (f > 1) addPickup(Math.random() < 0.5 ? 'ammo' : 'med', new V3(fx0(f) + 4 + Math.random() * (APT.L - 8), 0, rand(-0.8, 0.8)));
-  if (f === APT.m.keyF && !APT.m.hasKey) addPickup('key', new V3(fx0(f) + 12 + Math.random() * (APT.L - 16), 0, rand(-0.6, 0.6)));
-  if (f === APT.m.kitF && !APT.m.hasKit) addPickup('kit', new V3(fx0(f) + 12 + Math.random() * (APT.L - 16), 0, rand(-0.6, 0.6)));
+  if (f === 1) for (let i = 0; i < 3; i++) { const q = aptSpot(1, 6, APT.L - 10, true); spawnPup(q.x, q.z, 1); }
+  if (f > 1) addPickup(Math.random() < 0.5 ? 'ammo' : 'med', aptSpot(f, 4, APT.L - 4, true));
+  if (f === APT.m.keyF && !APT.m.hasKey) addPickup('key', aptSpot(f, 12, APT.L - 3, true));
+  if (f === APT.m.kitF && !APT.m.hasKit) addPickup('kit', aptSpot(f, 12, APT.L - 3, true));
 }
 function enterApt() {
   fadeThen(() => {
@@ -1471,7 +1526,7 @@ function updateApt(dt) {
     s.legL.rotation.x = -sw; s.legR.rotation.x = sw; s.kneeL.rotation.x = Math.max(0, -sw) * 0.8; s.kneeR.rotation.x = Math.max(0, sw) * 0.8;
     s.armL.rotation.x = sw * 0.6; s.armR.rotation.x = -sw * 0.6;
   }
-  const near = APT.fixtures.filter(x => x.f === player.floor && !x.dead).map(x => [x, Math.abs(x.x - player.pos.x)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const near = APT.fixtures.filter(x => x.f === player.floor && !x.dead).map(x => [x, Math.hypot(x.x - player.pos.x, x.z - player.pos.z)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
   near.forEach(([x], i) => {
     let on = 1; if (x.flick) { on = Math.sin(state.t * 11 + x.seed) > -0.6 || Math.random() < 0.3 ? 1 : 0.05; x.m.material.color.setScalar(on > 0.5 ? 2.2 : 0.1); }
     aptLights[i].position.set(x.x, APT.H - 0.3, x.z); aptLights[i].intensity = 0.95 * on;
