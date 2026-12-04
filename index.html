@@ -41,6 +41,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 @keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.35)}30%{transform:scale(1)}45%{transform:scale(1.2)}}
 #mag{display:flex;gap:3px;align-items:flex-end;margin-right:4px}
 #mag i{width:7px;height:20px;border-radius:3.5px 3.5px 1px 1px;background:linear-gradient(#e0b06a 0 32%,#c8902e 32% 100%);box-shadow:inset 0 -3px 0 #8a5e1a,0 0 0 1px rgba(0,0,0,.5)}
+#mag.sg i{width:11px;height:22px;border-radius:2px;background:linear-gradient(#d8342a 0 72%,#d0a040 72% 100%);box-shadow:inset 0 -2px 0 #7a5a18,0 0 0 1px rgba(0,0,0,.5)}
 #mag i.e{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 .ammo.low #mag i:not(.e){animation:blink .6s infinite}@keyframes blink{50%{opacity:.35}}
 .ammo #ammoNow{display:none}.ammo.sw #mag{display:none}.ammo.sw #ammoNow{display:inline}
@@ -742,10 +743,18 @@ function addPickup(type, pos) {
   const g = new THREE.Group();
   if (type === 'ammo') { for (const [x, z] of [[-0.11, 0], [0.11, 0], [0, 0.13], [0, -0.13], [0, 0]]) { const c = new THREE.Mesh(bulletCase, brassPick); c.position.set(x, 0, z); const t = new THREE.Mesh(bulletTip, copperPick); t.position.set(x, 0.24, z); g.add(c, t); } g.scale.setScalar(1.6); }
   else if (type === 'med') { const d = new THREE.Mesh(dropGeo, dropMat); d.position.y = -0.05; g.add(d); g.scale.setScalar(1.55); }
+  else if (type === 'shotgun') { const wood = new THREE.MeshStandardMaterial({ color: 0x7a4422, roughness: 0.5, emissive: 0x200c02 }), st = new THREE.MeshStandardMaterial({ color: 0x2a2c32, metalness: 0.9, roughness: 0.25, envMap: ENV, emissive: 0x101014 });
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 10).rotateZ(Math.PI / 2), st); b.position.set(0.25, 0.05, 0);
+    const pm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.09), wood); pm.position.set(0.3, -0.03, 0);
+    const rc = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.09), st); rc.position.set(-0.28, 0.0, 0);
+    const sk = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), wood); sk.position.set(-0.6, -0.06, 0); sk.rotation.z = 0.2;
+    g.add(b, pm, rc, sk); g.rotation.z = 0.25; g.scale.setScalar(1.3); }
+  else if (type === 'shells') { const red = new THREE.MeshStandardMaterial({ color: 0xc0201a, roughness: 0.4, emissive: 0x300404 });
+    for (const [x, z] of [[-0.09, 0], [0.09, 0], [0, 0.11], [0, -0.11]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.26, 12), red); c.position.set(x, 0, z); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.07, 12), brassPick); h.position.set(x, -0.15, z); g.add(c, h); } g.scale.setScalar(1.5); }
   else g.add(new THREE.Mesh(batGeo, batMat));
   g.position.copy(pos); g.position.y = 0.6; scene.add(g);
-  const col = type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : 0x3aa0ff;
-  const d = decal(pos.x, pos.z, type === 'bat' ? 7 : 3.2, col, type === 'bat' ? 0.8 : 0.5);
+  const col = type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
+  const d = decal(pos.x, pos.z, type === 'bat' || type === 'shotgun' ? 7 : 3.2, col, type === 'bat' || type === 'shotgun' ? 0.8 : 0.5);
   pickups.push({ type, g, d, pos: pos.clone(), t: Math.random() * 6 });
 }
 function removePickup(p) { scene.remove(p.g, p.d); pickups.splice(pickups.indexOf(p), 1); }
@@ -795,6 +804,15 @@ function setupHero() {
     gun.add(slide, grip); gun.traverse(o => { if (o.isMesh) o.castShadow = true; });
     gun.scale.setScalar(inv); gun.position.set(0.02 * inv, 0.07 * inv, 0.03 * inv); gun.rotation.set(GUN_ROT[0], GUN_ROT[1], GUN_ROT[2]);
     hand.add(gun); P.mgun = gun;
+    { const sg = new THREE.Group(), wood = S(0x5a3218, 0.55, 0.1), steel = S(0x1a1b1f, 0.3, 0.85);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.6, 10).rotateX(Math.PI / 2), steel); bar.position.set(0, 0.045, 0.32);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.46, 8).rotateX(Math.PI / 2), steel); tube.position.set(0, 0.018, 0.26);
+      const pump = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.034, 0.15), wood); pump.position.set(0, 0.016, 0.3);
+      const rec = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.06, 0.17), steel); rec.position.set(0, 0.03, 0.0);
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.07, 0.28), wood); stock.position.set(0, -0.01, -0.21); stock.rotation.x = 0.18;
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.08, 0.04), wood); grip.position.set(0, -0.025, -0.04); grip.rotation.x = -0.3;
+      sg.add(bar, tube, pump, rec, stock, grip); sg.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      sg.scale.setScalar(inv); sg.position.copy(gun.position); sg.rotation.copy(gun.rotation); sg.visible = false; hand.add(sg); P.sgun = sg; }
     const sw = new THREE.Group();
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.95, 0.045).translate(0, 0.6, 0), new THREE.MeshStandardMaterial({ color: 0xd0d4da, roughness: 0.18, metalness: 0.95, envMap: ENV, envMapIntensity: 1.5 }));
     const guard = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.2).translate(0, 0.12, 0), S(0x2a2c30, 0.4, 0.8));
@@ -996,6 +1014,7 @@ function toggleMusic() {
   $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
 }
 const sfx = {
+  boom() { if (AC) { gunshot(); setTimeout(() => { gunshot(); }, 12); playS('shell', 0.5, 0.7, 0.4); return; } noiseHit(900, 1, 0.4); },
   shot() { if (AC) { gunshot(); return; } noiseHit(1900, 0.9, 0.28); tone('square', 140, 40, 0.35, 0.16); },
   empty() { tone('square', 1200, 900, 0.08, 0.04); },
   reload() { playS('gear', 0.7); tone('square', 500, 300, 0.07, 0.05); setTimeout(() => tone('square', 800, 600, 0.08, 0.05), 900); },
@@ -1356,6 +1375,8 @@ function setupStage2() {
   const s = APT.surv; s.g.visible = true; s.g.position.set(t.x + 1.5, 0, t.z + t.s * 3.9); s.g.rotation.y = t.s > 0 ? Math.PI : 0;
   const d = APT.door; player.pos.set(d.x + d.nx * 9, 0, d.z + d.nz * 9); collide(player.pos, 0.45); cam.yaw = Math.atan2(-d.nx, -d.nz); player.facing = cam.yaw;
   if (APT.glow) APT.glow.material.opacity = 0.55;
+  for (const p of pickups.filter(p => p.type === 'shotgun')) removePickup(p);
+  if (!player.hasSG) { const sp = new V3(player.pos.x - d.nx * 4.5, 0, player.pos.z - d.nz * 4.5); collide(sp, 0.5); addPickup('shotgun', sp); }
   for (const k of [4, -4, 6, -6]) { const cx = player.pos.x + d.nz * k + d.nx * 2, cz = player.pos.z - d.nx * k + d.nz * 2; if (freeAt(cx, cz, 2.4)) { car.pos.set(cx, 0, cz); car.heading = Math.atan2(-d.nx, -d.nz); car.g.rotation.y = car.heading; car.g.position.copy(car.pos); break; } }
 }
 function currentAction() {
@@ -1398,7 +1419,7 @@ function updateApt(dt) {
 }
 // first-person view model
 const VM = new THREE.Group(); camera.add(VM); scene.add(camera); VM.visible = false;
-const vmGun = new THREE.Group(), vmSword = new THREE.Group(); VM.add(vmGun, vmSword);
+const vmGun = new THREE.Group(), vmSword = new THREE.Group(), vmShot = new THREE.Group(); VM.add(vmGun, vmSword);
 {
   const mk = (geo, color, rough, metal) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, emissive: 0x060607, depthTest: false, depthWrite: false })); m.renderOrder = 20; return m; };
   const dark = 0x0c0d10, glove = 0x1e1e22, skin = 0xc8957c;
@@ -1409,6 +1430,10 @@ const vmGun = new THREE.Group(), vmSword = new THREE.Group(); VM.add(vmGun, vmSw
   const hand2 = mk(new THREE.BoxGeometry(0.058, 0.06, 0.085), glove, 0.8, 0); hand2.position.set(-0.035, -0.05, 0.02);
   const fore2 = mk(new THREE.CylinderGeometry(0.03, 0.038, 0.38, 8), skin, 0.6, 0); fore2.rotation.set(Math.PI / 2 - 0.3, 0, -0.5); fore2.position.set(-0.11, -0.1, 0.19);
   vmGun.add(slide, grip, hand, fore); vmGun.position.set(0.17, -0.18, -0.42);
+  { const bar = mk(new THREE.CylinderGeometry(0.016, 0.016, 0.62, 10), dark, 0.3, 0.85); bar.rotation.x = Math.PI / 2; bar.position.set(0, 0.03, -0.32);
+    const pump = mk(new THREE.BoxGeometry(0.045, 0.04, 0.16), 0x5a3218, 0.55, 0.1); pump.position.set(0, 0.0, -0.3);
+    const rec = mk(new THREE.BoxGeometry(0.042, 0.065, 0.18), dark, 0.35, 0.8); rec.position.set(0, 0.02, -0.02);
+    vmShot.add(bar, pump, rec, hand.clone(), fore.clone(), hand2, fore2); vmShot.position.set(0.15, -0.17, -0.36); vmShot.visible = false; VM.add(vmShot); }
   const blade = mk(new THREE.BoxGeometry(0.012, 0.045, 0.72), 0xc8ccd2, 0.2, 0.95); blade.position.z = -0.42;
   const guard = mk(new THREE.BoxGeometry(0.02, 0.12, 0.03), 0x2a2c30, 0.4, 0.8); guard.position.z = -0.05;
   const hilt = mk(new THREE.BoxGeometry(0.03, 0.034, 0.14), 0x2a1a12, 0.7, 0); hilt.position.z = 0.03;
@@ -1419,7 +1444,7 @@ const vmGun = new THREE.Group(), vmSword = new THREE.Group(); VM.add(vmGun, vmSw
 function updateViewModel(dt) {
   VM.visible = !!player.fp && !player.inCar;
   if (!VM.visible) return;
-  const sword = player.weapon === 'sword'; vmGun.visible = !sword; vmSword.visible = sword;
+  const sword = player.weapon === 'sword', shotg = player.weapon === 'shotgun'; vmGun.visible = !sword && !shotg; vmShot.visible = shotg; vmSword.visible = sword;
   const sp = Math.hypot(player.vel.x, player.vel.z), bob = sp > 0.5 ? Math.sin(state.t * (player.running ? 13 : 9)) : 0;
   const swayX = bob * 0.008 * Math.min(1, sp / 4), swayY = Math.abs(bob) * 0.008 * Math.min(1, sp / 4);
   if (!sword) {
@@ -1465,7 +1490,7 @@ function powerOn() {
 }
 // ---------- game state ----------
 const state = { mode: 'title', t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, toastT: 0, pickT: 0 };
-const player = { pos: P.g.position, facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, phase: 0, target: null, weapon: 'gun', vel: new V3(), act: null, actT: 0, actDur: 1, combo: 0, comboWin: 0, queued: false, rollCd: 0, bank: 0, recoil: 0 };
+const player = { pos: P.g.position, facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, phase: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, vel: new V3(), act: null, actT: 0, actDur: 1, combo: 0, comboWin: 0, queued: false, rollCd: 0, bank: 0, recoil: 0 };
 const raycaster = new THREE.Raycaster();
 const tmp = new V3(), tmp2 = new V3();
 
@@ -1480,7 +1505,7 @@ function reset() {
   while (pickups.length) removePickup(pickups[0]);
   setPower(false); bossBar.hidden = true;
   Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: 0, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
-  Object.assign(player, { facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
+  Object.assign(player, { facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
   car.pos.set(20, 0, 2); car.heading = 0; car.speed = 0; car.g.rotation.set(0, 0, 0); car.g.position.copy(car.pos);
   cam.yaw = 0; cam.pitch = 0.28;
@@ -1490,13 +1515,15 @@ function reset() {
     for (let k = 0; k < 3; k++) { const p = new V3(x + rand(-7, 7), 0, z + rand(-7, 7)); collide(p, 0.5); spawnZombie(p); }
   }
   for (let k = 0; k < 8; k++) { let p; do p = roadPoint(); while (p.length() < 14); addPickup('ammo', p); }
+  { let p, n = 0; do p = roadPoint(); while ((p.distanceTo(player.pos) < 30 || p.distanceTo(player.pos) > 60) && ++n < 400); addPickup('shotgun', p); }
   for (let k = 0; k < 5; k++) { let p; do p = roadPoint(); while (p.length() < 14); addPickup('med', p); }
   for (let k = 0; k < 12; k++) { let p; do p = roadPoint(); while (p.distanceTo(player.pos) < 28); spawnZombie(p); }
   updateHud(true);
 }
 
+const MAG = () => player.weapon === 'shotgun' ? 5 : 8;
 function startReload() {
-  if (player.inCar || player.weapon === 'sword' || player.act === 'roll' || player.reload > 0 || player.ammo >= 8) return;
+  if (player.inCar || player.weapon === 'sword' || player.act === 'roll' || player.reload > 0 || player.ammo >= MAG()) return;
   if (player.reserve <= 0) { toast('예비 탄약이 없다', 1200, '#c8322a'); return; }
   player.reload = 1.4; sfx.reload(); $('reload').hidden = false;
 }
@@ -1551,16 +1578,21 @@ function findTarget() {
 
 function applyWeapon() {
   const sword = player.weapon === 'sword';
-  if (P.sword) P.sword.visible = sword; if (P.mgun) P.mgun.visible = !sword;
-  $('btnSwap').textContent = sword ? '총' : '검';
+  const shotg = player.weapon === 'shotgun'; if (P.sword) P.sword.visible = sword; if (P.mgun) P.mgun.visible = !sword && !shotg; if (P.sgun) P.sgun.visible = shotg;
+  $('btnSwap').textContent = player.weapon === 'gun' ? (player.hasSG ? '샷건' : '검') : shotg ? '검' : '총';
   $('btnFire').textContent = sword ? '베기' : '사격';
   if (P.rec) P.rec.cur = null;
   updateHud(true);
 }
 function swapWeapon() {
   if (state.mode !== 'play' || player.inCar) return;
-  player.weapon = player.weapon === 'gun' ? 'sword' : 'gun'; player.reload = 0; $('reload').hidden = true; player.act = null;
-  applyWeapon(); toast(player.weapon === 'sword' ? '검 · 탄약 없이 근접 공격' : '권총', 900);
+  const next = player.weapon === 'gun' ? (player.hasSG ? 'shotgun' : 'sword') : player.weapon === 'shotgun' ? 'sword' : 'gun';
+  setWeapon(next); toast(next === 'sword' ? '검 · 탄약 없이 근접 공격' : next === 'shotgun' ? '샷건' : '권총', 900);
+}
+function setWeapon(next) {
+  const cur = player.weapon; if (cur !== 'sword') player.stash[cur] = { ammo: player.ammo, reserve: player.reserve };
+  if (next !== 'sword') { const st = player.stash[next] || (next === 'shotgun' ? { ammo: 5, reserve: 10 } : { ammo: 8, reserve: 16 }); player.ammo = st.ammo; player.reserve = st.reserve; }
+  player.weapon = next; player.reload = 0; $('reload').hidden = true; player.act = null; applyWeapon();
 }
 // ---------- melee combo + roll ----------
 const trailGeo = new THREE.RingGeometry(0.9, 2.3, 28, 1, -1.25, 2.5);
@@ -1624,13 +1656,14 @@ function roll() {
 }
 function shoot() {
   if (player.reload > 0) return;
-  player.fireCd = 0.3;
+  const SG = player.weapon === 'shotgun'; player.fireCd = SG ? 0.85 : 0.3;
   if (player.ammo <= 0) { sfx.empty(); if (player.reserve > 0) startReload(); else toast('탄약 없음 · 도망쳐!', 1200, '#c8322a'); return; }
   player.ammo--; player.aimHold = 0.9; sfx.shot(); muzzle.intensity = 6; state.muzzleT = 0.06; player.recoil = 1; shake = Math.max(shake, 0.06);
   muzzleFlash();
   for (const z of zombies) if (!z.dead && z.pos.distanceTo(player.pos) < 40) z.alert = 7;
   const f = aimDir();
   const origin = new V3(player.pos.x + f.x * 0.7, 1.45, player.pos.z + f.z * 0.7);
+  if (SG) { shotgunBlast(origin); updateHud(); return; }
   const aim = aimRay(), tgt = aim.z; if (!player.fp) aim.point.y = Math.max(aim.point.y, 0.05);
   if (tgt) {
     const end = aim.point; tracer(origin, end);
@@ -1642,6 +1675,25 @@ function shoot() {
     tracer(origin, aim.point); if (aim.wall) sparks(aim.point, 3);
   }
   updateHud();
+}
+function shotgunBlast(origin) {
+  sfx.boom(); shake = Math.max(shake, 0.22); player.recoil = 1.6; muzzle.intensity = 10;
+  const base = player.facing, hitMap = new Map();
+  const kx = 1 / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
+  for (let i = 0; i < 8; i++) {
+    const off = (i / 7 - 0.5) * 0.26 + rand(-0.03, 0.03);
+    if (player.fp) { aimCentre.set(-Math.tan(off) * kx, rand(-0.04, 0.04)); } else player.facing = base + off;
+    const a = aimRay(); player.facing = base; aimCentre.set(0, 0);
+    const d = a.point.distanceTo(origin);
+    if (a.z && d < 20) { const dmg = d < 7 ? 1 : 0.5; hitMap.set(a.z, (hitMap.get(a.z) || 0) + dmg); tracer(origin, a.point); }
+    else { const end = d > 20 ? origin.clone().lerp(a.point, 20 / d) : a.point; tracer(origin, end); if (a.wall && d < 20) sparks(a.point, 1); }
+  }
+  if (hitMap.size) crossHit(false);
+  for (const [z, dmg] of hitMap) {
+    z.hp -= dmg; z.alert = 8; blood(new V3(z.pos.x, 1.2, z.pos.z), 4 + dmg * 3); sfx.hit();
+    tmp.set(z.pos.x - player.pos.x, 0, z.pos.z - player.pos.z).normalize().multiplyScalar(z.boss ? 0.15 : Math.min(2.2, 0.4 * dmg)); z.pos.add(tmp); collide(z.pos, 0.4); if (!z.boss) z.stun = Math.max(z.stun || 0, 0.5);
+    if (z.hp <= 0) killZombie(z, dmg >= 4 ? '산탄 직격' : null);
+  }
 }
 const flashSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: new THREE.Color(4, 2.6, 1.2), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
 flashSprite.visible = false; scene.add(flashSprite);
@@ -1658,7 +1710,7 @@ function killZombie(z, label) {
   if (z.dog) { APT.dogDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 0.8, z.pos.z), 24); shake = 0.4; setTimeout(() => toast('좀비견 처치! 출구로 탈출하라', 2400, '#6cff9a'), 50); updateHud(true); }
   else if (z.boss) { state.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('보스 처치! 무전탑에 배터리를 넣어라', 2600, '#6cff9a'), 50); }
   if (label) toast(label, 700, '#e0a84a');
-  if (Math.random() < 0.18) { const p = z.pos.clone(); collide(p, 0.4); addPickup('ammo', p); }
+  if (Math.random() < 0.18) { const p = z.pos.clone(); collide(p, 0.4); addPickup(player.hasSG && Math.random() < 0.4 ? 'shells' : 'ammo', p); }
   updateHud();
 }
 
@@ -1688,10 +1740,10 @@ function updateHud(force) {
   $('hpFill').style.transform = `scaleX(${h.hp / 100})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
   $('ohpFill').style.background = h.hp < 35 ? '#ff2a1a' : h.hp < 65 ? '#e8a03c' : '#5ad86a';
   $('lowhp').style.opacity = Math.pow(1 - h.hp / 100, 1.6).toFixed(2); document.querySelector('.vitals').classList.toggle('crit', h.hp < 35);
-  { const mg = $('mag'); if (mg.children.length !== 8) { mg.innerHTML = ''; for (let i = 0; i < 8; i++) mg.appendChild(document.createElement('i')); }
-    for (let i = 0; i < 8; i++) mg.children[i].classList.toggle('e', i >= h.a); }
+  { const mg = $('mag'), M = MAG(); if (mg.children.length !== M) { mg.innerHTML = ''; for (let i = 0; i < M; i++) mg.appendChild(document.createElement('i')); }
+    mg.classList.toggle('sg', player.weapon === 'shotgun'); for (let i = 0; i < M; i++) mg.children[i].classList.toggle('e', i >= h.a); }
   const sw = player.weapon === 'sword';
-  $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= 2); $('ammoBox').classList.toggle('sw', sw);
+  $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= (player.weapon === 'shotgun' ? 1 : 2)); $('ammoBox').classList.toggle('sw', sw);
   $('killText').textContent = h.k;
   if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : player.floor > 0 ? `${player.floor}층 · 목표 ${t.num}호${t.open ? ' · 생존자 구조' : ''}` : `새벽아파트 101동 ${t.num}호 · 생존자 구조`; return; }
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
@@ -1717,7 +1769,7 @@ function drawMinimap() {
   mm.globalAlpha = 0.9; mm.drawImage(mapImg, -110, -110, 220, 220); mm.globalAlpha = 1;
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r, 0, 7); mm.fill(); };
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb');
-  for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' ? 3.4 : 1.5, p.type === 'bat' ? '#3aa0ff' : p.type === 'med' ? '#ff7070' : '#d8c060');
+  for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' ? 3.4 : 1.5, p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
   if (!player.inCar) { dot(car.pos.x, car.pos.z, 4.2, '#14110c'); dot(car.pos.x, car.pos.z, 3.4, '#ffb040'); }
   if (state.stage === 2 && APT.door) dot(APT.door.x, APT.door.z, 3.6, '#6cff9a');
   for (const z of zombies) if (!z.dead && (z.alert > 0 || Math.hypot(z.pos.x - px, z.pos.z - pz) < 26)) dot(z.pos.x, z.pos.z, 1.5, '#d0302a');
@@ -1830,7 +1882,7 @@ function updatePlayer(dt) {
   input.tapFire = false;
   if (player.reload > 0) {
     player.reload -= dt; $('reloadFill').style.transform = `scaleX(${1 - player.reload / 1.4})`;
-    if (player.reload <= 0) { const n = Math.min(8 - player.ammo, player.reserve); player.ammo += n; player.reserve -= n; $('reload').hidden = true; updateHud(); }
+    if (player.reload <= 0) { const n = Math.min(MAG() - player.ammo, player.reserve); player.ammo += n; player.reserve -= n; $('reload').hidden = true; updateHud(); }
   }
 }
 
@@ -1948,7 +2000,7 @@ function spawnLogic(dt) {
   // pickups respawn
   state.pickT -= dt;
   const common = pickups.filter(p => p.type !== 'bat').length;
-  if (state.pickT <= 0 && common < 11) { state.pickT = 14; let p; do p = roadPoint(); while (p.distanceTo(player.pos) < 25); addPickup(Math.random() < 0.6 ? 'ammo' : 'med', p); }
+  if (state.pickT <= 0 && common < 11) { state.pickT = 14; let p; do p = roadPoint(); while (p.distanceTo(player.pos) < 25); addPickup(player.hasSG && Math.random() < 0.3 ? 'shells' : Math.random() < 0.6 ? 'ammo' : 'med', p); }
 }
 
 function updatePickups(dt) {
@@ -1957,7 +2009,9 @@ function updatePickups(dt) {
     const p = pickups[i]; p.t += dt;
     p.g.rotation.y += dt * 1.6; p.g.position.y = 0.6 + Math.sin(p.t * 2.5) * 0.12;
     if (p.pos.distanceTo(player.pos) > r) continue;
-    if (p.type === 'ammo') { if (player.reserve >= 64) continue; const n = 6 + Math.floor(Math.random() * 5); player.reserve = Math.min(64, player.reserve + n); toast(`탄약 +${n}`, 900, '#e0c060'); sfx.pick(); }
+    if (p.type === 'ammo') { const pst = player.weapon === 'gun' ? null : player.stash.gun; const res = pst ? pst.reserve : player.reserve; if (res >= 64) continue; const n = 6 + Math.floor(Math.random() * 5); if (pst) pst.reserve = Math.min(64, pst.reserve + n); else player.reserve = Math.min(64, player.reserve + n); toast(`탄약 +${n}`, 900, '#e0c060'); sfx.pick(); }
+    else if (p.type === 'shotgun') { player.hasSG = true; player.stash.shotgun = { ammo: 5, reserve: 15 }; sfx.bat(); toast('샷건 획득! 무기 버튼으로 교체', 2200, '#ff9a40'); setWeapon('shotgun'); }
+    else if (p.type === 'shells') { if (!player.hasSG) continue; const n = 4 + Math.floor(Math.random() * 3); if (player.weapon === 'shotgun') player.reserve = Math.min(30, player.reserve + n); else player.stash.shotgun.reserve = Math.min(30, player.stash.shotgun.reserve + n); toast(`샷건 탄 +${n}`, 900, '#ff6a50'); sfx.pick(); }
     else if (p.type === 'med') { if (player.hp >= 100) continue; player.hp = Math.min(100, player.hp + 35); toast('치료 +35', 900, '#ff8080'); sfx.pick(); hurtFlash(0); }
     else { state.bats++; sfx.bat(); toast(`배터리 ${state.bats}/3`, 1500, '#4fa8ff'); for (const z of zombies) if (!z.dead && z.pos.distanceTo(p.pos) < 45) z.alert = 10; }
     removePickup(p); updateHud();
@@ -1993,7 +2047,7 @@ function updateCamera(dt) {
     pivot = new V3(car.pos.x, 1.9, car.pos.z); dist = 9.5; h = 0.32;
   } else {
     const f = aimDir(); const rx = -f.z, rz = f.x;
-    pivot = new V3(player.pos.x + rx * 0.45, 1.45, player.pos.z + rz * 0.45); dist = 3.1;
+    pivot = new V3(player.pos.x + rx * 0.42, 1.3, player.pos.z + rz * 0.42); dist = 2.1;
   }
   const p = cam.pitch + (h || 0) * 0.3;
   const dir = new V3(-Math.sin(cam.yaw) * Math.cos(p), Math.sin(p), -Math.cos(cam.yaw) * Math.cos(p));
@@ -2006,7 +2060,7 @@ function updateCamera(dt) {
   camera.position.copy(pivot).addScaledVector(dir, d);
   if (camera.position.y < 0.4) camera.position.y = 0.4;
   if (shake > 0) { shake -= dt; camera.position.x += rand(-1, 1) * shake * 0.4; camera.position.y += rand(-1, 1) * shake * 0.4; }
-  camera.lookAt(pivot.x + Math.sin(cam.yaw) * 4, pivot.y - (player.inCar ? 0.2 : 0.75), pivot.z + Math.cos(cam.yaw) * 4);
+  camera.lookAt(pivot.x + Math.sin(cam.yaw) * 4, pivot.y - (player.inCar ? 0.2 : 1.05), pivot.z + Math.cos(cam.yaw) * 4);
 }
 
 function updateFx(dt) {
