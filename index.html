@@ -186,7 +186,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   </div>
   <button id="btnPause" type="button" title="일시정지 (P)" aria-label="일시정지">❚❚</button>
   <canvas id="minimap" width="236" height="236"></canvas>
-  <button id="btnMusic" type="button">음악 켬 (M)</button>
   <div id="cross"><i class="cring"></i><b class="cu"></b><b class="cd"></b><b class="cl"></b><b class="cr"></b><i id="crossDot"></i></div>
   <div id="toast"></div>
   <div id="prompt" hidden></div>
@@ -1275,7 +1274,7 @@ function setupHero() {
       sg.scale.setScalar(inv); sg.position.copy(gun.position); sg.rotation.copy(gun.rotation); sg.visible = false; hand.add(sg); P.sgun = sg; }
     attachGuns();
     const sw = new THREE.Group();
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.95, 0.045).translate(0, 0.6, 0), new THREE.MeshStandardMaterial({ color: 0xd0d4da, roughness: 0.18, metalness: 0.95, envMap: ENV, envMapIntensity: 1.5 }));
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.68, 0.045).translate(0, 0.475, 0), new THREE.MeshStandardMaterial({ color: 0xd0d4da, roughness: 0.18, metalness: 0.95, envMap: ENV, envMapIntensity: 1.5 }));
     const guard = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.2).translate(0, 0.12, 0), S(0x2a2c30, 0.4, 0.8));
     const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.22, 8), S(0x2a1a12, 0.7, 0));
     sw.add(blade, guard, hilt); sw.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -1448,7 +1447,7 @@ function tone(type, f0, f1, peak, dur, vol = 1) {
 }
 // ---------- background music (generated live, original) ----------
 const music = { on: true, started: false, bus: null, tension: null, intensity: 0, chord: 0, nextChord: 0, nextBell: 0, nextPulse: 0 };
-try { const v = localStorage.getItem('cz-music2'); if (v === '0') music.on = false; } catch (_) {}
+/* music always on (person, 12/5): no toggle, saved off setting ignored */
 function makeVerb() {
   const len = AC.sampleRate * 3.2, buf = AC.createBuffer(2, len, AC.sampleRate);
   for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
@@ -1532,7 +1531,6 @@ function toggleMusic() {
   music.on = !music.on;
   try { localStorage.setItem('cz-music2', music.on ? '1' : '0'); } catch (_) {}
   if (music.bus) music.bus.gain.setTargetAtTime(music.on ? MUSIC_VOL : 0, AC.currentTime, 0.3);
-  $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
 }
 const sfx = {
   boom() { if (AC) { gunshot(); setTimeout(() => { gunshot(); }, 12); playS('shell', 0.5, 0.7, 0.4); return; } noiseHit(900, 1, 0.4); },
@@ -1572,7 +1570,6 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') startReload();
   if (e.code === 'KeyQ') swapWeapon();
   if (e.code === 'KeyC' || e.code === 'ControlLeft') roll();
-  if (e.code === 'KeyM') toggleMusic();
   if (e.code === 'KeyE') doAction();
   if (e.code === 'KeyL') toggleLight();
   if (!$('elev').hidden) { const n = +e.key; if (n >= 1 && n <= APT.floors) rideTo(n); if (e.code === 'Escape') closeElev(); }
@@ -1643,7 +1640,7 @@ holdBtn('btnReload', () => startReload());
 holdBtn('btnSwap', () => swapWeapon());
 holdBtn('btnRoll', () => roll());
 holdBtn('btnLight', () => toggleLight());
-$('btnMusic').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); toggleMusic(); });
+
 holdBtn('btnCar', () => doAction());
 document.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -3092,7 +3089,7 @@ const vmGun = new THREE.Group(), vmSword = new THREE.Group(), vmShot = new THREE
     const rec = mk(new THREE.BoxGeometry(0.042, 0.065, 0.18), dark, 0.35, 0.8); rec.position.set(0, 0.02, -0.02);
     hand2.position.set(-0.005, -0.045, -0.3); fore2.rotation.set(Math.PI / 2 - 0.22, 0, -0.42); fore2.position.set(-0.07, -0.1, -0.12);
     vmShot.add(bar, pump, rec, hand.clone(), fore.clone(), hand2, fore2); vmShot.userData.hand2 = hand2; vmShot.userData.fore2 = fore2; vmShot.position.set(0.15, -0.17, -0.36); vmShot.visible = false; VM.add(vmShot); }
-  const blade = mk(new THREE.BoxGeometry(0.012, 0.045, 0.72), 0xc8ccd2, 0.2, 0.95); blade.position.z = -0.42;
+  const blade = mk(new THREE.BoxGeometry(0.012, 0.045, 0.52), 0xc8ccd2, 0.2, 0.95); blade.position.z = -0.32;
   const guard = mk(new THREE.BoxGeometry(0.02, 0.12, 0.03), 0x2a2c30, 0.4, 0.8); guard.position.z = -0.05;
   const hilt = mk(new THREE.BoxGeometry(0.03, 0.034, 0.14), 0x2a1a12, 0.7, 0); hilt.position.z = 0.03;
   const sh = mk(new THREE.BoxGeometry(0.062, 0.07, 0.09), glove, 0.8, 0); sh.position.z = 0.03;
@@ -3343,11 +3340,11 @@ function startAttack(step) {
 }
 function meleeDamage(step) {
   const fx = Math.sin(player.facing), fz = Math.cos(player.facing); let n = 0, killed = 0, quiet = 0;
-  const range = step === 2 ? 2.6 : 2.8, dmg = step === 2 ? 3 : 2, push = step === 2 ? 9 : 2.5;
+  const range = step === 2 ? 2.25 : 2.35, dmg = step === 2 ? 3 : 2, push = step === 2 ? 9 : 2.5;
   for (const z of zombies) {
     if (z.dead) continue;
     const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, d = Math.hypot(dx, dz);
-    if (d > range || (d > 0.4 && (dx * fx + dz * fz) / d < 0.25)) continue;
+    if (d > range || (d > 0.4 && (dx * fx + dz * fz) / d < 0.4)) continue;
     if (z.sleep) { z.sleep = false; z.hp = 0; quiet++; }
     z.hp -= dmg; z.alert = 8; n++; hitFlash(z, step === 2 ? 0.14 : 0.1);
     const hp = new V3(z.pos.x, 1.3, z.pos.z); blood(hp, 10); sparks(hp, step === 2 ? 4 : 6);
@@ -4113,7 +4110,7 @@ function start(n) {
   fitSoon();
   n = n >= 2 && n <= 6 ? n : 1; { const bl = $('btnLight'); bl.hidden = n !== 5; bl.classList.remove('on'); bl.textContent = '손전등'; } { const eb = $('extBtn'); if (eb) eb.hidden = true; }
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
-  startMusic(); $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
+  music.on = true; startMusic();
   reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); if (n === 5) setupStage5(); if (n === 6) setupStage6(); updateHud(true);
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
