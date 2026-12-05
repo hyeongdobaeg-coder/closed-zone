@@ -1296,21 +1296,37 @@ const Z_PAL = [
 ];
 let ZMATS = null;
 // realistic Mixamo zombie (Copzombie + Scary Zombie Pack anims, converted to glTF/webp)
-let ZFORCE_COP = false, ZPLAIN = false;
+let ZFORCE_COP = false, ZPLAIN = false, ZFORCE_MODEL = null;
+// extra Mixamo zombies (Yaku, Warzombie, Parasite, Pumpkinhulk) + boss Mutant, loaded after the game starts
+const ZX_NAMES = ['zyaku', 'zwar', 'zpara', 'zpump', 'zmut'];
+async function loadZExtra() {
+  if (!THREE.GLTFLoader) return; const loader = new THREE.GLTFLoader();
+  for (const n of ZX_NAMES) { try { const j = await fetch('models/' + n + '.json').then(r => r.json());
+    const bin = atob(j.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const g = await new Promise(res => loader.parse(buf.buffer, '', res, () => res(null))); if (g) MODELS[n] = g; } catch (_) {} }
+  window.__zx = ZX_NAMES.filter(n => MODELS[n]);
+}
+const ZH = { zgirl: [1.62, 1.72], zpump: [1.95, 2.1], zmut: [2.0, 2.0] };
+function zPickModel() {
+  if (ZFORCE_MODEL) { for (const n of [].concat(ZFORCE_MODEL)) if (MODELS[n]) return n; return 'zcop'; }
+  if (ZFORCE_COP || !MODELS.zgirl) return 'zcop';
+  const pool = [['zcop', 3], ['zgirl', 2.4]]; for (const n of ['zyaku', 'zwar', 'zpara']) if (MODELS[n]) pool.push([n, 1.7]); if (MODELS.zpump) pool.push(['zpump', 0.6]);
+  let t = Math.random() * pool.reduce((a, p) => a + p[1], 0); for (const [n, w] of pool) { t -= w; if (t <= 0) return n; } return 'zcop';
+}
 // zombie types made from the two Mixamo rigs: crawler (cop rig, Crawl clip), screamer (calls the horde), tank (big, tough), runner (fast)
 function zTint(z, c) { z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiply(c); } }); }
 function zVariant(z) {
   const A = z.h.rec.actions, r = Math.random();
-  if (r < 0.1 && !z.h.girl && A.Crawl) { z.kind = 'crawl'; z.crawl = true; z.hp = 2; z.speed = rand(1.5, 1.9); A.Walk = A.Run = A.Crawl; A.Punch_Right = A.Biting || A.Bite || A.Punch_Right; A.HitRecieve = null; z.h.rec.cur = null; fadeTo(z.h.rec, 'Walk', 0); A.Walk.time = Math.random() * 2; zTint(z, new THREE.Color(0.8, 0.7, 0.62)); }
+  if (r < 0.1 && !z.h.girl && z.h.model !== 'zpump' && A.Crawl) { z.kind = 'crawl'; z.crawl = true; z.hp = 2; z.speed = rand(1.5, 1.9); A.Walk = A.Run = A.Crawl; A.Punch_Right = A.Biting || A.Bite || A.Punch_Right; A.HitRecieve = null; z.h.rec.cur = null; fadeTo(z.h.rec, 'Walk', 0); A.Walk.time = Math.random() * 2; zTint(z, new THREE.Color(0.8, 0.7, 0.62)); }
   else if (r < 0.18 && A.Scream) { z.kind = 'scream'; z.scream = true; z.speed = rand(2.8, 3.3); zTint(z, new THREE.Color(1.12, 1.08, 1.12)); }
   else if (r < 0.24) { z.kind = 'tank'; z.tank = true; z.hp = 9; z.speed = rand(1.7, 2.0); z.h.g.scale.set(1.32, 1.22, 1.32); A.Punch_Right = A.Slam || A.Punch_Right; A.HitRecieve = null; zTint(z, new THREE.Color(0.55, 0.5, 0.46)); }
   else if (r < 0.36) { z.kind = 'run'; z.speed = rand(4.0, 4.6); A.Walk = A.Run; zTint(z, new THREE.Color(1.05, 0.72, 0.68)); }
 }
 function zombieVisualReal() {
-  const girl = !ZFORCE_COP && MODELS.zgirl && Math.random() < 0.4, w = girl ? MODELS.zgirl : MODELS.zcop, m = THREE.SkeletonUtils.clone(w.scene);
+  const model = zPickModel(), girl = model === 'zgirl', w = MODELS[model], m = THREE.SkeletonUtils.clone(w.scene);
   m.traverse(o => { if (o.isMesh) { o.castShadow = !isTouch; o.frustumCulled = false; } });
   m.updateMatrixWorld(true); let top = 0; const bv = new V3(); m.traverse(o => { if (o.isBone) { o.getWorldPosition(bv); top = Math.max(top, bv.y); } });
-  m.scale.multiplyScalar((girl ? rand(1.62, 1.72) : rand(1.74, 1.86)) / Math.max(0.01, top));
+  const hr = ZH[model] || [1.74, 1.86]; m.scale.multiplyScalar(rand(hr[0], hr[1]) / Math.max(0.01, top));
   const g = new THREE.Group(); g.add(m);
   const rec = makeRec(m, w.animations), A = rec.actions;
   // per-zombie variety: two walks, two runs, seven attacks, two hit reactions, two deaths
@@ -1320,7 +1336,7 @@ function zombieVisualReal() {
   A.HitRecieve = Math.random() < 0.5 ? (A.Hit || null) : (A.Hit2 || A.Hit || null);
   if (Math.random() < 0.5) A.Death = A.Dying;
   fadeTo(rec, 'Walk', 0); A.Walk.time = Math.random() * 3;
-  return { g, rec, armL: null, armR: null, tilt: rand(-0.12, 0.12), real: true, girl };
+  return { g, rec, armL: null, armR: null, tilt: rand(-0.12, 0.12), real: true, girl, model };
 }
 function zombieVisual() {
   if (MODELS.zcop) return zombieVisualReal();
@@ -1353,7 +1369,8 @@ function spawnZombie(pos) {
   if (MODELS.walker) {
     const h = zombieVisual(); h.g.position.copy(pos); h.g.scale.setScalar(rand(0.93, 1.06)); scene.add(h.g);
     const z = { h, pos: h.g.position, hp: 3, speed: rand(2.3, 3.4), alert: 0, wdir: Math.random() * 6.28, wt: 0, phase: Math.random() * 6, atk: 0, dead: false, deadT: 0, groan: rand(2, 8), face: 0, punchT: 0 };
-    if (!ZFORCE_COP && !ZPLAIN && h.real && state.stage >= 1) zVariant(z);
+    if (!ZFORCE_COP && !ZFORCE_MODEL && !ZPLAIN && h.real && state.stage >= 1) zVariant(z);
+    if (h.model === 'zpump' && !z.boss) { z.hp = 6; z.speed = rand(1.9, 2.3); }
     zombies.push(z); return z;
   }
   const skin = pick(zSkins), shirt = pick(zShirts);
@@ -2240,9 +2257,11 @@ function callHeli() {
 }
 function spawnFarmerBoss() {
   S4.bossSpawned = true;
-  ZFORCE_COP = true; const z = spawnZombie(new V3(VX + 12, 0, -34)); ZFORCE_COP = false;
-  z.boss = true; z.s4boss = true; z.hp = z.maxHp = 40; z.speed = 2.0; z.alert = 999; z.h.g.scale.setScalar(2.5);
-  z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(new THREE.Color(0.75, 0.68, 0.45)); } });
+  ZFORCE_MODEL = ['zpump', 'zyaku']; const z = spawnZombie(new V3(VX + 12, 0, -34)); ZFORCE_MODEL = null;
+  const pump = z.h.model === 'zpump';
+  z.boss = true; z.s4boss = true; z.hp = z.maxHp = 40; z.speed = 2.0; z.alert = 999; z.h.g.scale.setScalar(pump ? 2.2 : 2.5);
+  z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(pump ? new THREE.Color(0.95, 0.88, 0.7) : new THREE.Color(0.75, 0.68, 0.45)); } });
+  if (z.h.model !== 'zcop') { const A = z.h.rec.actions; A.Punch_Right = A.Slam || A.Punch_Right; A.HitRecieve = null; }
   // straw hat on the head bone
   let head = null; z.h.g.traverse(o => { if (!head && o.isBone && /head$/i.test(o.name)) head = o; });
   if (head) { const ws = new V3(); head.getWorldScale(ws); const k = 1 / (ws.x || 1), hat = new THREE.Group(), straw = new THREE.MeshStandardMaterial({ color: 0xc8a85a, roughness: 0.9 });
@@ -2608,9 +2627,10 @@ function openGate(now) {
 }
 function spawnDrowned() {
   S6.bossSpawned = true;
-  ZFORCE_COP = true; const z = spawnZombie(new V3(PX + 0.5, -4.5, -86)); ZFORCE_COP = false;
+  ZFORCE_MODEL = ['zpara', 'zyaku']; const z = spawnZombie(new V3(PX + 0.5, -4.5, -86)); ZFORCE_MODEL = null;
+  const para = z.h.model === 'zpara';
   z.boss = true; z.s6boss = true; z.hp = z.maxHp = 45; z.speed = 2.4; z.alert = 999; z.rise = 0; z.h.g.scale.setScalar(2.6);
-  z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(new THREE.Color(0.45, 0.72, 0.68)); if (o.material.emissive) o.material.emissive.setRGB(0, 0.03, 0.04); } });
+  z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(para ? new THREE.Color(0.62, 0.8, 0.78) : new THREE.Color(0.45, 0.72, 0.68)); if (o.material.emissive) o.material.emissive.setRGB(0, 0.03, 0.04); } });
   S6.boss = z; state.boss = z;
   for (const [x, zz] of P6.pierBarrels) addBarrel(x, zz);
   for (let i = 0; i < 4; i++) { const sp = new V3(PX + rand(-2, 2), 0.2, -86 + rand(-1, 1)); sparks(sp, 6); }
@@ -3240,8 +3260,10 @@ function spawnBoss() {
   state.bossSpawned = true;
   const a = Math.atan2(player.pos.x - tower.position.x, player.pos.z - tower.position.z) + Math.PI;
   const p = new V3(Math.sin(a) * 6, 0, Math.cos(a) * 6); collide(p, 0.9);
-  const z = spawnZombie(p); z.boss = true; z.hp = z.maxHp = 26; z.speed = 2.5; z.alert = 999; z.h.g.scale.setScalar(1.8);
-  z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(new THREE.Color(1, 0.62, 0.6)); if (o.material.emissive) o.material.emissive.setRGB(0.1, 0, 0); } });
+  ZFORCE_MODEL = ['zmut', 'zwar']; const z = spawnZombie(p); ZFORCE_MODEL = null; z.boss = true; z.hp = z.maxHp = 26; z.speed = 2.5; z.alert = 999; z.h.g.scale.setScalar(z.h.model === 'zmut' ? 1.6 : 1.8);
+  const mut = z.h.model !== 'zcop';
+  z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color && !mut) o.material.color.multiply(new THREE.Color(1, 0.62, 0.6)); if (o.material.emissive) o.material.emissive.setRGB(mut ? 0.04 : 0.1, 0, 0); } });
+  if (mut) { const A = z.h.rec.actions; A.Punch_Right = A.Slam || A.Punch_Right; A.HitRecieve = null; if (z.h.model !== 'zmut') z.h.g.traverse(o => { if (o.isMesh && o.material && o.material.color) o.material.color.multiply(new THREE.Color(0.9, 0.72, 0.7)); }); }
   state.boss = z;
   playS('snarl', 1, 0.5, 0, 0.5); playS('groan', 1, 0.45, 0.2, 0.6); shake = 0.6;
   toast('거대 좀비가 무전탑을 지키고 있다!', 2600, '#ff5a4a');
@@ -4218,7 +4240,7 @@ function start(n) {
 }
 $('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) stageAd(() => start(2)); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
-  loadModels().then(() => { setupHero(); setupSurv(); setTimeout(loadProps, 50); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
+  loadModels().then(() => { setupHero(); setupSurv(); setTimeout(loadProps, 50); setTimeout(loadZExtra, 600); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
     /* night look (person, 12/5): sunset sky env disabled */ }); }
 
 // ---------- loop ----------
@@ -4273,7 +4295,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
