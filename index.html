@@ -1199,7 +1199,7 @@ const dropMat = new THREE.MeshStandardMaterial({ color: 0xd0201a, roughness: 0.1
 function addPickup(type, pos) {
   const g = new THREE.Group();
   if (type === 'ammo') { for (const [x, z] of [[-0.11, 0], [0.11, 0], [0, 0.13], [0, -0.13], [0, 0]]) { const c = new THREE.Mesh(bulletCase, brassPick); c.position.set(x, 0, z); const t = new THREE.Mesh(bulletTip, copperPick); t.position.set(x, 0.24, z); g.add(c, t); } g.scale.setScalar(1.6); }
-  else if (type === 'med') { const d = new THREE.Mesh(dropGeo, dropMat); d.position.y = -0.05; g.add(d); g.scale.setScalar(1.55); }
+  else if (type === 'med' || type === 'hp') { const d = new THREE.Mesh(dropGeo, dropMat); d.position.y = -0.05; g.add(d); g.scale.setScalar(type === 'hp' ? 0.95 : 1.55); }
   else if (type === 'shotgun') { const wood = new THREE.MeshStandardMaterial({ color: 0x7a4422, roughness: 0.5, emissive: 0x200c02 }), st = new THREE.MeshStandardMaterial({ color: 0x2a2c32, metalness: 0.9, roughness: 0.25, envMap: ENV, emissive: 0x101014 });
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 10).rotateZ(Math.PI / 2), st); b.position.set(0.25, 0.05, 0);
     const pm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.09), wood); pm.position.set(0.3, -0.03, 0);
@@ -1223,7 +1223,7 @@ function addPickup(type, pos) {
   else if (type === 'drive') { const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.22), new THREE.MeshStandardMaterial({ color: 0x23272e, roughness: 0.3, metalness: 0.8 })); const st = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.18), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 1.6, 2.4) })); st.position.y = 0.06; const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 2.5, 0.6) })); led.position.set(0.13, 0.07, 0.07); g.add(b, st, led); g.scale.setScalar(1.8); }
   else g.add(new THREE.Mesh(batGeo, batMat));
   g.position.copy(pos); g.position.y = 0.6; scene.add(g);
-  const col = type === 'drive' ? 0x3ac8ff : type === 'filter' ? 0x5aff3a : type === 'card' ? 0xffffff : type === 'fuel' ? 0xff4a20 : type === 'part' ? 0xff9a30 : type === 'key' || type === 'tkey' ? 0xffc840 : type === 'kit' ? 0xffffff : type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
+  const col = type === 'drive' ? 0x3ac8ff : type === 'filter' ? 0x5aff3a : type === 'card' ? 0xffffff : type === 'fuel' ? 0xff4a20 : type === 'part' ? 0xff9a30 : type === 'key' || type === 'tkey' ? 0xffc840 : type === 'kit' ? 0xffffff : type === 'ammo' ? 0xe0c060 : type === 'med' || type === 'hp' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
   const big = type === 'bat' || type === 'shotgun' || type === 'part' || type === 'fuel' || type === 'card' || type === 'drive'; const d = decal(pos.x, pos.z, big ? 7 : 3.2, col, big ? 0.8 : 0.5);
   pickups.push({ type, g, d, pos: pos.clone(), t: Math.random() * 6 });
 }
@@ -2756,6 +2756,7 @@ function insertDrives() {
   toast('데이터 3개 인증 · 서버실 문이 열린다… 안에서 무언가 움직인다', 2800, '#6cff9a'); updateHud(true);
 }
 function spawnCrawler(near) {
+  if (Math.random() < 0.2) return null; // v99 (person): 20% fewer ceiling crawlers
   let v = null, bd = 1e9; for (const c of S8.vents) { const d = Math.hypot(c.x - near.x, c.z - near.z); if (d > 7 && d < 26 && d < bd && Math.random() < 0.85) { bd = d; v = c; } } if (!v) return null;
   ZFORCE_MODEL = ['zcop', 'zyaku', 'zwar']; ZPLAIN = true; const z = spawnZombie(new V3(v.x + rand(-0.5, 0.5), H8 - 0.15, v.z + rand(-0.5, 0.5))); ZPLAIN = false; ZFORCE_MODEL = null;
   const A = z.h.rec && z.h.rec.actions; if (!A || !A.Crawl) { z.pos.y = 0; return z; }
@@ -4017,6 +4018,7 @@ function killZombie(z, label) {
   else if (z.boss) { state.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('보스 처치! 무전탑에 배터리를 넣어라', 2600, '#6cff9a'), 50); }
   if (label) toast(label, 700, '#e0a84a');
   if (Math.random() < 0.18) { const p = z.pos.clone(); collide(p, 0.4); addPickup(player.hasSG && Math.random() < 0.4 ? 'shells' : 'ammo', p); }
+  if (Math.random() < (z.boss ? 1 : 0.22)) { const p = new V3(z.pos.x + rand(-0.6, 0.6), 0, z.pos.z + rand(-0.6, 0.6)); collide(p, 0.4); addPickup('hp', p); } // v99 (person): small health drop in every stage
   updateHud();
 }
 
@@ -4143,7 +4145,7 @@ function drawMinimap() {
     mm.fillStyle = 'rgba(70,78,88,0.55)'; mm.fillRect(px - 26, pz - 26, 52, 52);
     mm.fillStyle = '#c8ccd2';
     for (const q of colliders) if (q.maxX > px - 26 && q.minX < px + 26 && q.maxZ > pz - 26 && q.minZ < pz + 26) mm.fillRect(q.minX, q.minZ, Math.max(0.55, q.maxX - q.minX), Math.max(0.55, q.maxZ - q.minZ));
-    for (const p of pickups) if (Math.hypot(p.pos.x - px, p.pos.z - pz) < 30) dot(p.pos.x, p.pos.z, p.type === 'tkey' || p.type === 'key' || p.type === 'kit' ? 0.9 : 0.55, p.type === 'tkey' || p.type === 'key' ? '#ffc840' : p.type === 'kit' ? '#ffffff' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
+    for (const p of pickups) if (Math.hypot(p.pos.x - px, p.pos.z - pz) < 30) dot(p.pos.x, p.pos.z, p.type === 'tkey' || p.type === 'key' || p.type === 'kit' ? 0.9 : 0.55, p.type === 'tkey' || p.type === 'key' ? '#ffc840' : p.type === 'kit' ? '#ffffff' : p.type === 'med' || p.type === 'hp' || p.type === 'shells' ? '#ff7070' : '#d8c060');
     for (const z of zombies) if (!z.dead && Math.hypot(z.pos.x - px, z.pos.z - pz) < 30) dot(z.pos.x, z.pos.z, z.s3boss || z.dog ? 1.1 : 0.55, '#ff3a30');
   } else {
   if (state.stage === 8) { mm.globalAlpha = 0.95; mm.drawImage(l8MapImg, LX8 - 60, -62, 120, 124); mm.globalAlpha = 1; for (const L of S8.lasers) dot(L.g.position.x, L.g.position.z, 1.1, '#ff2a1a'); for (const F of S8.fences) if (F.on) dot(F.x, F.z, 0.9, '#ff2a1a'); }
@@ -4153,7 +4155,7 @@ function drawMinimap() {
   else if (state.stage === 4) { mm.globalAlpha = 0.95; mm.drawImage(vMapImg, VX - 100, -100, 200, 200); mm.globalAlpha = 1; }
   else { mm.globalAlpha = 0.9; mm.drawImage(mapImg, -110, -110, 220, 220); mm.globalAlpha = 1;
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb'); }
-  for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' || p.type === 'part' || p.type === 'fuel' || p.type === 'bkey' || p.type === 'card' || p.type === 'drive' ? 3.4 : 1.5, p.type === 'drive' ? '#3ac8ff' : p.type === 'card' ? '#' + L7.cardCol[p.cid].toString(16).padStart(6, '0') : p.type === 'filter' ? '#5aff3a' : p.type === 'bkey' ? '#ffc840' : p.type === 'fuel' ? '#ff4a20' : p.type === 'part' ? '#ff9a30' : p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
+  for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' || p.type === 'part' || p.type === 'fuel' || p.type === 'bkey' || p.type === 'card' || p.type === 'drive' ? 3.4 : 1.5, p.type === 'drive' ? '#3ac8ff' : p.type === 'card' ? '#' + L7.cardCol[p.cid].toString(16).padStart(6, '0') : p.type === 'filter' ? '#5aff3a' : p.type === 'bkey' ? '#ffc840' : p.type === 'fuel' ? '#ff4a20' : p.type === 'part' ? '#ff9a30' : p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'hp' || p.type === 'shells' ? '#ff7070' : '#d8c060');
   if (!player.inCar) { dot(car.pos.x, car.pos.z, 4.2, '#14110c'); dot(car.pos.x, car.pos.z, 3.4, '#ffb040'); }
   if (state.stage === 3 && APT.sub) dot(APT.sub.x, APT.sub.z, 4.2, '#40c8ff');
   if (state.stage === 2) for (const st of APT.sites) if (st.kind !== 'sub') dot(st.x, st.z, st === APT.tsite ? 4 : 3, st.kind === 'apt' ? (st === APT.tsite ? '#6cff9a' : '#3a8a5a') : st.kind === 'bar' ? '#ffa040' : '#ff50d0');
@@ -4425,7 +4427,7 @@ function spawnLogic(dt) {
   }
   // pickups respawn
   state.pickT -= dt;
-  const common = pickups.filter(p => p.type !== 'bat').length;
+  const common = pickups.filter(p => p.type !== 'bat' && p.type !== 'hp').length;
   if (state.pickT <= 0 && common < 11) { state.pickT = 14; let p; do p = roadPoint(); while (p.distanceTo(player.pos) < 25); addPickup(state.stage === 7 && Math.random() < 0.35 ? 'filter' : player.hasSG && Math.random() < 0.3 ? 'shells' : Math.random() < 0.6 ? 'ammo' : 'med', p); }
 }
 
@@ -4433,6 +4435,7 @@ function updatePickups(dt) {
   const r = player.inCar ? 2.8 : 1.5;
   for (let i = pickups.length - 1; i >= 0; i--) {
     const p = pickups[i]; p.t += dt;
+    if (p.type === 'hp' && p.t > 25) { removePickup(p); continue; }
     p.g.rotation.y += dt * 1.6; p.g.position.y = 0.6 + Math.sin(p.t * 2.5) * 0.12;
     if (p.pos.distanceTo(player.pos) > r) continue;
     if (p.type === 'ammo') { const pst = player.weapon === 'gun' ? null : player.stash.gun; const res = pst ? pst.reserve : player.reserve; if (res >= 64) continue; const n = 6 + Math.floor(Math.random() * 5); if (pst) pst.reserve = Math.min(64, pst.reserve + n); else player.reserve = Math.min(64, player.reserve + n); toast(`탄약 +${n}`, 900, '#e0c060'); sfx.pick(); hudPop('ammoBox'); }
@@ -4447,6 +4450,7 @@ function updatePickups(dt) {
     else if (p.type === 'kit') { APT.m.hasKit = true; saveGame(); sfx.bat(); toast('구급상자 획득!', 1800, '#ffffff'); }
     else if (p.type === 'shotgun') { player.hasSG = true; player.stash.shotgun = { ammo: 5, reserve: 15 }; sfx.bat(); toast('샷건 획득! 무기 버튼으로 교체', 2200, '#ff9a40'); setWeapon('shotgun'); }
     else if (p.type === 'shells') { if (!player.hasSG) continue; const n = 4 + Math.floor(Math.random() * 3); if (player.weapon === 'shotgun') player.reserve = Math.min(30, player.reserve + n); else player.stash.shotgun.reserve = Math.min(30, player.stash.shotgun.reserve + n); toast(`샷건 탄 +${n}`, 900, '#ff6a50'); sfx.pick(); hudPop('ammoBox'); }
+    else if (p.type === 'hp') { if (player.hp >= 100) continue; player.hp = Math.min(100, player.hp + 12); toast('체력 +12', 800, '#ff8080'); sfx.pick(); hudPop('hpFill'); }
     else if (p.type === 'med') { if (player.hp >= 100) continue; player.hp = Math.min(100, player.hp + 35); toast('치료 +35', 900, '#ff8080'); sfx.pick(); hurtFlash(0); hudPop('hpFill'); }
     else { state.bats++; sfx.bat(); toast(`배터리 ${state.bats}/3`, 1500, '#4fa8ff'); for (const z of zombies) if (!z.dead && z.pos.distanceTo(p.pos) < 45) z.alert = 10; }
     removePickup(p); updateHud();
