@@ -997,6 +997,11 @@ const drops = []; for (let i = 0; i < RAIN; i++) drops.push([rand(-25, 25), rand
 
 // ---------- audio ----------
 let AC = null, master, noiseBuf, engOsc, engGain;
+function titleAudio() {
+  if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
+  if (AC) startMusic();
+}
+for (const ev of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(ev, () => { if (state.mode === 'title') titleAudio(); }, { capture: true, passive: true });
 function initAudio() {
   try {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} // iPhone: play even when the silent switch is on
@@ -1056,7 +1061,7 @@ function tone(type, f0, f1, peak, dur, vol = 1) {
 }
 // ---------- background music (generated live, original) ----------
 const music = { on: true, started: false, bus: null, tension: null, intensity: 0, chord: 0, nextChord: 0, nextBell: 0, nextPulse: 0 };
-try { const v = localStorage.getItem('cz-music'); if (v === '0') music.on = false; } catch (_) {}
+try { const v = localStorage.getItem('cz-music2'); if (v === '0') music.on = false; } catch (_) {}
 function makeVerb() {
   const len = AC.sampleRate * 3.2, buf = AC.createBuffer(2, len, AC.sampleRate);
   for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
@@ -1095,8 +1100,7 @@ function loadTracks() {
   }).catch(() => {});
 }
 function wantTrack() {
-  if (state.mode === 'title') return null;
-  if (state.mode === 'over') return 'title';
+  if (state.mode === 'over' || state.mode === 'title') return 'title';
   if (music.intensity > 0.35 || (state.bossSpawned && !state.bossDead) || (APT.dogSpawned && !APT.dogDead)) return 'chase';
   return state.stage >= 2 && player.floor > 0 ? 'indoor' : 'explore';
 }
@@ -1139,7 +1143,7 @@ function musicTick() {
 }
 function toggleMusic() {
   music.on = !music.on;
-  try { localStorage.setItem('cz-music', music.on ? '1' : '0'); } catch (_) {}
+  try { localStorage.setItem('cz-music2', music.on ? '1' : '0'); } catch (_) {}
   if (music.bus) music.bus.gain.setTargetAtTime(music.on ? MUSIC_VOL : 0, AC.currentTime, 0.3);
   $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
 }
