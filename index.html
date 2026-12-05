@@ -1044,19 +1044,21 @@ function collide(p, r) {
       if (m === l) p.x = c.minX - r; else if (m === rr) p.x = c.maxX + r; else if (m === t) p.z = c.minZ - r; else p.z = c.maxZ + r;
     }
   }
-  if (p.x < -2500) { p.x = clamp(p.x, LX - 79, LX + 79); p.z = clamp(p.z, -90, 88); }
+  if (p.x < -3200) { p.x = clamp(p.x, LX8 - 59, LX8 + 59); p.z = clamp(p.z, -61, 61); }
+  else if (p.x < -2500) { p.x = clamp(p.x, LX - 79, LX + 79); p.z = clamp(p.z, -90, 88); }
   else if (p.x < -1800) { p.x = clamp(p.x, PX - 79, PX + 79); p.z = clamp(p.z, -99, 88); }
   else if (p.x < -1100) { p.x = clamp(p.x, -1480, -1320); p.z = clamp(p.z, -224, 86); }
   else if (p.x < -400) { p.x = clamp(p.x, VX - VH, VX + VH); p.z = clamp(p.z, -VH, VH); }
   else if (p.x < 300) { p.x = clamp(p.x, -LIM, LIM); p.z = clamp(p.z, -LIM, LIM); }
   return hit;
 }
-function freeAt(x, z, r) { for (const c of colliders) if (x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) return false; return x < -2500 ? Math.abs(x - LX) < 79 && z > -90 && z < 88 && (S7.open || z > -59.5) : x < -1800 ? Math.abs(x - PX) < 79 && z > -99 && z < 88 && (z > -60 || Math.abs(x - PX) < 6) : x < -1100 ? Math.abs(x + 1400) < 80 && z > -224 && z < 86 : x < -400 ? Math.abs(x - VX) < VH && Math.abs(z) < VH : Math.abs(x) < LIM && Math.abs(z) < LIM; }
+function freeAt(x, z, r) { for (const c of colliders) if (x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) return false; return x < -3200 ? Math.abs(x - LX8) < 59 && Math.abs(z) < 61 : x < -2500 ? Math.abs(x - LX) < 79 && z > -90 && z < 88 && (S7.open || z > -59.5) : x < -1800 ? Math.abs(x - PX) < 79 && z > -99 && z < 88 && (z > -60 || Math.abs(x - PX) < 6) : x < -1100 ? Math.abs(x + 1400) < 80 && z > -224 && z < 86 : x < -400 ? Math.abs(x - VX) < VH && Math.abs(z) < VH : Math.abs(x) < LIM && Math.abs(z) < LIM; }
 function roadPoint() {
   if (state.stage === 4) return villagePoint();
   if (state.stage === 5) return mountainPoint();
   if (state.stage === 6) return portPoint();
   if (state.stage === 7) return islandPoint();
+  if (state.stage === 8) return labPoint();
   for (let n = 0; n < 40; n++) {
     const r = ROADS[Math.floor(Math.random() * 6)] + rand(-4.5, 4.5), t = rand(-103, 103);
     const [x, z] = Math.random() < 0.5 ? [r, t] : [t, r];
@@ -1218,10 +1220,11 @@ function addPickup(type, pos) {
   else if (type === 'card') { const c = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.27, 0.025), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.2, emissive: 0x111111 })); const st = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.05, 0.027), new THREE.MeshBasicMaterial({ color: 0x111111 })); st.position.y = 0.06; const ch = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.03), brassPick); ch.position.set(-0.12, -0.04, 0); g.add(c, st, ch); g.scale.setScalar(1.7); }
   else if (type === 'filter') { const gr = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.4, metalness: 0.7 }), gn = new THREE.MeshStandardMaterial({ color: 0x5aff3a, roughness: 0.4, emissive: 0x1a5a08 });
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 14), gr), bd = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.07, 14), gn), th = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.08, 10), gr); th.position.y = 0.17; g.add(b, bd, th); g.rotation.x = 0.4; g.scale.setScalar(1.5); }
+  else if (type === 'drive') { const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.22), new THREE.MeshStandardMaterial({ color: 0x23272e, roughness: 0.3, metalness: 0.8 })); const st = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.18), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 1.6, 2.4) })); st.position.y = 0.06; const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 2.5, 0.6) })); led.position.set(0.13, 0.07, 0.07); g.add(b, st, led); g.scale.setScalar(1.8); }
   else g.add(new THREE.Mesh(batGeo, batMat));
   g.position.copy(pos); g.position.y = 0.6; scene.add(g);
-  const col = type === 'filter' ? 0x5aff3a : type === 'card' ? 0xffffff : type === 'fuel' ? 0xff4a20 : type === 'part' ? 0xff9a30 : type === 'key' || type === 'tkey' ? 0xffc840 : type === 'kit' ? 0xffffff : type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
-  const big = type === 'bat' || type === 'shotgun' || type === 'part' || type === 'fuel' || type === 'card'; const d = decal(pos.x, pos.z, big ? 7 : 3.2, col, big ? 0.8 : 0.5);
+  const col = type === 'drive' ? 0x3ac8ff : type === 'filter' ? 0x5aff3a : type === 'card' ? 0xffffff : type === 'fuel' ? 0xff4a20 : type === 'part' ? 0xff9a30 : type === 'key' || type === 'tkey' ? 0xffc840 : type === 'kit' ? 0xffffff : type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
+  const big = type === 'bat' || type === 'shotgun' || type === 'part' || type === 'fuel' || type === 'card' || type === 'drive'; const d = decal(pos.x, pos.z, big ? 7 : 3.2, col, big ? 0.8 : 0.5);
   pickups.push({ type, g, d, pos: pos.clone(), t: Math.random() * 6 });
 }
 function removePickup(p) { scene.remove(p.g, p.d); pickups.splice(pickups.indexOf(p), 1); }
@@ -1564,8 +1567,8 @@ function loadTracks() {
 }
 function wantTrack() {
   if (state.mode === 'over' || state.mode === 'title') return 'title';
-  if (music.intensity > 0.35 || (state.bossSpawned && !state.bossDead) || (APT.dogSpawned && !APT.dogDead) || (S3.bossSpawned && !S3.bossDead) || (S4.bossSpawned && !S4.bossDead) || (S5.bossSpawned && !S5.bossDead) || (S6.bossSpawned && !S6.bossDead) || (S7.bossSpawned && !S7.bossDead)) return 'chase';
-  return state.stage >= 2 && (player.floor > 0 || (state.stage === 5 && S5.inT)) ? 'indoor' : 'explore';
+  if (music.intensity > 0.35 || (state.bossSpawned && !state.bossDead) || (APT.dogSpawned && !APT.dogDead) || (S3.bossSpawned && !S3.bossDead) || (S4.bossSpawned && !S4.bossDead) || (S5.bossSpawned && !S5.bossDead) || (S6.bossSpawned && !S6.bossDead) || (S7.bossSpawned && !S7.bossDead) || (S8.bossSpawned && !S8.bossDead)) return 'chase';
+  return state.stage >= 2 && (player.floor > 0 || state.stage === 8 || (state.stage === 5 && S5.inT)) ? 'indoor' : 'explore';
 }
 function pad(notes, t, dur) {
   for (const n of notes) for (const det of [-6, 5]) {
@@ -2639,6 +2642,194 @@ function buildIsland() {
   drawIsland(lMapImg.getContext('2d'), 1, true);
 }
 buildIsland();
+// ---------- stage 8: lab interior 해솔 연구소 (security lasers + alarm, ceiling crawlers, 3 vaccine data drives, vault boss 실험체 알파) ----------
+const LX8 = -3500, H8 = 4.2; // area centre x; interior x ±60, z -62..62
+const S8 = { drives: 0, open: false, door: 0, bossSpawned: false, bossDead: false, boss: null, bossT: 0, uploaded: false, lasers: [], fences: [], vents: [], lights: [], strips: [], doorM: null, doorCol: null, lamps: [], ring: null, alarmT: 0, laserCd: 0, crawlT: 6, tripped: 0, ride: 0 };
+const L8 = { rooms: [{ n: '생체 실험실', x: -32, z: -24 }, { n: '유전자 분석실', x: 32, z: -24 }, { n: '냉동 보관실', x: -32, z: 24 }, { n: '자료 보관실', x: 32, z: 24 }],
+  drivePos: [[-50, -38], [50, -12], [-50, 38], [52, 36]], term: [0, -58] };
+function drawLab(g, s, mini) {
+  const R2 = (x0, z0, x1, z1, col) => { g.fillStyle = col; g.fillRect((x0 + 60) * s, (z0 + 62) * s, (x1 - x0) * s, (z1 - z0) * s); };
+  R2(-60, -62, 60, 62, mini ? '#101216' : '#2a2d30');
+  if (!mini) { for (let x = -60; x < 60; x += 2) for (let z = -62; z < 62; z += 2) { g.fillStyle = (x + z) % 4 === 0 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.06)'; g.fillRect((x + 60) * s, (z + 62) * s, 2 * s - 1, 2 * s - 1); }
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.25})`; g.fillRect(Math.random() * 120 * s, Math.random() * 124 * s, 2 + Math.random() * 4, 2 + Math.random() * 4); }
+    g.fillStyle = 'rgba(90,10,10,.5)'; for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(Math.random() * 120 * s, Math.random() * 124 * s, (1 + Math.random() * 3) * s, (0.5 + Math.random()) * s, Math.random() * 3, 0, 7); g.fill(); } }
+  const room = mini ? '#2a3038' : 'rgba(255,255,255,0)', cor = mini ? '#4a525c' : 'rgba(0,0,0,0)';
+  R2(-60, -44, -4, -4, room); R2(4, -44, 60, -4, room); R2(-60, 4, -4, 44, room); R2(4, 4, 60, 44, room);
+  R2(-4, -44, 4, 44, cor); R2(-60, -4, 60, 4, cor);
+  if (mini) { R2(-60, -62, 60, -44, '#3a2228'); R2(-60, 44, 60, 62, '#2a3a32'); }
+  if (!mini) { g.fillStyle = 'rgba(230,200,40,.55)'; for (let z = -42; z < 42; z += 4) { g.fillRect(-3.8 * s + 60 * s, (z + 62) * s, 0.2 * s, 2 * s); g.fillRect(3.6 * s + 60 * s, (z + 62) * s, 0.2 * s, 2 * s); } }
+}
+const l8MapImg = document.createElement('canvas'); l8MapImg.width = 120; l8MapImg.height = 124;
+function buildLab() {
+  const W = x => LX8 + x;
+  { const c = document.createElement('canvas'); c.width = 960; c.height = 992; drawLab(c.getContext('2d'), 8, false);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(120, 124), new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0.2, envMap: ENV, envMapIntensity: 0.35 })); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0.01, 0); gnd.receiveShadow = true; scene.add(gnd);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(120, 124), new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.9, side: THREE.DoubleSide })); ceil.rotation.x = Math.PI / 2; ceil.position.set(W(0), H8, 0); scene.add(ceil); }
+  const wm = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0xb8bcbc, roughness: 0.75 }), dark = new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.5, metalness: 0.6 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8a9098, roughness: 0.35, metalness: 0.85, envMap: ENV, envMapIntensity: 0.5 });
+  const wx = (z, x0, x1, gaps) => { let s = x0; for (const [cx, gw] of gaps) { if (cx - gw / 2 > s) aBox(cx - gw / 2 - s, H8, 0.3, wm, W((s + cx - gw / 2) / 2), H8 / 2, z, true, true); aBox(gw, H8 - 2.6, 0.3, wm, W(cx), 2.6 + (H8 - 2.6) / 2, z, false, true); s = cx + gw / 2; } if (x1 > s) aBox(x1 - s, H8, 0.3, wm, W((s + x1) / 2), H8 / 2, z, true, true); };
+  const wz = (x, z0, z1, gaps) => { let s = z0; for (const [cz, gw] of gaps) { if (cz - gw / 2 > s) aBox(0.3, H8, cz - gw / 2 - s, wm, W(x), H8 / 2, (s + cz - gw / 2) / 2, true, true); aBox(0.3, H8 - 2.6, gw, wm, W(x), 2.6 + (H8 - 2.6) / 2, cz, false, true); s = cz + gw / 2; } if (z1 > s) aBox(0.3, H8, z1 - s, wm, W(x), H8 / 2, (s + z1) / 2, true, true); };
+  // outer shell
+  wx(-62, -60, 60, []); wx(62, -60, 60, []); wz(-60, -62, 62, []); wz(60, -62, 62, []);
+  // vault wall (gap = vault door) and entrance wall
+  wx(-44, -60, 60, [[0, 8]]); wx(44, -60, 60, [[0, 8]]);
+  // corridor walls with room doors
+  wz(-4, -44, -4, [[-24, 3.2]]); wz(4, -44, -4, [[-24, 3.2]]); wz(-4, 4, 44, [[24, 3.2]]); wz(4, 4, 44, [[24, 3.2]]);
+  wx(-4, -60, -4, [[-30, 3.2]]); wx(-4, 4, 60, [[30, 3.2]]); wx(4, -60, -4, [[-30, 3.2]]); wx(4, 4, 60, [[30, 3.2]]);
+  // room signs
+  for (const r of L8.rooms) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.5), textPlate(r.n, 320, 56, '#1a3a5a', '#ffffff', 32)); const sx = r.x < 0 ? -1 : 1; pl.position.set(W(sx * 4.2), 3.0, r.z > 0 ? 24 : -24); pl.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; pl.position.x = W(sx * 3.83); scene.add(pl); }
+  // room props
+  const tank = new THREE.MeshStandardMaterial({ color: 0x9adfc0, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.2, envMap: ENV, depthWrite: false }), goo = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.3, 0.6) });
+  for (const [x, z] of [[-48, -30], [-40, -30], [-24, -14], [-16, -14]]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 3, 16), tank); t.position.set(W(x), 1.5, z); scene.add(t); const in1 = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 2.2, 14), goo); in1.position.set(W(x), 1.2, z); scene.add(in1); aBox(2.4, 0.3, 2.4, dark, W(x), 0.15, z, true); decal(W(x), z, 5, 0x40ff90, 0.35); }
+  for (const [x, z] of [[-30, -36], [-30, -10], [20, -36], [44, -30], [30, -12], [20, -20]]) { aBox(4.2, 1.0, 1.6, steel, W(x), 0.5, z, true); aBox(0.5, 0.4, 0.3, dark, W(x - 1), 1.2, z, false); }
+  for (let x = 12; x <= 52; x += 6) for (const z of [12, 20, 30, 38]) { if (z === 30 && x > 26 && x < 36) continue; aBox(1.2, 2.6, 2.2, dark, W(x), 1.3, z, true); const ld = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.5 + Math.random(), 0.2) })); ld.position.set(W(x + 0.61), 1.4, z); ld.rotation.y = Math.PI / 2; scene.add(ld); }
+  for (let x = -54; x <= -12; x += 7) for (const z of [10, 38]) { aBox(3, 2.4, 1.6, new THREE.MeshStandardMaterial({ color: 0xd8e0e8, roughness: 0.3, metalness: 0.4 }), W(x), 1.2, z, true); }
+  for (const [x, z] of [[-30, 22], [-22, 28], [-40, 26]]) { aBox(1.8, 0.9, 0.9, new THREE.MeshStandardMaterial({ color: 0x5a7a9a, roughness: 0.4 }), W(x), 0.45, z, true); }
+  // entrance hall: broken glass doors, desk
+  aBox(6, 1.1, 1.4, dark, W(-8), 0.55, 52, true); aBox(0.15, H8, 6, steel, W(-8), H8 / 2, 58, false);
+  { const pl = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.8), textPlate('해솔 생명과학 연구소 · 출입 통제 구역', 620, 80, '#e4e6e2', '#1a4a3a', 34)); pl.position.set(W(0), 3.3, 44.2); scene.add(pl); }
+  // vault door + 3 lamps + vault hall
+  { const dm = new THREE.MeshStandardMaterial({ color: 0x6a7078, roughness: 0.3, metalness: 0.9, envMap: ENV, envMapIntensity: 0.6 });
+    const d = new THREE.Mesh(new THREE.BoxGeometry(8, H8, 0.5), dm); d.position.set(W(0), H8 / 2, -44); scene.add(d); solidMeshes.push(d); S8.doorM = d; S8.doorCol = addCol(W(0), -44, 8, 0.6);
+    for (let i = -3; i <= 3; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, H8, 0.08), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xd0b020 : 0x1a1a1a, roughness: 0.6 })); st.position.set(i * 1.1, 0, 0.28); d.add(st); }
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.6), textPlate('백신 서버실 · 데이터 3개 필요', 420, 70, '#c82a1a', '#ffffff', 32)); pl.position.set(0, 1.0, 0.33); d.add(pl);
+    for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0x331111 })); l.position.set(W(-1.2 + i * 1.2), 3.6, -43.6); scene.add(l); S8.lamps.push(l); } }
+  { const [tx, tz] = L8.term; aBox(2.4, 1.4, 1, dark, W(tx), 0.7, tz, true); const sc = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.9), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 1.2, 2.2) })); sc.position.set(W(tx), 1.75, tz + 0.52); sc.rotation.x = -0.3; scene.add(sc);
+    for (let x = -50; x <= 50; x += 8) if (Math.abs(x) > 6) { aBox(1.4, 3.4, 2.4, dark, W(x), 1.7, -58, true); const ld = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.7, 2) })); ld.position.set(W(x), 1.8, -56.78); scene.add(ld); } }
+  // ceiling light strips (some flicker) and vents
+  const stripM = () => new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.3, 2.4) });
+  for (let z = -40; z <= 40; z += 8) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 2.4), stripM()); m.position.set(W(0), H8 - 0.04, z); scene.add(m); S8.strips.push({ m, bad: Math.random() < 0.45, seed: Math.random() * 40 }); decal(W(0), z, 6, 0xc8d8ff, 0.18); }
+  for (let x = -52; x <= 52; x += 8) if (Math.abs(x) > 6) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 0.4), stripM()); m.position.set(W(x), H8 - 0.04, 0); scene.add(m); S8.strips.push({ m, bad: Math.random() < 0.45, seed: Math.random() * 40 }); decal(W(x), 0, 6, 0xc8d8ff, 0.18); }
+  const ventM = new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.6, metalness: 0.7 });
+  for (const [x, z] of [[0, 34], [0, 14], [0, -14], [0, -34], [-22, 0], [-46, 0], [22, 0], [46, 0], [-32, -24], [32, -24], [-32, 24], [32, 24]]) { const v = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 1.4), ventM); v.position.set(W(x), H8 - 0.05, z); scene.add(v); S8.vents.push({ x: W(x), z }); }
+  // point lights: red emergency + cool fill
+  for (const [x, z, c, i] of [[0, 52, 0xffffff, 1.6], [0, 22, 0xff2a1a, 2.2], [0, -22, 0xff2a1a, 2.2], [-34, 0, 0xff2a1a, 2.0], [34, 0, 0xff2a1a, 2.0], [-32, -24, 0x60ffa0, 1.4], [32, 24, 0x4a8aff, 1.4], [0, -54, 0x4aa0ff, 2.4]]) { const l = new THREE.PointLight(c, 0, 26, 1.7); l.position.set(W(x), H8 - 0.6, z); l.visible = false; l.userData.base = i; l.userData.red = c === 0xff2a1a; scene.add(l); S8.lights.push(l); }
+  // lasers: sweeping bars in the corridors + blinking fences at the room doors
+  const lzM = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 0.15, 0.1), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const mkBeam = (len, alongX) => { const g = new THREE.Group(); for (const y of [0.45, 1.05, 1.65]) { const b = new THREE.Mesh(alongX ? new THREE.BoxGeometry(len, 0.035, 0.035) : new THREE.BoxGeometry(0.035, 0.035, len), lzM); b.position.y = y; g.add(b); } const gl = new THREE.Mesh(alongX ? new THREE.BoxGeometry(len, 1.6, 0.02) : new THREE.BoxGeometry(0.02, 1.6, len), new THREE.MeshBasicMaterial({ color: 0xff2010, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false })); gl.position.y = 1.05; g.add(gl); scene.add(g); return g; };
+  // sweepers: axis 'z' bars span x (-4..4) and move along z; axis 'x' bars span z (-4..4) and move along x
+  for (const [a, b, sp] of [[10, 40, 4.2], [-40, -10, 4.8]]) { const g = mkBeam(7.6, true); S8.lasers.push({ g, axis: 'z', a, b, sp, t: Math.random() * 10, on: true }); }
+  for (const [a, b, sp] of [[10, 56, 5], [-56, -10, 4.4]]) { const g = mkBeam(7.6, false); S8.lasers.push({ g, axis: 'x', a, b, sp, t: Math.random() * 10, on: true }); }
+  // fences at doors: [x, z, alongX]
+  for (const [x, z, ax] of [[-4, -24, false], [4, -24, false], [-4, 24, false], [4, 24, false], [-30, -4, true], [30, -4, true], [-30, 4, true], [30, 4, true]]) { const g = mkBeam(3.2, ax); g.position.set(W(x), 0, z); S8.fences.push({ g, x: W(x), z, ax, ph: Math.random() * 4, on: true }); }
+  S8.ring = new THREE.Mesh(new THREE.RingGeometry(2.7, 3.2, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.2, 0.1), transparent: true, opacity: 0, depthWrite: false })); S8.ring.rotation.x = -Math.PI / 2; S8.ring.position.y = 0.05; scene.add(S8.ring);
+  drawLab(l8MapImg.getContext('2d'), 1, true);
+}
+buildLab();
+function labPoint() {
+  for (let n = 0; n < 60; n++) { const x = rand(-58, 58), z = rand(-42, 42); if (freeAt(LX8 + x, z, 0.8)) return new V3(LX8 + x, 0, z); }
+  return new V3(LX8, 0, 30);
+}
+function setDoorLamps() { for (let i = 0; i < 3; i++) S8.lamps[i].material.color.set(S8.open ? new THREE.Color(0.3, 2.4, 0.6) : S8.drives & (1 << i) ? new THREE.Color(2.4, 1.6, 0.2) : new THREE.Color(0x331111)); }
+function nDrives() { return (S8.drives & 1) + ((S8.drives >> 1) & 1) + ((S8.drives >> 2) & 1); }
+function setupStage8() {
+  for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
+  while (pickups.length) removePickup(pickups[0]);
+  Object.assign(S8, { drives: 0, open: false, door: 0, bossSpawned: false, bossDead: false, boss: null, bossT: 0, uploaded: false, alarmT: 0, laserCd: 0, crawlT: 6, tripped: 0, ride: 0 });
+  const RS = SAVE_RESTORE && SAVE_RESTORE.stage === 8 ? SAVE_RESTORE.s8 : null;
+  if (RS) { S8.drives = RS.drives & 7; S8.open = nDrives() === 3 && !!RS.open; S8.bossDead = S8.open && !!RS.bossDead; S8.bossSpawned = S8.bossDead; }
+  if (!colliders.includes(S8.doorCol)) colliders.push(S8.doorCol); if (!solidMeshes.includes(S8.doorM)) solidMeshes.push(S8.doorM); S8.doorM.position.y = H8 / 2;
+  if (S8.open) { openVault(true); if (!S8.bossDead) S8.bossT = 2.5; }
+  setDoorLamps();
+  for (const l of S8.lights) { l.visible = true; l.intensity = l.userData.base; }
+  const rooms = [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, 3);
+  for (let i = 0; i < 3; i++) { if (S8.drives & (1 << i)) continue; const [x, z] = L8.drivePos[rooms[i]]; const p = new V3(LX8 + x, 0, z); collide(p, 0.5); addPickup('drive', p); const q = pickups[pickups.length - 1]; q.did = i; q.room = L8.rooms[rooms[i]].n; }
+  for (let k = 0; k < 5; k++) addPickup('ammo', labPoint());
+  for (let k = 0; k < 4; k++) addPickup(Math.random() < 0.5 ? 'shells' : 'med', labPoint());
+  player.hasSG = true; if (!player.stash.shotgun) player.stash.shotgun = { ammo: 5, reserve: 15 };
+  if (S8.open) { player.pos.set(LX8 + 2, 0, -38); } else player.pos.set(LX8 + 2, 0, 56);
+  cam.yaw = Math.PI; collide(player.pos, 0.45); player.facing = cam.yaw; cam.pitch = 0.18;
+  APT.rescued = true; survPose(false); APT.surv.g.visible = false;
+  for (let k = 0; k < 10; k++) { let p, n = 0; do p = labPoint(); while (p.distanceTo(player.pos) < 26 && ++n < 60); spawnZombie(p); }
+  scene.fog.color.setHex(0x07080a); if (scene.background && scene.background.setHex) scene.background.setHex(0x07080a); scene.fog.density = 0.032;
+  moon.intensity = 0.03; amb.intensity = 0.32; amb.color.setHex(0x40404c); hemi.intensity = 0.08;
+}
+function openVault(now) {
+  if (colliders.includes(S8.doorCol)) colliders.splice(colliders.indexOf(S8.doorCol), 1); if (solidMeshes.includes(S8.doorM)) solidMeshes.splice(solidMeshes.indexOf(S8.doorM), 1);
+  S8.open = true; S8.door = now ? 1 : 0.001; if (now) S8.doorM.position.y = H8 / 2 + H8 - 0.3; setDoorLamps();
+}
+function insertDrives() {
+  if (S8.open) return; if (nDrives() < 3) return toast(`백신 데이터가 부족하다 (${nDrives()}/3)`, 1500, '#ff8a5a');
+  openVault(false); S8.bossT = 3.2; saveGame(); playS('gear', 0.7, 0.8); sfx.bat();
+  if (AC) for (let i = 0; i < 8; i++) setTimeout(() => tone('square', i % 2 ? 520 : 700, i % 2 ? 520 : 700, 0.08, 0.25), i * 330);
+  toast('데이터 3개 인증 · 서버실 문이 열린다… 안에서 무언가 움직인다', 2800, '#6cff9a'); updateHud(true);
+}
+function spawnCrawler(near) {
+  let v = null, bd = 1e9; for (const c of S8.vents) { const d = Math.hypot(c.x - near.x, c.z - near.z); if (d > 7 && d < 26 && d < bd && Math.random() < 0.85) { bd = d; v = c; } } if (!v) return null;
+  ZFORCE_MODEL = ['zcop', 'zyaku', 'zwar']; ZPLAIN = true; const z = spawnZombie(new V3(v.x + rand(-0.5, 0.5), H8 - 0.15, v.z + rand(-0.5, 0.5))); ZPLAIN = false; ZFORCE_MODEL = null;
+  const A = z.h.rec && z.h.rec.actions; if (!A || !A.Crawl) { z.pos.y = 0; return z; }
+  z.ceil = true; z.drop = 0; z.hp = 2; z.speed = rand(5.2, 6); z.alert = 30; z.kind = 'climb'; z.h.g.rotation.order = 'YXZ'; z.h.g.rotation.x = Math.PI;
+  zTint(z, new THREE.Color(1.1, 0.85, 0.9)); z.h.g.traverse(o => { if (o.isMesh && o.material.emissive) o.material.emissive.setRGB(0.32, 0.12, 0.14); }); A.Walk = A.Run; z.h.rec.cur = null; fadeTo(z.h.rec, 'Crawl', 0); A.Crawl.timeScale = 1.8;
+  playS('snarl', 0.7, rand(1.2, 1.4), 0, 0.6); return z;
+}
+function updateCrawler(z, dt) {
+  const g = z.h.g; z.h.rec.mixer.update(dt);
+  if (z.drop > 0) { z.drop += dt; const k = Math.min(1, z.drop / 0.4); z.pos.y = (H8 - 0.15) * (1 - k * k); g.rotation.x = Math.PI * (1 - k); if (k >= 1) { z.ceil = false; z.pos.y = 0; g.rotation.x = 0; z.stun = 0.25; z.h.rec.cur = null; fadeTo(z.h.rec, 'Run', 0.1); shake = Math.max(shake, 0.12); } return; }
+  const dx = player.pos.x - z.pos.x, dz = player.pos.z - z.pos.z, d = Math.hypot(dx, dz);
+  if (d < 3.4 || z.hp < 2) { z.drop = 0.001; playS('snarl', 0.9, 1.3); return; }
+  z.pos.x += dx / d * z.speed * dt; z.pos.z += dz / d * z.speed * dt; const y = z.pos.y; collide(z.pos, 0.4); z.pos.y = y;
+  g.rotation.y = Math.atan2(dx, dz) + Math.PI;
+}
+function spawnAlpha() {
+  S8.bossSpawned = true;
+  ZFORCE_MODEL = ['zwar', 'zyaku', 'zmut']; const z = spawnZombie(new V3(LX8, 0, -54)); ZFORCE_MODEL = null;
+  z.boss = true; z.s8boss = true; z.hp = z.maxHp = 48; z.speed = 3.0; z.alert = 999; z.leapT = 5; z.leap = 0; z.h.g.scale.setScalar(2.2);
+  z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(new THREE.Color(1.05, 0.82, 0.85)); if (o.material.emissive) o.material.emissive.setRGB(0.12, 0.0, 0.02); } });
+  S8.boss = z; state.boss = z;
+  for (const e of [0, 0.35]) playS('snarl', 1, 0.28 + e * 0.2, e, 0.8); playS('groan', 1, 0.2, 0.5, 0.9); shake = 0.9;
+  toast('실험체 알파! 천장으로 뛰어올라 덮친다 · 바닥의 빨간 원을 피하라', 3200, '#ff5a4a');
+  $('bossName').textContent = '실험체 알파'; bossBar.hidden = false; updateBoss(); updateHud(true);
+}
+function updateAlpha(z, dt) { // returns true while the leap owns the boss
+  if (z.leap === 0) { z.leapT -= dt; const d = z.pos.distanceTo(player.pos); if (z.leapT <= 0 && d > 3.5 && d < 24) { z.leap = 1; z.lt = 0; z.from = z.pos.clone(); z.to = new V3(player.pos.x, 0, player.pos.z); S8.ring.position.set(z.to.x, 0.05, z.to.z); S8.ring.material.opacity = 0.9; playS('snarl', 1, 0.5, 0, 0.6); } return false; }
+  z.lt += dt; z.h.rec && z.h.rec.mixer.update(dt);
+  if (z.leap === 1) { const k = Math.min(1, z.lt / 0.55); z.pos.x = z.from.x + (z.to.x - z.from.x) * k * 0.5; z.pos.z = z.from.z + (z.to.z - z.from.z) * k * 0.5; z.pos.y = (H8 - 2.8) * Math.sin(k * Math.PI / 2); if (k >= 1) { z.leap = 2; z.lt = 0; } }
+  else if (z.leap === 2) { S8.ring.material.opacity = 0.5 + Math.sin(z.lt * 30) * 0.4; if (z.lt > 0.9) { z.leap = 3; z.lt = 0; z.from = z.pos.clone(); } }
+  else if (z.leap === 3) { const k = Math.min(1, z.lt / 0.22); z.pos.x = z.from.x + (z.to.x - z.from.x) * k; z.pos.z = z.from.z + (z.to.z - z.from.z) * k; z.pos.y = z.from.y * (1 - k);
+    if (k >= 1) { z.leap = 0; z.leapT = rand(6, 8); z.pos.y = 0; S8.ring.material.opacity = 0; collide(z.pos, 0.6); shake = 0.7; sfx.boom(); sparks(new V3(z.pos.x, 0.3, z.pos.z), 14); decal(z.pos.x, z.pos.z, 5, 0xff3010, 0.3);
+      const d = Math.hypot(player.pos.x - z.pos.x, player.pos.z - z.pos.z); if (d < 3.2 && !(player.invT > 0) && player.act !== 'roll') { player.hp -= 14; sfx.hurt(); hurtFlash(1); updateHud(); if (player.hp <= 0) gameOver(); } } }
+  return true;
+}
+function stage8Clear() {
+  if (S8.ride) return; S8.ride = 1; S8.uploaded = true; state.mode = 'over'; try { localStorage.setItem('cz_s8', '1'); } catch (_) {}
+  playS('gear', 0.8, 0.6); if (AC) for (let i = 0; i < 6; i++) setTimeout(() => tone('sine', 600 + i * 120, 600 + i * 120, 0.06, 0.2), i * 220);
+  toast('백신 자료 업로드 완료', 2000, '#6cff9a');
+  setTimeout(() => { fadeEl.style.opacity = 1; }, 1400);
+  setTimeout(() => { fadeEl.style.opacity = 0; S8.ride = 0;
+    showScreen(`<div class="stamp" style="color:#5ab8ff;border-color:#5ab8ff">스테이지 8 클리어</div><h1>백신 <em>자료</em></h1><p class="sub">서버 화면에 "전송 완료"가 뜬다. 수신처는 본토의 군 격리 기지. 무전기가 다시 울린다. "…자료 확인. 헬기는 못 보낸다. 직접 기지로 와라…"</p>
+      <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S8.tripped}<small>레이저 경보</small></span></div>
+      <button class="go" id="nextBtn" type="button" disabled>스테이지 9 · 군 격리 기지 (준비 중)</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 8 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
+    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(8))); }, 2600);
+}
+function laserHit(px, pz) {
+  for (const L of S8.lasers) { const p = L.g.position; if (L.axis === 'z' ? Math.abs(pz - p.z) < 0.4 && Math.abs(px - LX8) < 4 : Math.abs(px - p.x) < 0.4 && Math.abs(pz) < 4) return true; }
+  for (const F of S8.fences) { if (!F.on) continue; if (F.ax ? Math.abs(pz - F.z) < 0.4 && Math.abs(px - F.x) < 1.7 : Math.abs(px - F.x) < 0.4 && Math.abs(pz - F.z) < 1.7) return true; }
+  return false;
+}
+function updateStage8(dt) {
+  const t = state.t;
+  for (const s of S8.strips) { const on = s.bad ? (Math.sin(t * 11 + s.seed) > 0.3 || Math.random() < 0.05 ? 1 : 0.05) : 1; s.m.material.color.setRGB(2.2 * on, 2.3 * on, 2.4 * on); }
+  const alarm = S8.alarmT > 0; if (alarm) S8.alarmT -= dt;
+  for (const l of S8.lights) if (l.userData.red) l.intensity = l.userData.base * (alarm ? 1.6 + Math.sin(t * 12) * 1.2 : 0.7 + Math.sin(t * 2 + l.position.z) * 0.3);
+  for (const L of S8.lasers) { L.t += dt; const span = L.b - L.a, u = (L.t * L.sp) % (span * 2), v = L.a + (u < span ? u : span * 2 - u);
+    if (L.axis === 'z') L.g.position.set(LX8, 0, v); else L.g.position.set(LX8 + v, 0, 0); }
+  for (const F of S8.fences) { const on = ((t + F.ph) % 3.8) < 2.2; if (on !== F.on) { F.on = on; F.g.visible = on; } }
+  S8.laserCd -= dt;
+  if (S8.laserCd <= 0 && state.mode === 'play' && !player.inCar && laserHit(player.pos.x, player.pos.z)) {
+    S8.laserCd = 1.2; S8.tripped++;
+    if (!(player.invT > 0)) { player.hp -= 8; sfx.hurt(); hurtFlash(0.7); updateHud(); if (player.hp <= 0) return gameOver(); }
+    S8.alarmT = 6; if (AC) for (let i = 0; i < 6; i++) setTimeout(() => tone('square', i % 2 ? 880 : 660, i % 2 ? 880 : 660, 0.1, 0.18), i * 200);
+    toast('레이저에 걸렸다! 경보 · 천장에서 실험체가 기어 온다', 2000, '#ff5a4a');
+    for (let k = 0; k < 2; k++) spawnCrawler(player.pos);
+    for (const z of zombies) if (!z.dead && z.pos.distanceTo(player.pos) < 30) z.alert = 12;
+  }
+  S8.crawlT -= dt;
+  if (S8.crawlT <= 0) { S8.crawlT = rand(8, 12); if (zombies.filter(z => !z.dead && z.ceil).length < 3) spawnCrawler(player.pos); }
+  for (const z of zombies) if (!z.dead && z.ceil) updateCrawler(z, dt);
+  if (S8.door > 0 && S8.door < 1) { S8.door = Math.min(1, S8.door + dt / 2.4); S8.doorM.position.y = H8 / 2 + (H8 - 0.3) * S8.door; if (Math.random() < dt * 6) shake = Math.max(shake, 0.06); }
+  if (S8.bossT > 0 && !S8.bossSpawned) { S8.bossT -= dt; if (S8.bossT <= 0) spawnAlpha(); }
+}
 function islandPoint() {
   for (let n = 0; n < 50; n++) { const x = rand(-74, 74), z = rand(-56, 78); if (L7.stations.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 5.5)) continue; if (freeAt(LX + x, z, 0.8)) return new V3(LX + x, 0, z); }
   return new V3(LX + 30, 0, 30);
@@ -2711,14 +2902,14 @@ function spawnExperiment() {
   $('bossName').textContent = '변이 실험체'; bossBar.hidden = false; updateBoss(); updateHud(true);
 }
 function stage7Clear() {
-  if (S7.ride) return; S7.ride = 1; state.mode = 'over'; try { localStorage.setItem('cz_s7', '1'); } catch (_) {}
+  if (S7.ride) return; S7.ride = 1; state.mode = 'over'; try { localStorage.setItem('cz_s7', '1'); } catch (_) {} saveGame(true, 8);
   playS('gear', 0.8, 0.6); toast('연구소 안으로…', 2000, '#6cff9a');
   setTimeout(() => { fadeEl.style.opacity = 1; }, 1200);
   setTimeout(() => { fadeEl.style.opacity = 0; S7.ride = 0;
     showScreen(`<div class="stamp" style="color:#7aff6a;border-color:#7aff6a">스테이지 7 클리어</div><h1>연구소 <em>진입</em></h1><p class="sub">변이 실험체가 쓰러지고 독가스 너머 연구소 정문이 열렸다. 비상등만 깜빡이는 복도 안쪽 어딘가에 백신 자료가 있다. 그리고 벽을 긁는 소리가 들린다.</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S7.gasKills}<small>가스 좀비</small></span></div>
-      <button class="go" id="nextBtn" type="button" disabled>스테이지 8 · 연구소 내부 (준비 중)</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 7 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(7))); }, 2400);
+      <button class="go" id="nextBtn" type="button">스테이지 8 · 연구소 내부 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 7 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
+    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(7))); $('nextBtn').addEventListener('click', () => stageAd(() => start(8))); }, 2400);
 }
 function updateStage7(dt) {
   if (S7.water) S7.water.position.y = -0.9 + Math.sin(state.t * 0.8) * 0.06;
@@ -3337,6 +3528,12 @@ function currentAction() {
     for (const d of APT.doors) if (d.f === player.floor && !d.open && Math.hypot(player.pos.x - d.x, player.pos.z - d.z) < 1.5) return { label: '문 열기', hint: `E ${d.num}호 문 열기`, fn: () => tryDoor(d) };
     return null;
   }
+  if (state.stage === 8) {
+    const lx = player.pos.x - LX8, lz = player.pos.z;
+    if (!S8.open && Math.abs(lx) < 4.2 && lz > -44 && lz < -40.5) return { label: '데이터', hint: nDrives() >= 3 ? 'E 백신 데이터 3개 꽂기' : `백신 데이터 ${nDrives()}/3 · 데이터가 더 필요하다`, fn: insertDrives };
+    if (S8.bossDead && Math.abs(lx - L8.term[0]) < 2.6 && lz < L8.term[1] + 3.2) return { label: '업로드', hint: 'E 백신 자료 업로드', fn: stage8Clear };
+    return null;
+  }
   if (state.stage === 7) {
     const lx = player.pos.x - LX, lz = player.pos.z;
     if (!S7.open && Math.hypot(lx - L7.panel[0], lz - L7.panel[1]) < 2.6) return { label: '카드', hint: nCards() >= 3 ? 'E 출입 카드 3장 꽂기' : `출입 카드 ${nCards()}/3 · 카드가 더 필요하다`, fn: insertCards };
@@ -3375,6 +3572,7 @@ function updateApt(dt) {
   if (state.stage === 5) updateStage5(dt);
   if (state.stage === 6) updateStage6(dt);
   if (state.stage === 7) updateStage7(dt);
+  if (state.stage === 8) updateStage8(dt);
   if (APT.rescued && inside && state.stage === 2) survFollow(dt);
   else if (state.stage >= 3 && APT.surv.g.visible) APT.surv.g.visible = false;
   else if (APT.surv.real && APT.surv.g.visible) APT.surv.rec.mixer.update(dt);
@@ -3561,7 +3759,7 @@ function reset() {
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
   setPower(false); bossBar.hidden = true;
-  scene.fog.color.setHex(FOG); if (scene.background && scene.background.setHex) scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); amb.intensity = 0.6; amb.color.setHex(0x3c4660); hemi.intensity = 0.35; player.lightOff = false; if (S5.fireL) { S5.fireL.visible = S5.lotL.visible = false; } for (const l of S6.lights) l.visible = false; for (const l of S7.lights) l.visible = false; if (S7.fogG) S7.fogG.visible = false; clearClouds(); $('gasFx').style.opacity = 0; S7.ride = 0; S6.ride = 0; S6.boomT = 0; if (S6.boomL) S6.boomL.intensity = 0; if (S6.boomS) S6.boomS.material.opacity = 0; if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
+  scene.fog.color.setHex(FOG); if (scene.background && scene.background.setHex) scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); amb.intensity = 0.6; amb.color.setHex(0x3c4660); hemi.intensity = 0.35; player.lightOff = false; if (S5.fireL) { S5.fireL.visible = S5.lotL.visible = false; } for (const l of S6.lights) l.visible = false; for (const l of S7.lights) l.visible = false; for (const l of S8.lights) l.visible = false; S8.ring.material.opacity = 0; S8.ride = 0; if (S7.fogG) S7.fogG.visible = false; clearClouds(); $('gasFx').style.opacity = 0; S7.ride = 0; S6.ride = 0; S6.boomT = 0; if (S6.boomL) S6.boomL.intensity = 0; if (S6.boomS) S6.boomS.material.opacity = 0; if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
   Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: 0, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
   Object.assign(player, { invT: 0, facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
@@ -3806,9 +4004,11 @@ function killZombie(z, label) {
   z.dead = true; z.deadT = 0; state.kills++;
   if (!z.fly) z.fly = new V3((Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2); else z.fly.y = Math.max(z.fly.y, 1.8);
   z.tumble = rand(2.5, 5.5) * (Math.random() < 0.5 ? -1 : 1);
-  if (z.boss || z.s4boss || z.s3boss || z.dog || z.s5boss || z.s6boss) { state.slowMo = Math.max(state.slowMo || 0, 0.7); flashCrit(180); shake = Math.max(shake, 0.55); }
+  if (z.boss || z.s4boss || z.s3boss || z.dog || z.s5boss || z.s6boss || z.s8boss) { state.slowMo = Math.max(state.slowMo || 0, 0.7); flashCrit(180); shake = Math.max(shake, 0.55); }
   if (z.gas && state.stage === 7) { gasCloud(z.pos, 3.8, 6); S7.gasKills++; }
-  if (z.s7boss) { S7.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 34); shake = 0.6; saveGame(); setTimeout(() => toast('변이 실험체 처치! 연구소 정문 안으로 들어가라', 2600, '#6cff9a'), 50); updateHud(true); }
+  if (z.ceil) { z.ceil = false; z.h.g.rotation.x = 0; if (!z.fly) z.fly = new V3(0, 0, 0); }
+  if (z.s8boss) { S8.bossDead = true; bossBar.hidden = true; S8.ring.material.opacity = 0; z.pos.y = 0; blood(new V3(z.pos.x, 1.6, z.pos.z), 34); shake = 0.6; saveGame(); setTimeout(() => toast('실험체 알파 처치! 서버실 단말기에 백신 자료를 올려라', 2600, '#6cff9a'), 50); updateHud(true); }
+  else if (z.s7boss) { S7.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 34); shake = 0.6; saveGame(); setTimeout(() => toast('변이 실험체 처치! 연구소 정문 안으로 들어가라', 2600, '#6cff9a'), 50); updateHud(true); }
   else if (z.s6boss) { S6.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 34); shake = 0.6; saveGame(); setTimeout(() => toast('거대 익사체 처치! 부두 끝 보트에 타라', 2600, '#6cff9a'), 50); updateHud(true); }
   else if (z.s5boss) { S5.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.4, z.pos.z), 34); shake = 0.6; setShutter(true); S5.open = 0.001; saveGame(); setTimeout(() => toast('좀비 곰 처치! 터널 셔터가 올라간다', 2600, '#6cff9a'), 50); updateHud(true); }
   else if (z.s4boss) { S4.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 34); shake = 0.6; setTimeout(() => toast('거대 농부 처치! 헬기가 내려온다', 2600, '#6cff9a'), 50); updateHud(true); }
@@ -3850,7 +4050,7 @@ function aptObjective(t) {
   return `${fl}${T.dong}동 ${t.num}호 · ${APT.tOpen ? '생존자 구조' : '문 열고 생존자 구조'}`;
 }
 function updateHud(force) {
-  const h = { s7: state.stage === 7 ? [S7.cards, S7.open, S7.bossSpawned, S7.bossDead, S7.filter < 30] + '' : '', s6: state.stage === 6 ? [S6.key, S6.horde, S6.left, S6.bossSpawned, S6.bossDead] + '' : '', s5: state.stage === 5 ? [S5.fuel, S5.gen, S5.bossSpawned, S5.bossDead, S5.inT, player.lightOff] + '' : '', s4: state.stage === 4 ? [S4.parts, S4.fixed, S4.cleared, S4.radio, S4.lz, S4.arrived, S4.bossDead, player.inCar] + '' : '', mp: APT.m.power, mk: APT.m.hasKey, mt: APT.m.hasKit, rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
+  const h = { s8: state.stage === 8 ? [S8.drives, S8.open, S8.bossSpawned, S8.bossDead] + '' : '', s7: state.stage === 7 ? [S7.cards, S7.open, S7.bossSpawned, S7.bossDead, S7.filter < 30] + '' : '', s6: state.stage === 6 ? [S6.key, S6.horde, S6.left, S6.bossSpawned, S6.bossDead] + '' : '', s5: state.stage === 5 ? [S5.fuel, S5.gen, S5.bossSpawned, S5.bossDead, S5.inT, player.lightOff] + '' : '', s4: state.stage === 4 ? [S4.parts, S4.fixed, S4.cleared, S4.radio, S4.lz, S4.arrived, S4.bossDead, player.inCar] + '' : '', mp: APT.m.power, mk: APT.m.hasKey, mt: APT.m.hasKit, rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
   $('hpFill').style.transform = `scaleX(${h.hp / 100})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
   $('ohpFill').style.background = h.hp < 35 ? '#ff2a1a' : h.hp < 65 ? '#e8a03c' : '#5ad86a';
@@ -3860,6 +4060,7 @@ function updateHud(force) {
   const sw = player.weapon === 'sword';
   $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= (player.weapon === 'shotgun' ? 1 : 2)); $('ammoBox').classList.toggle('sw', sw);
   $('killText').textContent = h.k;
+  if (state.stage === 8) { $('objText').textContent = nDrives() < 3 ? `백신 데이터 ${nDrives()}/3 찾기 · 레이저 조심` : !S8.open ? '복도 끝 서버실 문에 데이터 꽂기' : !S8.bossDead ? (S8.bossSpawned ? '실험체 알파를 쓰러뜨려라 · 빨간 원을 피하라' : '서버실 문이 열린다…') : '서버실 단말기에 자료 올리기'; return; }
   if (state.stage === 7) { $('objText').textContent = nCards() < 3 ? `연구소 출입 카드 ${nCards()}/3 찾기` + (S7.filter < 30 ? ' · 파란 정화 구역으로!' : '') : !S7.open ? '연구소 정문 카드 리더기에 카드 꽂기' : !S7.bossDead ? (S7.bossSpawned ? '변이 실험체를 쓰러뜨려라 · 녹색 독가스를 피하라' : '정문이 열린다…') : '연구소 정문 안으로 들어가라'; return; }
   if (state.stage === 6) { $('objText').textContent = !S6.horde && S6.key ? `부두 입구 좀비 떼 ${S6.left ?? ''} · 빨간 드럼통을 쏴라` : !S6.key ? '갯마을항 관리소 일대에서 보트 열쇠 찾기' + (S6.horde ? '' : ` · 부두 좀비 떼 ${S6.left ?? ''}`) : !S6.bossDead ? (S6.bossSpawned ? '거대 익사체를 쓰러뜨려라 · 드럼통을 노려라' : '부두 문이 열린다…') : '부두 끝 보트에 타라'; return; }
   if (state.stage === 5) { $('objText').textContent = !S5.fuel ? '솔재 휴게소에서 기름통 찾기' : !S5.gen ? '휴게소 뒤 비상 발전기에 기름 넣기' : !S5.bossDead ? (S5.bossSpawned ? '좀비 곰을 쓰러뜨려라' : '숲에서 무언가 다가온다…') : !S5.inT ? '셔터가 열렸다 · 솔재터널로' : player.lightOff ? '어둠 속을 조용히 · 터널 출구까지' : '손전등을 끄고(L) 조용히 터널을 빠져나가라'; return; }
@@ -3886,6 +4087,12 @@ function currentGoal() {
   if (state.mode === 'play' && state.stage === 3 && player.floor === 22) return stationGoal();
   if (state.mode !== 'play' || player.fp || player.floor > 0) return null;
   const px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
+  if (state.stage === 8) {
+    if (S8.bossSpawned && !S8.bossDead && S8.boss) return { x: S8.boss.pos.x, z: S8.boss.pos.z, label: '실험체 알파', boss: true };
+    if (nDrives() < 3) { let b = null, bd = 1e9; for (const q of pickups) if (q.type === 'drive') { const d = Math.hypot(q.pos.x - px, q.pos.z - pz); if (d < bd) { bd = d; b = q; } } if (b) return { x: b.pos.x, z: b.pos.z, label: b.room || '백신 데이터' }; }
+    if (!S8.open) return { x: LX8, z: -42, label: '서버실 문' };
+    return S8.bossDead ? { x: LX8 + L8.term[0], z: L8.term[1] + 2, label: '단말기' } : null;
+  }
   if (state.stage === 7) {
     if (S7.bossSpawned && !S7.bossDead && S7.boss) return { x: S7.boss.pos.x, z: S7.boss.pos.z, label: '변이 실험체', boss: true };
     if (S7.filter < 30 && !S7.inSafe) { let b = null, bd = 1e9; for (const st of S7.stations) { const d = Math.hypot(st.x - px, st.z - pz); if (d < bd) { bd = d; b = st; } } if (b) return { x: b.x, z: b.z, label: '정화 구역' }; }
@@ -3939,13 +4146,14 @@ function drawMinimap() {
     for (const p of pickups) if (Math.hypot(p.pos.x - px, p.pos.z - pz) < 30) dot(p.pos.x, p.pos.z, p.type === 'tkey' || p.type === 'key' || p.type === 'kit' ? 0.9 : 0.55, p.type === 'tkey' || p.type === 'key' ? '#ffc840' : p.type === 'kit' ? '#ffffff' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
     for (const z of zombies) if (!z.dead && Math.hypot(z.pos.x - px, z.pos.z - pz) < 30) dot(z.pos.x, z.pos.z, z.s3boss || z.dog ? 1.1 : 0.55, '#ff3a30');
   } else {
-  if (state.stage === 7) { mm.globalAlpha = 0.95; mm.drawImage(lMapImg, LX - 80, -90, 160, 180); mm.globalAlpha = 1; for (const c of S7.clouds) dot(c.x, c.z, c.r * 0.8, 'rgba(110,255,60,.45)'); }
+  if (state.stage === 8) { mm.globalAlpha = 0.95; mm.drawImage(l8MapImg, LX8 - 60, -62, 120, 124); mm.globalAlpha = 1; for (const L of S8.lasers) dot(L.g.position.x, L.g.position.z, 1.1, '#ff2a1a'); for (const F of S8.fences) if (F.on) dot(F.x, F.z, 0.9, '#ff2a1a'); }
+  else if (state.stage === 7) { mm.globalAlpha = 0.95; mm.drawImage(lMapImg, LX - 80, -90, 160, 180); mm.globalAlpha = 1; for (const c of S7.clouds) dot(c.x, c.z, c.r * 0.8, 'rgba(110,255,60,.45)'); }
   else if (state.stage === 6) { mm.globalAlpha = 0.95; mm.drawImage(pMapImg, PX - 80, -110, 160, 200); mm.globalAlpha = 1; for (const b of S6.barrels) if (!b.dead) dot(b.pos.x, b.pos.z, 1.3, '#ff3a10'); }
   else if (state.stage === 5) { mm.globalAlpha = 0.95; mm.drawImage(mMapImg, MX - 170, -240, 340, 340); mm.globalAlpha = 1; }
   else if (state.stage === 4) { mm.globalAlpha = 0.95; mm.drawImage(vMapImg, VX - 100, -100, 200, 200); mm.globalAlpha = 1; }
   else { mm.globalAlpha = 0.9; mm.drawImage(mapImg, -110, -110, 220, 220); mm.globalAlpha = 1;
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb'); }
-  for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' || p.type === 'part' || p.type === 'fuel' || p.type === 'bkey' || p.type === 'card' ? 3.4 : 1.5, p.type === 'card' ? '#' + L7.cardCol[p.cid].toString(16).padStart(6, '0') : p.type === 'filter' ? '#5aff3a' : p.type === 'bkey' ? '#ffc840' : p.type === 'fuel' ? '#ff4a20' : p.type === 'part' ? '#ff9a30' : p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
+  for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' || p.type === 'part' || p.type === 'fuel' || p.type === 'bkey' || p.type === 'card' || p.type === 'drive' ? 3.4 : 1.5, p.type === 'drive' ? '#3ac8ff' : p.type === 'card' ? '#' + L7.cardCol[p.cid].toString(16).padStart(6, '0') : p.type === 'filter' ? '#5aff3a' : p.type === 'bkey' ? '#ffc840' : p.type === 'fuel' ? '#ff4a20' : p.type === 'part' ? '#ff9a30' : p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
   if (!player.inCar) { dot(car.pos.x, car.pos.z, 4.2, '#14110c'); dot(car.pos.x, car.pos.z, 3.4, '#ffb040'); }
   if (state.stage === 3 && APT.sub) dot(APT.sub.x, APT.sub.z, 4.2, '#40c8ff');
   if (state.stage === 2) for (const st of APT.sites) if (st.kind !== 'sub') dot(st.x, st.z, st === APT.tsite ? 4 : 3, st.kind === 'apt' ? (st === APT.tsite ? '#6cff9a' : '#3a8a5a') : st.kind === 'bar' ? '#ffa040' : '#ff50d0');
@@ -4123,6 +4331,8 @@ function updateZombies(dt) {
       continue;
     }
     if ((z.floor || -1) !== player.floor) continue;
+    if (z.ceil) continue;
+    if (z.s8boss && updateAlpha(z, dt)) continue;
     const dx = tgt.x - z.pos.x, dz = tgt.z - z.pos.z, dist = Math.hypot(dx, dz);
     if (z.hold) { if (dist < 13 || z.hp < z.hp0 || z.alert > 20) z.hold = false; else { z.lod = (z.lod || 0) + dt; if (z.h.rec && z.lod > 0.06) { z.h.rec.mixer.update(z.lod); z.lod = 0; } continue; } }
     if (z.sleep) { sleepTick(z, dt, dist); if (z.sleep) { z.lod = (z.lod || 0) + dt; if (z.h.rec && z.lod > 0.08) { z.h.rec.mixer.update(z.lod); z.lod = 0; } continue; } }
@@ -4208,7 +4418,7 @@ function updateZombies(dt) {
 function spawnLogic(dt) {
   if (player.floor > 0 || (state.stage === 5 && player.pos.z < -58)) return;
   state.spawnT -= dt;
-  const alive = zombies.filter(z => !z.dead && !z.sleep).length, max = Math.min(16 + Math.floor(state.t / 18), state.stage >= 4 ? 24 : 42);
+  const alive = zombies.filter(z => !z.dead && !z.sleep).length, max = Math.min(16 + Math.floor(state.t / 18), state.stage === 8 ? 13 : state.stage >= 4 ? 24 : 42);
   if (state.spawnT <= 0 && alive < max) {
     state.spawnT = 1.1;
     for (let n = 0; n < 10; n++) { const p = roadPoint(), d = p.distanceTo(player.pos); if (d > 32 && d < 62) { spawnZombie(p); break; } }
@@ -4226,6 +4436,7 @@ function updatePickups(dt) {
     p.g.rotation.y += dt * 1.6; p.g.position.y = 0.6 + Math.sin(p.t * 2.5) * 0.12;
     if (p.pos.distanceTo(player.pos) > r) continue;
     if (p.type === 'ammo') { const pst = player.weapon === 'gun' ? null : player.stash.gun; const res = pst ? pst.reserve : player.reserve; if (res >= 64) continue; const n = 6 + Math.floor(Math.random() * 5); if (pst) pst.reserve = Math.min(64, pst.reserve + n); else player.reserve = Math.min(64, player.reserve + n); toast(`탄약 +${n}`, 900, '#e0c060'); sfx.pick(); hudPop('ammoBox'); }
+    else if (p.type === 'drive') { S8.drives |= 1 << p.did; setDoorLamps(); saveGame(); sfx.bat(); const n = nDrives(); toast(`백신 데이터 획득 (${p.room || ''}) ${n}/3` + (n >= 3 ? ' · 복도 끝 서버실 문으로' : ''), 2600, '#3ac8ff'); for (const z of zombies) if (!z.dead && z.pos.distanceTo(p.pos) < 26) z.alert = 10; if (state.stage === 8) for (let k = 0; k < (n >= 3 ? 2 : 1); k++) spawnCrawler(player.pos); updateHud(true); }
     else if (p.type === 'card') { S7.cards |= 1 << p.cid; setLamps(); saveGame(); sfx.bat(); const n = nCards(); toast(`${L7.cardName[p.cid]} 출입 카드 획득! ${n}/3` + (n >= 3 ? ' · 연구소 정문 리더기로' : ''), 2600, '#' + L7.cardCol[p.cid].toString(16).padStart(6, '0')); for (const z of zombies) if (!z.dead && z.pos.distanceTo(p.pos) < 30) z.alert = 10; updateHud(true); }
     else if (p.type === 'filter') { if (S7.filter >= 98) continue; S7.filter = Math.min(100, S7.filter + 55); toast('방독면 필터 교체 +55%', 1100, '#7aff5a'); sfx.pick(); }
     else if (p.type === 'bkey') { S6.key = true; saveGame(); sfx.bat(); toast(S6.horde ? '보트 열쇠 획득! 부두로 가자' : '보트 열쇠 획득! 부두 입구 좀비 떼를 치워라 · 빨간 드럼통을 쏴라', 2800, '#ffc840'); updateHud(true); }
@@ -4285,6 +4496,7 @@ function updateCamera(dt) {
   if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
   camera.position.copy(pivot).addScaledVector(dir, d);
   if (camera.position.y < 0.4) camera.position.y = 0.4;
+  if (state.stage === 8 && camera.position.y > H8 - 0.3) camera.position.y = H8 - 0.3;
   shakeCam(dt, 0.4);
   const up = Math.max(0, -cam.pitch - 0.1) * 4.2; // looking up: raise the aim point so the sky/rooftops come into view
   camera.lookAt(pivot.x + Math.sin(cam.yaw) * 4, pivot.y - (player.inCar ? 0.2 : 1.05) + up, pivot.z + Math.cos(cam.yaw) * 4);
@@ -4479,7 +4691,10 @@ function loadSave() { try { const v = JSON.parse(localStorage.getItem('cz_save')
 function saveGame(fresh, nextStage) {
   if (state.stage < 2 && !fresh) return;
   const sv = { stage: nextStage || (state.stage < 2 ? 2 : state.stage), t: Date.now() };
-  if (!fresh && sv.stage === 7) {
+  if (!fresh && sv.stage === 8) {
+    const st = Object.assign({}, player.stash); if (player.weapon !== 'sword') st[player.weapon] = { ammo: player.ammo, reserve: player.reserve };
+    Object.assign(sv, { s8: { drives: S8.drives, open: S8.open, bossDead: S8.bossDead }, hasSG: player.hasSG, stash: st, hp: Math.max(40, Math.round(player.hp)), kills: state.kills });
+  } else if (!fresh && sv.stage === 7) {
     const st = Object.assign({}, player.stash); if (player.weapon !== 'sword') st[player.weapon] = { ammo: player.ammo, reserve: player.reserve };
     Object.assign(sv, { s7: { cards: S7.cards, open: S7.open, bossDead: S7.bossDead }, hasSG: player.hasSG, stash: st, hp: Math.max(40, Math.round(player.hp)), kills: state.kills });
   } else if (!fresh && sv.stage === 6) {
@@ -4501,28 +4716,28 @@ function saveGame(fresh, nextStage) {
   try { localStorage.setItem('cz_save', JSON.stringify(sv)); } catch (_) {}
   refreshCont();
 }
-function saveLabel(sv) { if (sv.stage === 7) return '이어하기 · 스테이지 7' + (sv.s7 ? ` (미션 ${sv.s7.bossDead ? 3 : sv.s7.open ? 2 : 1}/3)` : ''); if (sv.stage === 6) return '이어하기 · 스테이지 6' + (sv.s6 ? ` (미션 ${1 + (sv.s6.key ? 1 : 0) + (sv.s6.horde ? 1 : 0) + (sv.s6.bossDead ? 1 : 0)}/4)` : ''); if (sv.stage === 5) return '이어하기 · 스테이지 5' + (sv.s5 ? ` (미션 ${sv.s5.bossDead ? 4 : sv.s5.gen ? 3 : sv.s5.fuel ? 2 : 1}/4)` : ''); if (sv.stage === 4) return '이어하기 · 스테이지 4' + (sv.s4 ? ` (미션 ${sv.s4.cleared ? 3 : sv.s4.fixed ? 2 : 1}/3)` : ''); if (sv.stage === 3) return '이어하기 · 스테이지 3' + (sv.s3 ? ` (미션 ${Math.min(3, 1 + (sv.s3.power ? 1 : 0) + (sv.s3.key ? 1 : 0))}/3)` : ''); if (!sv.m) return '이어하기 · 스테이지 2'; const n = (sv.m.power ? 1 : 0) + (sv.m.hasKey ? 1 : 0) + (sv.m.hasKit ? 1 : 0); return `이어하기 · 스테이지 2 (미션 ${Math.min(3, n + 1)}/3)`; }
+function saveLabel(sv) { if (sv.stage === 8) return '이어하기 · 스테이지 8' + (sv.s8 ? ` (미션 ${sv.s8.bossDead ? 3 : sv.s8.open ? 2 : 1}/3)` : ''); if (sv.stage === 7) return '이어하기 · 스테이지 7' + (sv.s7 ? ` (미션 ${sv.s7.bossDead ? 3 : sv.s7.open ? 2 : 1}/3)` : ''); if (sv.stage === 6) return '이어하기 · 스테이지 6' + (sv.s6 ? ` (미션 ${1 + (sv.s6.key ? 1 : 0) + (sv.s6.horde ? 1 : 0) + (sv.s6.bossDead ? 1 : 0)}/4)` : ''); if (sv.stage === 5) return '이어하기 · 스테이지 5' + (sv.s5 ? ` (미션 ${sv.s5.bossDead ? 4 : sv.s5.gen ? 3 : sv.s5.fuel ? 2 : 1}/4)` : ''); if (sv.stage === 4) return '이어하기 · 스테이지 4' + (sv.s4 ? ` (미션 ${sv.s4.cleared ? 3 : sv.s4.fixed ? 2 : 1}/3)` : ''); if (sv.stage === 3) return '이어하기 · 스테이지 3' + (sv.s3 ? ` (미션 ${Math.min(3, 1 + (sv.s3.power ? 1 : 0) + (sv.s3.key ? 1 : 0))}/3)` : ''); if (!sv.m) return '이어하기 · 스테이지 2'; const n = (sv.m.power ? 1 : 0) + (sv.m.hasKey ? 1 : 0) + (sv.m.hasKit ? 1 : 0); return `이어하기 · 스테이지 2 (미션 ${Math.min(3, n + 1)}/3)`; }
 function refreshCont() { const sv = loadSave(), b = $('contBtn'); if (!b) return; b.hidden = !sv; if (sv) b.textContent = saveLabel(sv); }
 function continueGame() {
   const sv = loadSave(); if (!sv) return start(1);
   SAVE_RESTORE = sv; start(sv.stage); SAVE_RESTORE = null;
-  if (sv.m || sv.s3 || sv.s4 || sv.s5 || sv.s6 || sv.s7) {
+  if (sv.m || sv.s3 || sv.s4 || sv.s5 || sv.s6 || sv.s7 || sv.s8) {
     if (sv.hasSG) { player.hasSG = true; for (const q of pickups.filter(q => q.type === 'shotgun')) removePickup(q); }
     player.stash = sv.stash || {}; const g = player.stash.gun; if (g) { player.ammo = g.ammo; player.reserve = g.reserve; }
     player.hp = sv.hp || 100; state.kills = sv.kills || 0; updateHud(true);
-    toast(sv.s7 ? '저장된 곳부터 · 해솔섬' : sv.s6 ? '저장된 곳부터 · 갯마을항' : sv.s5 ? '저장된 곳부터 · 솔재 휴게소' : sv.s4 ? '저장된 곳부터 · 들녘마을' : sv.s3 ? '저장된 곳부터 · 지하철 새벽역' : `저장된 곳부터 · ${APT.tsite.name} ${APT.target.num}호`, 2600, '#6cff9a');
+    toast(sv.s8 ? '저장된 곳부터 · 해솔 연구소' : sv.s7 ? '저장된 곳부터 · 해솔섬' : sv.s6 ? '저장된 곳부터 · 갯마을항' : sv.s5 ? '저장된 곳부터 · 솔재 휴게소' : sv.s4 ? '저장된 곳부터 · 들녘마을' : sv.s3 ? '저장된 곳부터 · 지하철 새벽역' : `저장된 곳부터 · ${APT.tsite.name} ${APT.target.num}호`, 2600, '#6cff9a');
   }
 }
 function start(n) {
   fitSoon();
-  n = n >= 2 && n <= 7 ? n : 1; $('gasBar').hidden = n !== 7; { const bl = $('btnLight'); bl.hidden = n !== 5; bl.classList.remove('on'); bl.textContent = '손전등'; } { const eb = $('extBtn'); if (eb) eb.hidden = true; }
+  n = n >= 2 && n <= 8 ? n : 1; $('gasBar').hidden = n !== 7; { const bl = $('btnLight'); bl.hidden = n !== 5; bl.classList.remove('on'); bl.textContent = '손전등'; } { const eb = $('extBtn'); if (eb) eb.hidden = true; }
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   music.on = true; startMusic();
-  reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); if (n === 5) setupStage5(); if (n === 6) setupStage6(); if (n === 7) setupStage7(); updateHud(true);
+  reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); if (n === 5) setupStage5(); if (n === 6) setupStage6(); if (n === 7) setupStage7(); if (n === 8) setupStage8(); updateHud(true);
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
   state.mode = 'play';
-  toast(n === 7 ? '해솔섬 · 독가스 지대 · 연구소 출입 카드 3장을 찾아라' : n === 6 ? '갯마을항 · 바다로 나갈 보트 열쇠를 찾아라' : n === 5 ? '솔재 휴게소 · 헬기가 추락했다 · 휴게소에서 기름통을 찾아라' : n === 4 ? '들녘마을 · 경운기 부품 3개를 찾아라' : n === 3 ? '지하철 새벽역으로 가라' : n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
+  toast(n === 8 ? '해솔 연구소 · 백신 데이터 3개를 찾아라 · 빨간 레이저에 걸리면 경보' : n === 7 ? '해솔섬 · 독가스 지대 · 연구소 출입 카드 3장을 찾아라' : n === 6 ? '갯마을항 · 바다로 나갈 보트 열쇠를 찾아라' : n === 5 ? '솔재 휴게소 · 헬기가 추락했다 · 휴게소에서 기름통을 찾아라' : n === 4 ? '들녘마을 · 경운기 부품 3개를 찾아라' : n === 3 ? '지하철 새벽역으로 가라' : n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
   if (isTouch) { try { const el = document.documentElement; el.requestFullscreen && el.requestFullscreen().catch(() => {}); } catch (_) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }
 }
 // in-app browsers (KakaoTalk etc.) can't go fullscreen: offer to reopen in the real browser
@@ -4593,7 +4808,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
