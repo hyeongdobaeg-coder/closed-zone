@@ -2471,6 +2471,61 @@ function buildPort() {
   drawPort(pMapImg.getContext('2d'), 1, true);
 }
 buildPort();
+// ---------- realistic street props (Poly Haven CC0, simplified + webp in models/props.json); loaded after the game starts, instanced ----------
+const PROP_H = { barrier: 0.95, hydrant: 0.85, ubox: 1.5, barrel: 1.0, trash: 1.0, bag: 0.6, box: 0.5, crate: 0.75, jerry: 0.5, ccar: 1.5, tyre: 0.45 };
+const PROP_COL = { barrier: 1, hydrant: 1, ubox: 1, barrel: 1, trash: 1, crate: 1, ccar: 1 };
+function loadProps() {
+  if (!THREE.GLTFLoader) return;
+  fetch('models/props.json').then(r => r.json()).then(async j => {
+    const loader = new THREE.GLTFLoader(), P = {};
+    for (const [k, b64] of Object.entries(j)) {
+      const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      const g = await new Promise(res => loader.parse(buf.buffer, '', res, () => res(null))); if (!g) continue;
+      const sc = g.scene; sc.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(sc), sz = bb.getSize(new V3());
+      const s = (PROP_H[k] || 1) / Math.max(0.01, sz.y), parts = [];
+      sc.traverse(o => { if (o.isMesh) { const m = o.material; m.envMap = ENV; m.envMapIntensity = 0.35; if (m.map) m.map.anisotropy = 4;
+        const mt = new THREE.Matrix4().makeTranslation(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2).premultiply(new THREE.Matrix4().makeScale(s, s, s)).multiply(o.matrixWorld);
+        parts.push({ geo: o.geometry, mat: m, mt }); } });
+      P[k] = { parts, w: sz.x * s, d: sz.z * s };
+    }
+    placeProps(P);
+  }).catch(() => {});
+}
+function placeProps(P) {
+  const list = {}; const put = (k, x, z, ry, col) => { const p = P[k]; if (!p) return false; const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), w = p.w * c + p.d * sn, d = p.w * sn + p.d * c;
+    if ((col ?? PROP_COL[k]) && !freeAt(x, z, Math.max(w, d) / 2 + 0.25)) return false;
+    (list[k] = list[k] || []).push([x, z, ry]); if (col ?? PROP_COL[k]) addCol(x, z, w * 0.9, d * 0.9); return true; };
+  const rr = (a, b) => a + R() * (b - a);
+  // city sidewalks: hydrants, trash cans with bags, utility boxes, boxes/crates, a few covered cars; road barriers block some side streets
+  for (const r of ROADS) for (let t = -98; t <= 98; t += 9) {
+    if (ROADS.some(o => Math.abs(t - o) < 8)) continue; if (Math.abs(r) < 30 && Math.abs(t) < 30) continue;
+    for (const side of [-1, 1]) { const q = R(); if (q > 0.5) continue; const along = R() < 0.5, off = side * rr(5.0, 5.6), x = along ? r + off : t, z = along ? t : r + off, ry = along ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? Math.PI : 0);
+      if (q < 0.08) put('hydrant', x, z, ry); else if (q < 0.2) { if (put('trash', x, z, rr(0, 6))) { put('bag', x + rr(-0.9, 0.9), z + rr(-0.9, 0.9), rr(0, 6), 0); if (R() < 0.5) put('bag', x + rr(-1, 1), z + rr(-1, 1), rr(0, 6), 0); } }
+      else if (q < 0.27) put('ubox', x, z, ry); else if (q < 0.37) { put('box', x, z, rr(0, 6), 0); put('box', x + rr(-0.7, 0.7), z + rr(-0.7, 0.7), rr(0, 6), 0); if (R() < 0.5) put('crate', x + rr(-1, 1), z + rr(-1, 1), rr(0, 6)); }
+      else if (q < 0.42) put('tyre', x, z, rr(0, 6), 0); else if (q < 0.46) put('barrel', x, z, rr(0, 6)); else put('jerry', x, z, rr(0, 6), 0); }
+    if (R() < 0.05) { const off = (R() < 0.5 ? -1 : 1) * 3.0, al = R() < 0.5; put('ccar', al ? r + off : t, al ? t : r + off, al ? 0 : Math.PI / 2); }
+  }
+  for (let k = 0; k < 10; k++) { const r = ROADS[Math.floor(R() * 6)], t = rr(-95, 95), al = R() < 0.5; if (Math.abs(t) < 30 && Math.abs(r) < 30) continue; if (ROADS.some(o => Math.abs(t - o) < 9)) continue;
+    for (const o of [-2.2, 0, 2.2]) put('barrier', al ? r + o + rr(-0.3, 0.3) : t + rr(-0.6, 0.6), al ? t + rr(-0.6, 0.6) : r + o, (al ? Math.PI / 2 : 0) + rr(-0.25, 0.25)); }
+  // village (stage 4): tyres, crates, jerrycans, barrels by the houses and the barn
+  for (let k = 0; k < 40; k++) { const x = VX + rr(-80, 80), z = rr(-80, 74); if (Math.abs(x - VX) < 15.5 && z < -42) continue; if (Math.abs(x - VX) < 4 || Math.abs(z) < 4) continue;
+    const q = R(); put(q < 0.3 ? 'tyre' : q < 0.55 ? 'crate' : q < 0.7 ? 'jerry' : q < 0.85 ? 'barrel' : 'bag', x, z, rr(0, 6)); }
+  // rest stop (stage 5): barriers along the highway, trash and boxes by the building, a covered car in the lot
+  for (let z = 30; z > -50; z -= 14) put('barrier', MX - 5.8, z, Math.PI / 2 + rr(-0.1, 0.1));
+  for (const [x, z] of [[36, -31], [40, -31.6], [52, -31.4], [57, -31], [21, -28], [62, -30]]) put(R() < 0.5 ? 'trash' : 'box', MX + x, z, rr(0, 6));
+  put('ccar', MX + 30, -22, 0.1); put('ccar', MX + 66, 2, 1.5); for (let k = 0; k < 8; k++) put(R() < 0.5 ? 'tyre' : 'jerry', MX + rr(14, 72), rr(-46, 30), rr(0, 6));
+  // port (stage 6): crates and barrels on the container yard, tyres as fenders
+  for (let k = 0; k < 30; k++) { const x = PX + rr(-76, 76), z = rr(-56, 70); if (Math.abs(x - PX) < 12 && z < -36) continue; const q = R(); put(q < 0.45 ? 'crate' : q < 0.65 ? 'box' : q < 0.8 ? 'tyre' : 'barrel', x, z, rr(0, 6)); }
+  for (let x = -70; x <= 70; x += 12) if (Math.abs(x) > 10) put('tyre', PX + x, -59.4, Math.PI / 2, 0);
+  // build instanced meshes
+  const m4 = new THREE.Matrix4(), q4 = new THREE.Matrix4();
+  for (const [k, arr] of Object.entries(list)) for (const part of P[k].parts) {
+    const im = new THREE.InstancedMesh(part.geo, part.mat, arr.length); im.castShadow = !isTouch; im.receiveShadow = true;
+    arr.forEach(([x, z, ry], i) => { q4.makeRotationY(ry); q4.setPosition(x, 0, z); m4.multiplyMatrices(q4, part.mt); im.setMatrixAt(i, m4); });
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere && im.computeBoundingSphere(); im.frustumCulled = false; scene.add(im);
+  }
+  window.__props = Object.fromEntries(Object.entries(list).map(([k, a]) => [k, a.length])); window.__propList = list;
+}
 const barrelGeo = new THREE.CylinderGeometry(0.42, 0.42, 1.1, 14), barrelMat = new THREE.MeshStandardMaterial({ map: canvasTex(64, 64, (g2, cw, ch) => { g2.fillStyle = '#b8241a'; g2.fillRect(0, 0, cw, ch); g2.fillStyle = '#e8d8c0'; g2.fillRect(0, 26, cw, 12); g2.fillStyle = '#1a1a1a'; g2.font = 'bold 11px sans-serif'; g2.fillText('위험', 18, 36); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fillRect(0, 8, cw, 3); g2.fillRect(0, 54, cw, 3); }), roughness: 0.45, metalness: 0.4, emissive: 0x2a0400 });
 function addBarrel(x, z) { const m = new THREE.Mesh(barrelGeo, barrelMat); m.position.set(PX + x, 0.55, z); m.castShadow = true; scene.add(m); solidMeshes.push(m); const col = addCol(PX + x, z, 0.8, 0.8); const b = { m, col, pos: m.position, dead: false }; S6.barrels.push(b); return b; }
 function clearBarrels() { for (const b of S6.barrels) if (!b.dead) { scene.remove(b.m); if (colliders.includes(b.col)) colliders.splice(colliders.indexOf(b.col), 1); if (solidMeshes.includes(b.m)) solidMeshes.splice(solidMeshes.indexOf(b.m), 1); } S6.barrels.length = 0; }
@@ -3050,7 +3105,27 @@ function survFollow(dt) {
     s.legL.rotation.x = -sw; s.legR.rotation.x = sw; s.kneeL.rotation.x = Math.max(0, -sw) * 0.8; s.kneeR.rotation.x = Math.max(0, sw) * 0.8;
     s.armL.rotation.x = sw * 0.6; s.armR.rotation.x = -sw * 0.6; }
   }
-  if (APT.surv.real && APT.surv.g.visible) APT.surv.rec.mixer.update(dt);
+  if (APT.surv.real && APT.surv.g.visible) { APT.surv.rec.mixer.update(dt); survArms(dt); }
+}
+// the survivor's Walk/Idle clips come from a gun locomotion set (hands clasped in front): after the mixer, let the arms hang and swing naturally
+const _sa = { q: new THREE.Quaternion(), q2: new THREE.Quaternion(), a: new V3(), b: new V3(), d: new V3(), pq: new THREE.Quaternion() };
+function aimBone(bone, child, dir) {
+  bone.updateMatrixWorld(true); bone.getWorldPosition(_sa.a); child.getWorldPosition(_sa.b); _sa.b.sub(_sa.a).normalize();
+  _sa.q.setFromUnitVectors(_sa.b, dir); bone.getWorldQuaternion(_sa.q2); _sa.q2.premultiply(_sa.q);
+  bone.parent.getWorldQuaternion(_sa.pq); bone.quaternion.copy(_sa.pq.invert().multiply(_sa.q2)); bone.updateMatrixWorld(true);
+}
+function survArms(dt) {
+  const s = APT.surv; if (!s.real || s.seat.visible) return;
+  if (!s.arms) { const m = s.g.children[0], f = n => { let b = null; m.traverse(o => { if (!b && o.isBone && o.name.replace(/^.*:/, '').replace(/^mixamorig\d*/, '') === n) b = o; }); return b; };
+    s.arms = ['Left', 'Right'].map(sd => ({ up: f(sd + 'Arm'), fo: f(sd + 'ForeArm'), ha: f(sd + 'Hand'), sd: sd === 'Left' ? 1 : -1 })); s.ph = 0; }
+  const moving = s.rec.cur === 'Walk'; s.ph += dt * (moving ? 6.2 * (s.rec.actions.Walk.timeScale || 1) : 1.1);
+  const yaw = s.g.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  for (const a of s.arms) { if (!a.up || !a.fo || !a.ha) continue;
+    const sw = moving ? Math.sin(s.ph) * 0.42 * a.sd : Math.sin(s.ph) * 0.025, out = 0.14;
+    // upper arm: straight down, a little out to the side, swinging forward/back
+    _sa.d.set(fx * sw + rx * out * a.sd, -1, fz * sw + rz * out * a.sd).normalize(); aimBone(a.up, a.fo, _sa.d);
+    // forearm: slight bend forward, more on the forward swing
+    const bend = 0.22 + Math.max(0, sw) * 0.6; _sa.d.set(fx * (sw + bend) + rx * out * 0.6 * a.sd, -1, fz * (sw + bend) + rz * out * 0.6 * a.sd).normalize(); aimBone(a.fo, a.ha, _sa.d); }
 }
 function near3(dt) {
   if (APT.blackout > 0) APT.blackout -= dt;
@@ -4131,7 +4206,7 @@ function start(n) {
 }
 $('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) stageAd(() => start(2)); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
-  loadModels().then(() => { setupHero(); setupSurv(); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
+  loadModels().then(() => { setupHero(); setupSurv(); setTimeout(loadProps, 50); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
     /* night look (person, 12/5): sunset sky env disabled */ }); }
 
 // ---------- loop ----------
