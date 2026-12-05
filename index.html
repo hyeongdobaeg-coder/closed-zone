@@ -821,7 +821,7 @@ function addPickup(type, pos) {
     const rc = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.09), st); rc.position.set(-0.28, 0.0, 0);
     const sk = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), wood); sk.position.set(-0.6, -0.06, 0); sk.rotation.z = 0.2;
     g.add(b, pm, rc, sk); g.rotation.z = 0.25; g.scale.setScalar(1.3); }
-  else if (type === 'key') { const gold = new THREE.MeshStandardMaterial({ color: 0xffc840, metalness: 0.9, roughness: 0.25, emissive: 0x4a3000, envMap: ENV });
+  else if (type === 'key' || type === 'tkey') { const gold = new THREE.MeshStandardMaterial({ color: 0xffc840, metalness: 0.9, roughness: 0.25, emissive: 0x4a3000, envMap: ENV });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 20), gold); ring.position.y = 0.18; const sh = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.04), gold); sh.position.y = -0.06;
     const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.04), gold); t1.position.set(0.06, -0.16, 0); const t2 = t1.clone(); t2.position.y = -0.08; g.add(ring, sh, t1, t2); g.scale.setScalar(1.6); }
   else if (type === 'kit') { const w = new THREE.MeshStandardMaterial({ color: 0xf0f0ea, roughness: 0.4, emissive: 0x202020 }), r = new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 0.2, 0.15) });
@@ -830,7 +830,7 @@ function addPickup(type, pos) {
     for (const [x, z] of [[-0.09, 0], [0.09, 0], [0, 0.11], [0, -0.11]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.26, 12), red); c.position.set(x, 0, z); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.07, 12), brassPick); h.position.set(x, -0.15, z); g.add(c, h); } g.scale.setScalar(1.5); }
   else g.add(new THREE.Mesh(batGeo, batMat));
   g.position.copy(pos); g.position.y = 0.6; scene.add(g);
-  const col = type === 'key' ? 0xffc840 : type === 'kit' ? 0xffffff : type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
+  const col = type === 'key' || type === 'tkey' ? 0xffc840 : type === 'kit' ? 0xffffff : type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
   const d = decal(pos.x, pos.z, type === 'bat' || type === 'shotgun' ? 7 : 3.2, col, type === 'bat' || type === 'shotgun' ? 0.8 : 0.5);
   pickups.push({ type, g, d, pos: pos.clone(), t: Math.random() * 6 });
 }
@@ -1098,7 +1098,7 @@ function wantTrack() {
   if (state.mode === 'title') return null;
   if (state.mode === 'over') return 'title';
   if (music.intensity > 0.35 || (state.bossSpawned && !state.bossDead) || (APT.dogSpawned && !APT.dogDead)) return 'chase';
-  return state.stage === 2 && player.floor > 0 ? 'indoor' : 'explore';
+  return state.stage >= 2 && player.floor > 0 ? 'indoor' : 'explore';
 }
 function pad(notes, t, dur) {
   for (const n of notes) for (const det of [-6, 5]) {
@@ -1522,6 +1522,119 @@ function buildShops() {
   }
 }
 buildShops();
+// ---------- stage 3: subway station (floor 22) ----------
+const S3 = { power: false, key: false, called: false, t: 60, arrived: false, spawnT: 0, hudT: 0, gateCol: null, gate: null, train: null, trainX0: 0, trainX1: 0, panel: null, callLamp: null };
+SHOP[22] = { L: 60, rects: [[2, 20, -5.3, 0.6], [13, 20, 1, 4], [24, 58.5, -5.3, -0.9]] };
+function buildStation() {
+  const f = 22, ox = fx0(f), L = 60, H = APT.H, z0 = -6, z1 = 4.6;
+  const tileTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#8a8a86'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 120 + Math.random() * 25 | 0; g.fillStyle = `rgb(${v},${v},${v - 6})`; g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } grime(g, w, h, 160, 0.1); }, L / 2, 6);
+  const wallM = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0xa8b0b8, roughness: 0.85 });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(L, z1 - z0), new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.45, metalness: 0.05, envMap: ENV, envMapIntensity: 0.3 })); fl.rotation.x = -Math.PI / 2; fl.position.set(ox + L / 2, 0, (z0 + z1) / 2); fl.receiveShadow = true; scene.add(fl);
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(L, z1 - z0), new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.9 })); ce.rotation.x = Math.PI / 2; ce.position.set(ox + L / 2, H, (z0 + z1) / 2); scene.add(ce);
+  wallZ(ox, z0, z1, [[-2, 1.6]], wallM); wallX(z1, ox, ox + 22, [], wallM); wallX(z0, ox, ox + L, [], wallM);
+  wallZ(ox + L, z0, z1, [[2.6, 3.8]], wallM);
+  // concourse / platform divider with the ticket gates
+  wallZ(ox + 22, z0, z1, [[-3.4, 3.4]], wallM);
+  S3.gate = new THREE.Group(); scene.add(S3.gate);
+  for (let i = 0; i < 4; i++) { const zz = -4.9 + i * 0.95; const b = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 0.22), aptMats.steel); b.position.set(ox + 22, 0.5, zz); scene.add(b);
+    const fl2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.6), new THREE.MeshStandardMaterial({ color: 0xc02020, roughness: 0.4, transparent: true, opacity: 0.85 })); fl2.position.set(ox + 22, 0.75, zz + 0.45); S3.gate.add(fl2); }
+  S3.gateBox = [ox + 22, -3.4, 0.6, 3.4];
+  { const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.4), neonMat('개찰구 · 타는 곳 →', 384, 70, 34, '#ffd040', 'rgba(20,20,10,0.92)')); sg.position.set(ox + 21.85, 2.45, -3.4); sg.rotation.y = -Math.PI / 2; scene.add(sg); }
+  // 역무실 (station office) on the north side of the concourse
+  wallX(1.0, ox + 4, ox + 11, [[ox + 7.5, 1.2]], wallM); wallZ(ox + 4, 1.0, z1, [], wallM); wallZ(ox + 11, 1.0, z1, [], wallM);
+  aBox(2.2, 0.8, 0.8, aptMats.wood, ox + 6, 0.4, 3.6, true); aBox(0.9, 1.9, 0.5, aptMats.dark, ox + 10.4, 0.95, 3.0, true);
+  { const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.26), textPlate('역무실', 220, 52, '#12243c', '#e0ecff', 32)); pl.position.set(ox + 7.5, 2.45, 0.88); pl.rotation.y = Math.PI; scene.add(pl); }
+  S3.panel = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.2), new THREE.MeshStandardMaterial({ color: 0x404850, roughness: 0.5, metalness: 0.6, emissive: 0x401000 })); S3.panel.position.set(ox + 8.6, 1.3, z1 - 0.22); scene.add(S3.panel);
+  S3.panelLamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.2, 0.1) })); S3.panelLamp.position.set(ox + 8.6, 1.75, z1 - 0.32); scene.add(S3.panelLamp);
+  // ticket machines, map board, benches
+  for (let i = 0; i < 3; i++) { aBox(0.8, 1.7, 0.6, aptMats.dark, ox + 14 + i * 1.1, 0.85, z0 + 0.4, true); const v = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 1.0), aptMats.vend); v.position.set(ox + 14 + i * 1.1, 1.1, z0 + 0.71); scene.add(v); }
+  { const mp = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.3, 1.3), map: canvasTex(320, 140, g => { g.fillStyle = '#f0f0ea'; g.fillRect(0, 0, 320, 140); const cs = ['#3aa040', '#2060c0', '#e07020', '#a03aa0']; cs.forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 6; g.beginPath(); g.moveTo(10, 25 + i * 28); for (let x = 10; x < 310; x += 40) g.lineTo(x, 25 + i * 28 + Math.sin(x * 0.05 + i) * 10); g.stroke(); }); g.fillStyle = '#c02020'; g.beginPath(); g.arc(160, 60, 8, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = 'bold 14px sans-serif'; g.fillText('새벽역 · 현재 위치', 172, 50); g.fillText('들녘역 (종점) →', 210, 130); }) }));
+    mp.position.set(ox + 5, 1.6, z0 + 0.12); scene.add(mp); }
+  // platform: track bed beside a yellow safety line; the edge is a low wall the player can't cross
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(L - 22 + 60, z1 - 0.5), new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 1 })); bed.rotation.x = -Math.PI / 2; bed.position.set(ox + 22 + (L - 22 + 60) / 2, 0.006, (0.5 + z1) / 2); scene.add(bed);
+  for (const rz of [1.9, 3.3]) { const r = new THREE.Mesh(new THREE.BoxGeometry(L - 22 + 60, 0.1, 0.08), aptMats.steel); r.position.set(ox + 22 + (L - 22 + 60) / 2, 0.06, rz); scene.add(r); }
+  for (let x = 22.3; x < L + 60; x += 0.9) { const sl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 2.2), aptMats.wood); sl.position.set(ox + x, 0.03, 2.6); scene.add(sl); }
+  { const yl = new THREE.Mesh(new THREE.PlaneGeometry(L - 22, 0.25), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.3, 0.1) })); yl.rotation.x = -Math.PI / 2; yl.position.set(ox + 22 + (L - 22) / 2, 0.012, -0.1); scene.add(yl); }
+  aBox(L - 22, 0.25, 0.25, aptMats.conc, ox + 22 + (L - 22) / 2, 0.12, 0.38, true);
+  // the tunnel beyond the far wall (dark box the train hides in)
+  { const tn = new THREE.Mesh(new THREE.BoxGeometry(60, 3.2, 4.4), new THREE.MeshBasicMaterial({ color: 0x020203, side: THREE.BackSide })); tn.position.set(ox + L + 30, 1.6, 2.6); scene.add(tn); }
+  for (let i = 0; i < 5; i++) { const px = 26 + i * 7.5; aBox(0.5, H, 0.5, aptMats.conc, ox + px, H / 2, -2.6, true, true);
+    const bn = aBox(1.6, 0.42, 0.45, aptMats.steel, ox + px + 2.6, 0.21, -5.5, true); }
+  for (let i = 0; i < 3; i++) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.55), textPlate(i === 1 ? '새벽역  SAEBYEOK' : '← 시청      들녘 →', 420, 96, '#18406a', '#ffffff', 40)); sg.position.set(ox + 28 + i * 12, 2.2, z0 + 0.12); scene.add(sg); }
+  // train call box at the far end of the platform
+  aBox(0.7, 1.4, 0.4, new THREE.MeshStandardMaterial({ color: 0xd0a020, roughness: 0.5, metalness: 0.4 }), ox + 57.5, 0.7, z0 + 0.3, true);
+  S3.callLamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.3, 0.3) })); S3.callLamp.position.set(ox + 57.5, 1.55, z0 + 0.35); scene.add(S3.callLamp);
+  { const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.24), textPlate('열차 호출', 200, 52, '#3a2a08', '#ffe090', 32)); pl.position.set(ox + 57.5, 1.95, z0 + 0.13); scene.add(pl); }
+  // light fixtures (the nearest three are lit by aptLights)
+  const fxp = [[3, -3], [9, -2.5], [15, -2], [19, 2.5], [7.5, 3]]; for (let x = 25; x < L; x += 5) fxp.push([x, -3.3]);
+  fxp.forEach(([x, z], i) => { const dead = i % 5 === 3, m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.25), dead ? aptMats.lampOff : aptMats.lampOn.clone()); m.position.set(ox + x, H - 0.03, z); scene.add(m); APT.fixtures.push({ f, x: ox + x, z, m, dead, flick: !dead && i % 4 === 1, seed: i * 1.7 }); });
+  for (let i = 0; i < 6; i++) splat(ox + 3 + Math.random() * 54, 0.02, -5 + Math.random() * 4.5, 1 + Math.random() * 1.3);
+  // the train: three cars, waiting deep in the tunnel
+  const tg = new THREE.Group(); scene.add(tg);
+  const body = new THREE.MeshStandardMaterial({ color: 0xb8bec4, roughness: 0.35, metalness: 0.75, envMap: ENV, envMapIntensity: 0.7 });
+  const stripe = new THREE.MeshStandardMaterial({ color: 0x2a9a40, roughness: 0.4, metalness: 0.3 });
+  const win = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.65, 1.4) });
+  for (let c = 0; c < 3; c++) { const cx = c * 12.6;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(12.2, 2.55, 2.9), body); b.position.set(cx, 1.4, 0); b.castShadow = true; tg.add(b);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(12.22, 0.22, 2.92), stripe); st.position.set(cx, 0.75, 0); tg.add(st);
+    for (let k = 0; k < 4; k++) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.75), win); w.position.set(cx - 4.5 + k * 3, 1.75, -1.46); w.rotation.y = Math.PI; tg.add(w); }
+    for (const dx of [-3, 3]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.0), new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.3, metalness: 0.6 })); d.position.set(cx + dx, 1.15, -1.47); d.rotation.y = Math.PI; tg.add(d); d.userData.door = true; } }
+  { const hl = new THREE.Mesh(new THREE.CircleGeometry(0.18, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3.8, 3) })); hl.position.set(-6.12, 1.0, -0.8); hl.rotation.y = -Math.PI / 2; tg.add(hl); const hl2 = hl.clone(); hl2.position.z = 0.8; tg.add(hl2);
+    S3.headLight = new THREE.PointLight(0xfff0d0, 0, 18, 1.5); S3.headLight.position.set(-7, 1.2, 0); tg.add(S3.headLight); }
+  S3.train = tg; S3.trainX1 = ox + 22 + 6.4 + 0.5; S3.trainX0 = ox + L + 52; tg.position.set(S3.trainX0, 0, 2.6); tg.visible = false;
+}
+buildStation();
+function resetStation() {
+  Object.assign(S3, { power: false, key: false, called: false, t: 60, arrived: false, spawnT: 0, ride: false });
+  if (!S3.gateCol) S3.gateCol = addCol(S3.gateBox[0], (S3.gateBox[1] + S3.gateBox[2]) / 2 - 0.9, 0.6, 3.4 + 0.6); else if (!colliders.includes(S3.gateCol)) colliders.push(S3.gateCol);
+  S3.gate.visible = true; S3.panelLamp.material.color.setRGB(2.4, 0.2, 0.1); S3.callLamp.material.color.setRGB(0.3, 0.3, 0.3);
+  S3.train.position.x = S3.trainX0; S3.train.visible = false; S3.headLight.intensity = 0;
+  delete APT.visited[22];
+  for (let i = zombies.length - 1; i >= 0; i--) if (zombies[i].floor === 22) { scene.remove(zombies[i].h.g); zombies.splice(i, 1); }
+  for (const q of pickups.filter(q => q.type === 'tkey')) removePickup(q);
+}
+function powerStation(quiet) {
+  S3.power = true; S3.gate.visible = false; if (colliders.includes(S3.gateCol)) colliders.splice(colliders.indexOf(S3.gateCol), 1);
+  S3.panelLamp.material.color.setRGB(0.3, 2.4, 0.6); if (quiet) return;
+  saveGame(); playS('gear', 0.7, 0.7); if (AC) tone('sawtooth', 60, 120, 0.25, 0.8);
+  toast('비상 전원 ON · 개찰구가 열렸다' + (S3.key ? '' : ' · 운행 키를 찾아라'), 2800, '#6cff9a'); updateHud(true);
+}
+function callTrain() {
+  if (!S3.key) { playS('punch', 0.3, 1.4); toast('호출기가 잠겨 있다 · 운행 키가 필요하다', 2000, '#ff8a5a'); return; }
+  S3.called = true; S3.t = 60; S3.spawnT = 1.5; S3.callLamp.material.color.setRGB(2.6, 1.6, 0.2);
+  playS('gear', 0.6, 1.3); if (AC) { tone('square', 880, 880, 0.08, 0.25); setTimeout(() => tone('square', 660, 660, 0.08, 0.25), 300); }
+  for (const z of zombies) if (!z.dead && z.floor === 22) z.alert = 999;
+  toast('열차를 불렀다 · 도착까지 60초 버텨라!', 2800, '#ffd040'); music.intensity = 1; updateHud(true);
+}
+function boardTrain() {
+  if (S3.ride) return; S3.ride = true; state.mode = 'over'; playS('gear', 0.6, 0.6);
+  fadeEl.style.opacity = 1; try { localStorage.setItem('cz_s3', '1'); } catch (_) {}
+  if (AC) { for (let i = 0; i < 8; i++) setTimeout(() => { tone('sine', 70, 50, 0.35, 0.18); setTimeout(() => tone('sine', 70, 50, 0.3, 0.16), 140); }, 500 + i * 420); }
+  toast('덜컹… 덜컹… 열차가 어두운 터널을 달린다', 3200);
+  setTimeout(() => { fadeEl.style.opacity = 0;
+    showScreen(`<div class="stamp" style="color:#5ab8ff;border-color:#5ab8ff">스테이지 3 클리어</div><h1>도시 <em>탈출</em></h1><p class="sub">열차는 새벽까지 달려 종점 들녘역에 멈췄다. 창밖으로 안개 낀 논과 낮은 지붕들이 보인다. 이곳도 조용하지는 않다.</p>
+      <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
+      <button class="go" id="nextBtn" type="button" disabled>스테이지 4 · 시골 마을 (준비 중)</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 3 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
+    $('homeBtn').addEventListener('click', () => start(1)); }, 3600);
+}
+function updateStation(dt) {
+  if (player.floor !== 22) return;
+  const ox = fx0(22);
+  if (S3.called && !S3.arrived) {
+    S3.t -= dt; S3.spawnT -= dt;
+    const alive = zombies.filter(z => !z.dead && z.floor === 22).length;
+    if (S3.spawnT <= 0 && S3.t > 4 && alive < 14) {
+      S3.spawnT = S3.t > 30 ? 2.0 : 1.3;
+      const spots = [[58.5, -1.2], [58.5, -4.2], [23.5, -4.8], [23.5, -1.6]]; const sp = spots[Math.floor(Math.random() * spots.length)];
+      const p = new V3(ox + sp[0], 0, sp[1]); if (p.distanceTo(player.pos) > 5) { const z = spawnZombie(p); z.floor = 22; z.alert = 999; z.speed *= 0.95; }
+    }
+    if (S3.t < 9) { S3.train.visible = true; const k = Math.max(0, S3.t) / 9, e = k * k; S3.train.position.x = S3.trainX1 + (S3.trainX0 - S3.trainX1) * e; S3.headLight.intensity = 2.2;
+      shake = Math.max(shake, 0.06 * (1 - k)); if (Math.random() < dt * 2) playS('gear', 0.25 * (1 - k), 0.5); }
+    if (S3.t <= 0) { S3.arrived = true; S3.train.position.x = S3.trainX1; if (AC) { tone('sine', 520, 520, 0.2, 0.5); setTimeout(() => tone('sine', 390, 390, 0.2, 0.6), 500); }
+      toast('열차 도착! 승강장 가장자리에서 탑승하라', 2600, '#6cff9a'); updateHud(true); }
+    S3.hudT -= dt; if (S3.hudT <= 0) { S3.hudT = 0.5; updateHud(true); }
+  }
+}
 function shopSpot(f, avoid) {
   const ox = fx0(f), rs = SHOP[f].rects; let p = new V3(ox + 3, 0, 0);
   for (let t = 0; t < 60; t++) { const r = rs[Math.floor(Math.random() * rs.length)], x = ox + r[0] + Math.random() * (r[1] - r[0]), z = r[2] + Math.random() * (r[3] - r[2]);
@@ -1548,6 +1661,14 @@ function buildFacade(b) {
     add(new THREE.PlaneGeometry(2.6, 0.5), textPlate(b.name, 512, 98, '#1c2630', '#f0ead4', 54), 0, 3.4, 0.08);
     add(new THREE.PlaneGeometry(1.6, 1.6), textPlate(String(b.dong), 256, 256, '#d8d2c0', '#2a3a4a', 120), 0, 6.5, 0.06);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 1.6) })); lamp.position.set(0, 2.75, 0.9); g.add(lamp);
+  } else if (b.kind === 'sub') {
+    const blue = new THREE.MeshStandardMaterial({ color: 0x1c4a8a, roughness: 0.4, metalness: 0.5, envMap: ENV, envMapIntensity: 0.4 });
+    add(new THREE.BoxGeometry(3.6, 0.18, 3.2), blue, 0, 2.9, 1.5);
+    for (const x of [-1.7, 1.7]) for (const z of [0.2, 2.9]) add(new THREE.BoxGeometry(0.14, 2.9, 0.14), aptMats.steel, x, 1.45, z);
+    add(new THREE.PlaneGeometry(3.0, 2.6), new THREE.MeshBasicMaterial({ color: 0x05070a }), 0, 1.3, 0.06);
+    for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(2.8, 0.12, 0.3), aptMats.conc, 0, 0.06 + i * 0.001, 0.25 + i * 0.32).position.y = -0.02 - i * 0.0;
+    add(new THREE.PlaneGeometry(3.4, 0.8), neonMat('Ⓜ 지하철 새벽역', 512, 120, 54, '#5ab8ff', 'rgba(10,30,70,0.92)'), 0, 3.45, 0.1);
+    add(new THREE.PlaneGeometry(1.0, 1.0), neonMat('2', 128, 128, 90, '#5aff8a', 'rgba(10,40,20,0.92)'), 2.15, 3.45, 0.1);
   } else {
     const bar = b.kind === 'bar', col = bar ? '#ffb040' : '#ff45d0', col2 = bar ? '#ff5a3a' : '#45d0ff';
     add(new THREE.BoxGeometry(3.4, 0.2, 1.2), aptMats.dark, 0, 2.85, 0.6);
@@ -1558,7 +1679,7 @@ function buildFacade(b) {
     add(new THREE.PlaneGeometry(1.2, 0.5), neonMat(bar ? 'BEER' : '♪ 24H', 256, 100, 52, col2), 0, 4.5, 0.1);
     for (const x of [-1.75, 1.75]) add(new THREE.BoxGeometry(0.06, 2.6, 0.06), new THREE.MeshBasicMaterial({ color: new THREE.Color().setStyle(col2).multiplyScalar(2.2) }), x, 1.4, 0.3);
   }
-  b.glow = decal(b.x + b.nx * 1.6, b.z + b.nz * 1.6, 5, b.kind === 'apt' ? 0x6cff9a : b.kind === 'bar' ? 0xffa040 : 0xff50d0, 0);
+  b.glow = decal(b.x + b.nx * 1.6, b.z + b.nz * 1.6, 5, b.kind === 'sub' ? 0x40c8ff : b.kind === 'apt' ? 0x6cff9a : b.kind === 'bar' ? 0xffa040 : 0xff50d0, 0);
 }
 APT.sites = [];
 {
@@ -1576,11 +1697,12 @@ APT.sites = [];
       } });
     if (best) used.add(best.bi); return best;
   };
-  for (const [kind, dong, name, rad] of [['apt', 101, '새벽아파트 101동', 40], ['apt', 102, '새벽아파트 102동', 58], ['apt', 103, '새벽아파트 103동', 76], ['bar', 0, '호프 술집', 50], ['kara', 0, '별빛 노래방', 66]]) {
+  for (const [kind, dong, name, rad] of [['apt', 101, '새벽아파트 101동', 40], ['apt', 102, '새벽아파트 102동', 58], ['apt', 103, '새벽아파트 103동', 76], ['bar', 0, '호프 술집', 50], ['kara', 0, '별빛 노래방', 66], ['sub', 0, '지하철 새벽역', 84]]) {
     const b = pickFace(rad, 22) || pickFace(rad, 10); if (!b) continue;
     Object.assign(b, { kind, dong, name }); APT.sites.push(b); buildFacade(b);
   }
   APT.door = APT.tsite = APT.sites.find(q => q.kind === 'apt');
+  APT.sub = APT.sites.find(q => q.kind === 'sub') || APT.sites[APT.sites.length - 1];
 }
 const fadeEl = $('fade');
 function fadeThen(fn) { fadeEl.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => { fadeEl.style.opacity = 0; }, 120); }, 380); }
@@ -1592,10 +1714,17 @@ function setInside(on) {
 }
 function visitFloor(f) {
   if (APT.visited[f]) return; APT.visited[f] = true;
+  if (f === 22) {
+    for (let i = 0; i < 8; i++) { const z = spawnZombie(shopSpot(22, player.pos)); z.floor = 22; z.speed *= 0.85; }
+    for (let i = 0; i < 2; i++) { const q = shopSpot(22, player.pos); spawnPup(q.x, q.z, 22); }
+    for (const t of ['ammo', 'med', 'shells']) addPickup(t, shopSpot(22));
+    if (!S3.key) { const ks = [[16, 3.6], [2.6, -5.2], [45.6, -5.3], [33, -1.4], [52, -4.8]]; const k = ks[Math.floor(Math.random() * ks.length)]; addPickup('tkey', new V3(fx0(22) + k[0], 0, k[1])); }
+  }
   if (f >= 20) {
     for (let i = 0; i < 6; i++) { const z = spawnZombie(shopSpot(f, player.pos)); z.floor = f; z.speed *= 0.85; }
     if (f === 20) { const q = shopSpot(f, player.pos); spawnPup(q.x, q.z, f); }
     addPickup(Math.random() < 0.5 ? 'ammo' : 'med', shopSpot(f));
+    if (f === 22) return;
     if (f === 20 && !APT.m.hasKit) addPickup('kit', new V3(fx0(f) + 16.5, 0, -7.2));
     if (f === 21 && !APT.m.hasKey) { const r = SHOP[21].rooms[Math.floor(Math.random() * SHOP[21].rooms.length)]; addPickup('key', new V3(fx0(f) + r[0], 0, r[1])); }
     return;
@@ -1630,8 +1759,9 @@ function enterSite(st) {
       setInside(true); visitFloor(1); playS('gear', 0.5);
       toast(`${st.dong}동 · ` + (APT.m.power ? (st === APT.tsite ? `${APT.target.num}호를 찾아라` : `구조 요청은 ${APT.tsite.dong}동이다`) : '먼저 관리실 비상 전원을 켜라'), 2800);
     } else {
-      const f = st.kind === 'bar' ? 20 : 21; player.floor = f; player.pos.set(fx0(f) + 1.3, 0, 0); cam.yaw = Math.PI / 2; player.facing = cam.yaw;
+      const f = st.kind === 'bar' ? 20 : st.kind === 'sub' ? 22 : 21; player.floor = f; player.pos.set(fx0(f) + 1.3, 0, f === 22 ? -2 : 0); cam.yaw = Math.PI / 2; player.facing = cam.yaw;
       setInside(true); visitFloor(f); playS('gear', 0.4, 1.2);
+      if (f === 22) toast(S3.power ? '지하철 새벽역' : '지하철 새벽역 · 정전이다 · 역무실 비상 전원을 찾아라', 2800); else
       toast(st.kind === 'bar' ? (APT.m.hasKit ? '호프 술집' : '호프 술집 · 안쪽 창고에 구급상자가 있다') : (APT.m.hasKey ? '별빛 노래방' : '별빛 노래방 · 관리인이 어느 방에 숨었다 · 마스터키를 찾아라'), 2800);
     }
   });
@@ -1739,11 +1869,23 @@ function spawnDog() {
   $('bossName').textContent = '좀비견'; bossBar.hidden = false; updateBoss(); updateHud(true);
 }
 function stage2Clear() {
-  state.mode = 'over'; saveGame(true);
+  state.mode = 'over'; saveGame(true, 3);
   showScreen(`<div class="stamp" style="color:#6cff9a;border-color:#6cff9a">스테이지 2 클리어</div><h1>생존자 <em>구조</em></h1><p class="sub">${APT.target.num}호의 생존자와 함께 좀비견을 쓰러뜨리고 아파트를 빠져나왔다. 이제 둘이다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
-    <button class="go" id="againBtn" type="button">스테이지 2 다시</button><div class="btnrow"><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-  $('homeBtn').addEventListener('click', () => start(1));
+    <button class="go" id="nextBtn" type="button">다음 스테이지 ▶ 지하철</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 2 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
+  $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => start(3));
+}
+function setupStage3() {
+  for (const p of pickups.filter(p => p.type === 'bat')) removePickup(p);
+  resetStation();
+  const RS = SAVE_RESTORE && SAVE_RESTORE.stage === 3 ? SAVE_RESTORE.s3 : null;
+  if (RS) { S3.key = !!RS.key; if (RS.power) powerStation(true); }
+  player.hasSG = true; if (!player.stash.shotgun) player.stash.shotgun = { ammo: 5, reserve: 15 };
+  const d = APT.sites.find(q => q.kind === 'apt'); player.pos.set(d.x + d.nx * 4, 0, d.z + d.nz * 4); collide(player.pos, 0.45);
+  cam.yaw = Math.atan2(-d.nx, -d.nz) + Math.PI; player.facing = cam.yaw;
+  APT.rescued = true; survPose(false); APT.surv.g.visible = false;
+  for (const z of zombies) { if (z.dead) continue; const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, dd = Math.hypot(dx, dz);
+    if (dd < 14) { const k = 14 / Math.max(dd, 0.01); z.pos.x = player.pos.x + dx * k; z.pos.z = player.pos.z + dz * k; collide(z.pos, 0.4); z.stun = 2; } }
 }
 function setupStage2() {
   for (const p of pickups.filter(p => p.type === 'bat')) removePickup(p);
@@ -1766,9 +1908,16 @@ function setupStage2() {
 function currentAction() {
   if (state.mode !== 'play') return null;
   if (player.inCar) return { label: '하차', hint: 'E 하차 · W/S 가속/후진 · A/D 핸들', fn: toggleCar };
+  if (player.floor === 22) {
+    const lx = player.pos.x - fx0(22), lz = player.pos.z;
+    if (!S3.power && Math.hypot(lx - 8.6, lz - 4.2) < 1.6) return { label: '전원', hint: 'E 역무실 비상 전원 켜기', fn: () => powerStation() };
+    if (!S3.power && Math.abs(lx - 22) < 1.6 && lz < 0.6) return { label: '잠김', hint: '개찰구가 잠겨 있다 · 역무실 비상 전원 필요', fn: () => toast('개찰구가 잠겨 있다 · 역무실 비상 전원을 켜라', 1600, '#ff8a5a') };
+    if (!S3.called && Math.hypot(lx - 57.5, lz + 5.3) < 1.7) return { label: '호출', hint: 'E 열차 호출하기', fn: callTrain };
+    if (S3.arrived && lx > 24 && lx < 58 && lz > -1.4) return { label: '탑승', hint: 'E 생존자와 열차 타기', fn: boardTrain };
+  }
   if (player.floor >= 20) {
     const lx = player.pos.x - fx0(player.floor);
-    if (lx < 1.6 && Math.abs(player.pos.z) < 1.4) return { label: '나가기', hint: 'E 밖으로 나가기', fn: exitApt };
+    if (lx < 1.6 && Math.abs(player.pos.z - (player.floor === 22 ? -2 : 0)) < 1.4) return { label: '나가기', hint: 'E 밖으로 나가기', fn: exitApt };
     return null;
   }
   if (player.floor > 0) {
@@ -1783,19 +1932,28 @@ function currentAction() {
     return null;
   }
   if (player.pos.distanceTo(car.pos) < 3.6) return { label: '탑승', hint: 'E 차에 타기', fn: toggleCar };
-  if (state.stage === 2) for (const st of APT.sites) if (Math.hypot(player.pos.x - st.x, player.pos.z - st.z) < 2.8) return { label: '입장', hint: `E ${st.name} 들어가기`, fn: () => enterSite(st) };
+  for (const st of APT.sites) if ((state.stage === 2 ? st.kind !== 'sub' : state.stage === 3 && st.kind === 'sub') && Math.hypot(player.pos.x - st.x, player.pos.z - st.z) < 2.8) return { label: '입장', hint: `E ${st.name} 들어가기`, fn: () => enterSite(st) };
   return null;
 }
 function doAction() { const a = currentAction(); if (a) a.fn(); }
 function updateApt(dt) {
   const inside = player.floor > 0;
   for (const l of aptLights) l.intensity = 0;
-  { const gs = goalSite(); for (const st of APT.sites) st.glow.material.opacity = state.stage === 2 && !inside ? (st === gs ? 0.5 + Math.sin(state.t * 3) * 0.18 : 0.14) : 0; }
+  { const gs = goalSite(); for (const st of APT.sites) st.glow.material.opacity = inside ? 0 : state.stage === 2 && st.kind !== 'sub' ? (st === gs ? 0.5 + Math.sin(state.t * 3) * 0.18 : 0.14) : state.stage === 3 && st.kind === 'sub' ? 0.5 + Math.sin(state.t * 3) * 0.18 : 0; }
   for (const d of APT.doors) if (d.open && d.slide < 1) { d.slide = Math.min(1, d.slide + dt * 1.6); d.mesh.position.x = d.x + d.slide * 0.95; }
+  if (APT.rescued && (inside || state.stage === 3)) survFollow(dt);
+  else if (APT.surv.real && APT.surv.g.visible) APT.surv.rec.mixer.update(dt);
   if (!inside) return;
-  if (APT.rescued) {
-    const s = APT.surv, sp = s.g.position, dx = player.pos.x - sp.x, dz = player.pos.z - sp.z, d = Math.hypot(dx, dz);
-    const mv = d > 1.7 ? Math.min(d - 1.7, (d > 4 ? 5 : 3.4) * dt) : 0;
+  updateStation(dt);
+  near3(dt);
+}
+function survFollow(dt) {
+  { const s = APT.surv;
+    if (player.inCar) { s.g.visible = false; return; }
+    let dx = player.pos.x - s.g.position.x, dz = player.pos.z - s.g.position.z;
+    if (!s.g.visible || Math.hypot(dx, dz) > 14) { s.g.visible = true; s.g.position.set(player.pos.x - Math.sin(player.facing) * 1.6, 0, player.pos.z - Math.cos(player.facing) * 1.6); collide(s.g.position, 0.3); }
+    const sp = s.g.position; dx = player.pos.x - sp.x; dz = player.pos.z - sp.z; const d = Math.hypot(dx, dz);
+    const mv = d > 1.7 ? Math.min(d - 1.7, (d > 4 ? (player.floor > 0 ? 5 : 6.5) : 3.4) * dt) : 0;
     if (mv > 0) { sp.x += dx / d * mv; sp.z += dz / d * mv; collide(sp, 0.3); s.g.rotation.y = Math.atan2(dx, dz); }
     if (s.real) { fadeTo(s.rec, mv > 0 ? 'Walk' : 'Idle', 0.25); s.rec.actions.Walk.timeScale = d > 4 ? 1.35 : 1; }
     else { s.ph = (s.ph || 0) + mv * 3.2; const sw = mv > 0 ? Math.sin(s.ph) * 0.5 : 0;
@@ -1803,6 +1961,8 @@ function updateApt(dt) {
     s.armL.rotation.x = sw * 0.6; s.armR.rotation.x = -sw * 0.6; }
   }
   if (APT.surv.real && APT.surv.g.visible) APT.surv.rec.mixer.update(dt);
+}
+function near3(dt) {
   const near = APT.fixtures.filter(x => x.f === player.floor && !x.dead).map(x => [x, Math.hypot(x.x - player.pos.x, x.z - player.pos.z)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
   near.forEach(([x], i) => {
     let on = 1; if (x.flick) { on = Math.sin(state.t * 11 + x.seed) > -0.6 || Math.random() < 0.3 ? 1 : 0.05; x.m.material.color.setScalar(on > 0.5 ? 2.2 : 0.1); }
@@ -2188,7 +2348,7 @@ function toggleCar() {
 const mm = $('minimap').getContext('2d');
 let hudCache = {};
 function aptObjective(t) {
-  const m = APT.m, T = APT.tsite, fl = player.floor === 20 ? '술집 · ' : player.floor === 21 ? '노래방 · ' : player.floor > 0 ? `${APT.cur ? APT.cur.dong + '동 ' : ''}${player.floor}층 · ` : '';
+  const m = APT.m, T = APT.tsite, fl = player.floor === 22 ? '지하철역 · ' : player.floor === 20 ? '술집 · ' : player.floor === 21 ? '노래방 · ' : player.floor > 0 ? `${APT.cur ? APT.cur.dong + '동 ' : ''}${player.floor}층 · ` : '';
   if (!m.power) return `${fl}미션 1/3 · 아파트 1층 관리실 비상 전원 켜기`;
   if (!m.hasKey) return `${fl}미션 2/3 · 별빛 노래방에서 마스터키 찾기`;
   if (!m.hasKit) return `${fl}미션 3/3 · 호프 술집에서 구급상자 찾기`;
@@ -2205,6 +2365,7 @@ function updateHud(force) {
   const sw = player.weapon === 'sword';
   $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= (player.weapon === 'shotgun' ? 1 : 2)); $('ammoBox').classList.toggle('sw', sw);
   $('killText').textContent = h.k;
+  if (state.stage === 3) { $('objText').textContent = player.floor !== 22 ? '생존자와 함께 지하철 새벽역으로' : !S3.power ? '역무실 비상 전원을 켜라' : !S3.key ? '운행 키를 찾아라' : !S3.called ? '승강장 끝 열차 호출기를 눌러라' : !S3.arrived ? `열차 도착까지 ${Math.max(0, Math.ceil(S3.t))}초 · 버텨라!` : '열차에 탑승하라'; return; }
   if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : aptObjective(t); return; }
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
   $('objText').textContent = h.b >= 3 ? '배터리 3/3 · 광장 무전탑으로!' : `배터리 ${h.b}/3 · 광장 무전탑으로 가져가기`;
@@ -2216,6 +2377,7 @@ function goalSite() {
 function currentGoal() {
   if (state.mode !== 'play' || player.fp || player.floor > 0) return null;
   const px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
+  if (state.stage === 3) return APT.sub ? { x: APT.sub.x, z: APT.sub.z, label: '지하철역' } : null;
   if (state.stage === 2) { const g = goalSite(); return g ? { x: g.x, z: g.z, label: g.kind === 'apt' ? `${g.dong}동` : g.kind === 'bar' ? '술집' : '노래방' } : null; }
   if (state.bossSpawned && !state.bossDead && state.boss) return { x: state.boss.pos.x, z: state.boss.pos.z, label: '보스', boss: true };
   if (state.bats >= 3) return { x: tower.position.x, z: tower.position.z, label: '무전탑' };
@@ -2235,7 +2397,8 @@ function drawMinimap() {
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb');
   for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' ? 3.4 : 1.5, p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
   if (!player.inCar) { dot(car.pos.x, car.pos.z, 4.2, '#14110c'); dot(car.pos.x, car.pos.z, 3.4, '#ffb040'); }
-  if (state.stage === 2) for (const st of APT.sites) dot(st.x, st.z, st === APT.tsite ? 4 : 3, st.kind === 'apt' ? (st === APT.tsite ? '#6cff9a' : '#3a8a5a') : st.kind === 'bar' ? '#ffa040' : '#ff50d0');
+  if (state.stage === 3 && APT.sub) dot(APT.sub.x, APT.sub.z, 4.2, '#40c8ff');
+  if (state.stage === 2) for (const st of APT.sites) if (st.kind !== 'sub') dot(st.x, st.z, st === APT.tsite ? 4 : 3, st.kind === 'apt' ? (st === APT.tsite ? '#6cff9a' : '#3a8a5a') : st.kind === 'bar' ? '#ffa040' : '#ff50d0');
   for (const z of zombies) if (!z.dead && (z.alert > 0 || Math.hypot(z.pos.x - px, z.pos.z - pz) < 26)) dot(z.pos.x, z.pos.z, 1.5, '#d0302a');
   mm.restore(); mm.setTransform(1, 0, 0, 1, 0, 0);
   // far battery arrows on ring
@@ -2487,6 +2650,7 @@ function updatePickups(dt) {
     p.g.rotation.y += dt * 1.6; p.g.position.y = 0.6 + Math.sin(p.t * 2.5) * 0.12;
     if (p.pos.distanceTo(player.pos) > r) continue;
     if (p.type === 'ammo') { const pst = player.weapon === 'gun' ? null : player.stash.gun; const res = pst ? pst.reserve : player.reserve; if (res >= 64) continue; const n = 6 + Math.floor(Math.random() * 5); if (pst) pst.reserve = Math.min(64, pst.reserve + n); else player.reserve = Math.min(64, player.reserve + n); toast(`탄약 +${n}`, 900, '#e0c060'); sfx.pick(); hudPop('ammoBox'); }
+    else if (p.type === 'tkey') { S3.key = true; saveGame(); sfx.bat(); toast(S3.power ? '운행 키 획득! 승강장 끝 열차 호출기로' : '운행 키 획득! 먼저 역무실 비상 전원을 켜라', 2600, '#ffc840'); updateHud(true); }
     else if (p.type === 'key') { APT.m.hasKey = true; saveGame(); sfx.bat(); toast(`마스터키 획득! ${APT.target.num}호로 가자`, 2400, '#ffc840'); }
     else if (p.type === 'kit') { APT.m.hasKit = true; saveGame(); sfx.bat(); toast('구급상자 획득!', 1800, '#ffffff'); }
     else if (p.type === 'shotgun') { player.hasSG = true; player.stash.shotgun = { ammo: 5, reserve: 15 }; sfx.bat(); toast('샷건 획득! 무기 버튼으로 교체', 2200, '#ff9a40'); setWeapon('shotgun'); }
@@ -2700,38 +2864,41 @@ let SAVE_RESTORE = null;
 function s1Cleared() { try { return localStorage.getItem('cz_s1') === '1' || !!localStorage.getItem('cz_save'); } catch (_) { return false; } }
 function refreshSt2() { const b = $('st2Btn'); if (!b) return; const ok = s1Cleared(); b.classList.toggle('locked', !ok); b.textContent = ok ? '스테이지 2 · 아파트 바로 하기' : '🔒 스테이지 2 · 스테이지 1을 깨면 열려요'; if (!ok) b.disabled = true; }
 function loadSave() { try { const v = JSON.parse(localStorage.getItem('cz_save') || 'null'); return v && v.stage ? v : null; } catch (_) { return null; } }
-function saveGame(fresh) {
-  if (state.stage !== 2 && !fresh) return;
-  const sv = { stage: 2, t: Date.now() };
-  if (!fresh && APT.target) {
+function saveGame(fresh, nextStage) {
+  if (state.stage < 2 && !fresh) return;
+  const sv = { stage: nextStage || (state.stage < 2 ? 2 : state.stage), t: Date.now() };
+  if (!fresh && sv.stage === 3) {
+    const st = Object.assign({}, player.stash); if (player.weapon !== 'sword') st[player.weapon] = { ammo: player.ammo, reserve: player.reserve };
+    Object.assign(sv, { s3: { power: S3.power, key: S3.key }, hasSG: player.hasSG, stash: st, hp: Math.max(40, Math.round(player.hp)), kills: state.kills });
+  } else if (!fresh && APT.target) {
     const st = Object.assign({}, player.stash); if (player.weapon !== 'sword') st[player.weapon] = { ammo: player.ammo, reserve: player.reserve };
     Object.assign(sv, { dong: APT.tsite.dong, num: APT.target.num, tOpen: !!APT.tOpen, m: { power: APT.m.power, hasKey: APT.m.hasKey, hasKit: APT.m.hasKit }, hasSG: player.hasSG, stash: st, hp: Math.max(40, Math.round(player.hp)), kills: state.kills });
   }
   try { localStorage.setItem('cz_save', JSON.stringify(sv)); } catch (_) {}
   refreshCont();
 }
-function saveLabel(sv) { if (!sv.m) return '이어하기 · 스테이지 2'; const n = (sv.m.power ? 1 : 0) + (sv.m.hasKey ? 1 : 0) + (sv.m.hasKit ? 1 : 0); return `이어하기 · 스테이지 2 (미션 ${Math.min(3, n + 1)}/3)`; }
+function saveLabel(sv) { if (sv.stage === 3) return '이어하기 · 스테이지 3' + (sv.s3 ? ` (미션 ${Math.min(3, 1 + (sv.s3.power ? 1 : 0) + (sv.s3.key ? 1 : 0))}/3)` : ''); if (!sv.m) return '이어하기 · 스테이지 2'; const n = (sv.m.power ? 1 : 0) + (sv.m.hasKey ? 1 : 0) + (sv.m.hasKit ? 1 : 0); return `이어하기 · 스테이지 2 (미션 ${Math.min(3, n + 1)}/3)`; }
 function refreshCont() { const sv = loadSave(), b = $('contBtn'); if (!b) return; b.hidden = !sv; if (sv) b.textContent = saveLabel(sv); }
 function continueGame() {
   const sv = loadSave(); if (!sv) return start(1);
   SAVE_RESTORE = sv; start(sv.stage); SAVE_RESTORE = null;
-  if (sv.m) {
+  if (sv.m || sv.s3) {
     if (sv.hasSG) { player.hasSG = true; for (const q of pickups.filter(q => q.type === 'shotgun')) removePickup(q); }
     player.stash = sv.stash || {}; const g = player.stash.gun; if (g) { player.ammo = g.ammo; player.reserve = g.reserve; }
     player.hp = sv.hp || 100; state.kills = sv.kills || 0; updateHud(true);
-    toast(`저장된 곳부터 · ${APT.tsite.name} ${APT.target.num}호`, 2600, '#6cff9a');
+    toast(sv.s3 ? '저장된 곳부터 · 지하철 새벽역' : `저장된 곳부터 · ${APT.tsite.name} ${APT.target.num}호`, 2600, '#6cff9a');
   }
 }
 function start(n) {
   fitSoon();
-  n = n === 2 ? 2 : 1; { const eb = $('extBtn'); if (eb) eb.hidden = true; }
+  n = n === 2 || n === 3 ? n : 1; { const eb = $('extBtn'); if (eb) eb.hidden = true; }
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   startMusic(); $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
-  reset(); state.stage = n; if (n === 2) setupStage2(); updateHud(true);
+  reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); updateHud(true);
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
   state.mode = 'play';
-  toast(n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
+  toast(n === 3 ? '생존자와 함께 지하철 새벽역으로 가라' : n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
   if (isTouch) { try { const el = document.documentElement; el.requestFullscreen && el.requestFullscreen().catch(() => {}); } catch (_) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }
 }
 // in-app browsers (KakaoTalk etc.) can't go fullscreen: offer to reopen in the real browser
@@ -2781,7 +2948,7 @@ function pauseGame() {
   try { document.exitPointerLock && document.exitPointerLock(); } catch (_) {}
   if (AC && AC.state === 'running') AC.suspend();
   joy.id = look.id = null; joy.x = joy.y = 0; $('lookBase').hidden = true; if ($('joyBase')) $('joyBase').hidden = true; for (const k in keys) keys[k] = false;
-  $('pauseNote').textContent = state.stage === 2 ? '스테이지 2는 미션을 깰 때마다 자동 저장돼요. 나가도 "이어하기"로 이어서 할 수 있어요.' : '스테이지 1은 저장되지 않아요. 나가면 처음부터 다시 해야 해요.';
+  $('pauseNote').textContent = state.stage >= 2 ? `스테이지 ${state.stage}는 미션을 깰 때마다 자동 저장돼요. 나가도 "이어하기"로 이어서 할 수 있어요.` : '스테이지 1은 저장되지 않아요. 나가면 처음부터 다시 해야 해요.';
   $('pauseOv').hidden = false;
 }
 function resumeGame() { if (state.mode !== 'pause') return; $('pauseOv').hidden = true; if (AC && AC.state === 'suspended') AC.resume(); last = performance.now(); state.mode = 'play'; }
@@ -2790,7 +2957,7 @@ $('resumeBtn').addEventListener('click', resumeGame);
 { const si = $('sensIn'), sv = $('sensVal'); si.value = SENS; sv.textContent = SENS.toFixed(1);
   si.addEventListener('input', () => { SENS = parseFloat(si.value) || 1; sv.textContent = SENS.toFixed(1); try { localStorage.setItem('cz_sens', String(SENS)); } catch (_) {} });
   ['pointerdown', 'touchstart'].forEach(t => si.addEventListener(t, e => e.stopPropagation(), { passive: true })); }
-$('quitBtn').addEventListener('click', () => { if (state.stage === 2) saveGame(); location.reload(); });
+$('quitBtn').addEventListener('click', () => { if (state.stage >= 2) saveGame(); location.reload(); });
 addEventListener('keydown', e => { if (e.code === 'KeyP' || (e.code === 'Escape' && $('elev').hidden)) { if (state.mode === 'play') pauseGame(); else if (state.mode === 'pause') resumeGame(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 reset(); state.mode = 'title';
@@ -2799,7 +2966,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver };
+window.__game = { S3, setupStage3, start, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver };
 })();
 </script>
 
