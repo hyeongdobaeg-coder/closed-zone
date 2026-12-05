@@ -151,11 +151,25 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 @media (orientation:portrait) and (pointer:coarse){ #rotate.need{display:grid} }
 @media (max-height:440px){ .card{gap:9px} .card h1{font-size:clamp(36px,7vw,60px)} .keys{font-size:12px;line-height:1.5} .card .sub{font-size:13px} }
 @media (prefers-reduced-motion:reduce){ #toast,#hurt,.bar i{transition:none} #grain{animation:none} }
+/* --- remix ui --- */
+#qRow{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;justify-content:center}
+#qRow span{font-size:11px;opacity:.55;letter-spacing:.08em}
+#qRow button{font:600 12px var(--body);padding:6px 10px;border:1px solid rgba(255,255,255,.18);background:#14161c;color:#ddd;border-radius:6px;cursor:pointer}
+#qRow button.on{background:#ffcf5a;color:#111;border-color:#ffcf5a}
+#comboFx{position:fixed;left:50%;top:18%;transform:translateX(-50%);font-family:var(--display);font-size:42px;font-weight:700;color:#fff;letter-spacing:.04em;text-shadow:0 0 18px #ff3a2a,0 2px 8px #000;opacity:0;pointer-events:none;z-index:12;white-space:nowrap}
+#comboFx.show{opacity:1;transition:opacity .08s}
+#comboFx .n{color:#ffcf5a}
+#critFx{position:fixed;inset:0;pointer-events:none;z-index:11;background:radial-gradient(circle at 50% 45%,rgba(255,230,180,.22),rgba(255,40,20,.08) 40%,transparent 70%);opacity:0;transition:opacity .08s}
+#critFx.on{opacity:1}
+.ammo.sw .sep,.ammo.sw #ammoRes,.ammo.sw small{display:none}
+.ammo.sw #ammoNow{letter-spacing:.12em}
+#pauseOv .qwrap{margin-top:10px;width:100%}
 </style>
 
 <div id="game"></div>
 
-<div id="pauseOv" hidden><div class="pc"><h2>일시정지</h2><button class="go" id="resumeBtn" type="button">계속하기</button><button class="go2" id="quitBtn" type="button">나가기</button><label class="sens">시야 감도 <input id="sensIn" type="range" min="0.4" max="2" step="0.1"><b id="sensVal">1.0</b></label><p id="pauseNote"></p></div></div>
+<div id="pauseOv" hidden><div class="pc"><h2>일시정지</h2><button class="go" id="resumeBtn" type="button">계속하기</button><button class="go2" id="quitBtn" type="button">나가기</button><label class="sens">시야 감도 <input id="sensIn" type="range" min="0.4" max="2" step="0.1"><b id="sensVal">1.0</b></label><div class="qwrap" id="qRowPause"></div><p id="pauseNote"></p></div></div>
+<div id="comboFx" aria-hidden="true"></div><div id="critFx" aria-hidden="true"></div>
 <div id="hud" hidden>
   <div class="vitals">
     <div class="hprow"><svg class="drop" viewBox="0 0 20 26" aria-hidden="true"><path d="M10 1C10 1 2 11 2 17a8 8 0 0 0 16 0C18 11 10 1 10 1z"/></svg>
@@ -204,10 +218,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
     </div>
     <button class="go cont" id="contBtn" type="button" hidden disabled>이어하기</button>
     <button class="go" id="startBtn" type="button">생존 시작</button>
+    <div id="qRow"><span>화질</span><button type="button" data-q="low">낮음</button><button type="button" data-q="medium">중간</button><button type="button" data-q="high">높음</button></div>
     <button class="go2" id="st2Btn" type="button" disabled>스테이지 2 · 아파트 바로 하기</button>
     <button class="go2 ext" id="extBtn" type="button" hidden>⛶ 전체화면으로 열기 (브라우저)</button>
     <p class="fsHint" id="fsHint" hidden></p>
-    <p style="font-size:10px;opacity:.45;margin-top:10px;line-height:1.5">효과음: Oculus Audio Pack (Meta, CC BY 4.0) · Zombies Sound Pack (OpenGameArt, CC0) · 주인공: Mixamo</p>
+    <p style="font-size:10px;opacity:.45;margin-top:10px;line-height:1.5">효과음: Oculus Audio Pack (Meta, CC BY 4.0) · Zombies Sound Pack (OpenGameArt, CC0) · 주인공: Mixamo · 실사 텍스처: Poly Haven / ambientCG (CC0)</p>
   </div>
 </div>
 <div id="fade"></div>
@@ -224,6 +239,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script>
 // Stop browser page zoom (pinch / double-tap) on phones; if it happens anyway, snap back to 1x.
 (function(){
@@ -253,13 +269,29 @@ if (isTouch) $('rotate').classList.add('need');
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 2));
+/* --- remix: quality preset --- */
+const QNAMES = ['low', 'medium', 'high'];
+function readQuality() {
+  try {
+    const u = new URLSearchParams(location.search).get('quality');
+    if (u && QNAMES.includes(u)) return u;
+    const v = localStorage.getItem('cz_quality');
+    if (v && QNAMES.includes(v)) return v;
+  } catch (_) {}
+  return 'medium';
+}
+let QUALITY = readQuality();
+const Q = { low: QUALITY === 'low', med: QUALITY === 'medium', high: QUALITY === 'high' };
+function qMaxPr() { return QUALITY === 'low' ? 1 : QUALITY === 'medium' ? (isTouch ? 1.25 : 1.5) : (isTouch ? 1.5 : 2); }
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, qMaxPr()));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.5;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = QUALITY === 'high' ? 1.05 : 0.98;
+renderer.shadowMap.enabled = QUALITY !== 'low';
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
 $('game').appendChild(renderer.domElement);
 // night-city environment for wet reflections
-const ENV = (() => {
+let ENV = (() => {
   const cols = ['#ffc070', '#ff4fa0', '#40c0ff', '#60ff90', '#ffe0a0'];
   const face = kind => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     if (kind === 'side') { const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#05070b'); gr.addColorStop(0.55, '#1a1612'); gr.addColorStop(0.62, '#3a2a1c'); gr.addColorStop(0.66, '#020203'); gr.addColorStop(1, '#020203'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
@@ -274,18 +306,144 @@ const vmScene = new THREE.Scene(), vmRoot = new THREE.Group(); vmScene.add(vmRoo
 const FOG = 0x0a0d12;
 scene.background = new THREE.Color(FOG);
 scene.fog = new THREE.FogExp2(FOG, 0.028);
+/* --- remix: photoreal env + contact + fx helpers --- */
+function applyEnv(tex, bg) {
+  ENV = tex;
+  try { scene.environment = tex; } catch (_) {}
+  // never replace scene.background (a Color) with a texture — reset() calls setHex()
+  if (bg && bg.isTexture) {
+    if (!scene.userData.skyDome) {
+      const mat = new THREE.MeshBasicMaterial({ map: bg, side: THREE.BackSide, depthWrite: false, fog: false, color: new THREE.Color(2.6, 2.1, 1.7) });
+      const m = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 20), mat);
+      m.frustumCulled = false; m.renderOrder = -10; scene.add(m); scene.userData.skyDome = m;
+    } else { scene.userData.skyDome.material.map = bg; scene.userData.skyDome.material.needsUpdate = true; }
+    scene.userData.skyDome.visible = true;
+  }
+  scene.traverse(o => { if (o.isMesh && o.material) {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) { if (m && m.envMap !== undefined) { m.envMap = tex; m.needsUpdate = true; } }
+  } });
+}
+function loadPhotorealEnv() {
+  if (QUALITY === 'low' || !THREE.PMREMGenerator) return;
+  if (loadPhotorealEnv._once) return; loadPhotorealEnv._once = true;
+  const finish = (tex) => {
+    try {
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      try { pmrem.compileEquirectangularShader(); } catch (_) {}
+      const env = pmrem.fromEquirectangular(tex).texture;
+      const fogCol = 0x5a3e30;
+      scene.fog.density = QUALITY === 'high' ? 0.011 : 0.015;
+      scene.fog.color.setHex(fogCol);
+      if (scene.background && scene.background.setHex) scene.background.setHex(0x4a3024);
+      try { amb.color.setHex(0x2c241c); amb.intensity = 0.3; } catch (_) {}
+      try { moon.color.setHex(0xffd2a4); moon.intensity = QUALITY === 'high' ? 1.22 : 0.95; } catch (_) {}
+      applyEnv(env, QUALITY === 'low' ? null : tex);
+    } catch (e) { console.warn('photoreal env failed', e); }
+  };
+  new THREE.TextureLoader().load('tex/sky.jpg', tex => {
+    if (tex.encoding !== undefined && THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    finish(tex);
+  }, undefined, () => {});
+}
+/* loadPhotorealEnv deferred until models are ready — PMREM is heavy on software GL */
+// cheap contact darkening blobs under the player (and nearby zombies)
+const _contactTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.encoding = THREE.LinearEncoding || 3000; return t; })();
+const CONTACT = [];
+(function makeContacts() {
+  const n = QUALITY === 'low' ? 1 : QUALITY === 'medium' ? 6 : 10;
+  const geo = new THREE.PlaneGeometry(1, 1);
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: _contactTex, transparent: true, opacity: 0.85, depthWrite: false, depthTest: true }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.03; m.visible = false; m.renderOrder = 1; scene.add(m); CONTACT.push(m);
+  }
+})();
+function updateContacts() {
+  if (!CONTACT.length) return;
+  const list = [{ x: player.inCar ? car.pos.x : player.pos.x, z: player.inCar ? car.pos.z : player.pos.z, s: player.inCar ? 3.2 : 1.7 }];
+  if (QUALITY !== 'low') {
+    const origin = player.inCar ? car.pos : player.pos;
+    const zs = zombies.filter(z => !z.dead && z.pos.distanceTo(origin) < 28);
+    zs.sort((a, b) => a.pos.distanceTo(origin) - b.pos.distanceTo(origin));
+    for (const z of zs) { if (list.length >= CONTACT.length) break; list.push({ x: z.pos.x, z: z.pos.z, s: z.boss || z.s4boss || z.s3boss ? 3.4 : 1.5 }); }
+  }
+  for (let i = 0; i < CONTACT.length; i++) {
+    const m = CONTACT[i], s = list[i];
+    if (!s) { m.visible = false; continue; }
+    m.visible = true; m.position.x = s.x; m.position.z = s.z; m.scale.set(s.s, s.s, 1);
+  }
+}
+// pooled soft-sprite particles (blood / sparks / dust) — no red cubes
+const _fxSprite = (draw, color) => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); draw(g);
+  const tex = new THREE.CanvasTexture(c); const mat = new THREE.SpriteMaterial({ map: tex, color, transparent: true, depthWrite: false, blending: THREE.NormalBlending });
+  return mat;
+};
+const bloodSpriteMat = _fxSprite(g => { const gr = g.createRadialGradient(32, 28, 2, 32, 28, 28); gr.addColorStop(0, 'rgba(140,8,8,1)'); gr.addColorStop(0.45, 'rgba(90,4,4,0.85)'); gr.addColorStop(1, 'rgba(40,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(32, 30, 16, 22, 0, 0, 6.3); g.fill(); }, 0xffffff);
+const sparkSpriteMat = _fxSprite(g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 28); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(0.3, 'rgba(255,180,60,0.9)'); gr.addColorStop(1, 'rgba(255,80,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }, 0xffffff);
+const dustSpriteMat = _fxSprite(g => { const gr = g.createRadialGradient(32, 32, 4, 32, 32, 30); gr.addColorStop(0, 'rgba(180,170,150,0.55)'); gr.addColorStop(1, 'rgba(80,70,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }, 0xffffff);
+sparkSpriteMat.blending = THREE.AdditiveBlending;
+const FXPOOL = { blood: [], spark: [], dust: [] };
+const FXCAP = { blood: QUALITY === 'low' ? 28 : QUALITY === 'medium' ? 64 : 110, spark: QUALITY === 'low' ? 18 : 50, dust: 30 };
+function fxTake(kind, mat) {
+  const pool = FXPOOL[kind];
+  let s = pool.pop();
+  if (!s) s = new THREE.Sprite(mat.clone());
+  s.material.opacity = 1; s.visible = true; s.scale.set(1, 1, 1); return s;
+}
+function fxRelease(kind, s) { s.visible = false; scene.remove(s); if (FXPOOL[kind].length < FXCAP[kind]) FXPOOL[kind].push(s); }
+function showCombo(step) {
+  const el = $('comboFx'); if (!el) return;
+  const label = step === 2 ? '피니시!' : ((step + 1) + ' HIT');
+  el.innerHTML = '<span class="n">' + label + '</span>'; el.classList.add('show');
+  clearTimeout(showCombo._t); showCombo._t = setTimeout(() => el.classList.remove('show'), step === 2 ? 700 : 450);
+}
+function flashCrit(ms) {
+  const el = $('critFx'); if (!el) return; el.classList.add('on');
+  clearTimeout(flashCrit._t); flashCrit._t = setTimeout(() => el.classList.remove('on'), ms || 90);
+}
+function rollDust(pos) {
+  const n = QUALITY === 'low' ? 4 : 8;
+  for (let i = 0; i < n; i++) {
+    const m = fxTake('dust', dustSpriteMat);
+    m.position.set(pos.x + rand(-0.4, 0.4), 0.12, pos.z + rand(-0.4, 0.4));
+    const sc = rand(0.6, 1.4); m.scale.set(sc, sc, 1); scene.add(m);
+    parts.push({ m, v: new V3(rand(-0.8, 0.8), rand(0.4, 1.2), rand(-0.8, 0.8)), life: rand(0.35, 0.7), kind: 'dust', fade: true });
+  }
+}
+function bindQualityUi() {
+  const apply = q => {
+    if (!QNAMES.includes(q) || q === QUALITY) return;
+    try { localStorage.setItem('cz_quality', q); } catch (_) {}
+    const u = new URL(location.href); u.searchParams.set('quality', q); location.href = u.toString();
+  };
+  const paint = root => {
+    if (!root) return;
+    root.querySelectorAll('button[data-q]').forEach(b => { b.classList.toggle('on', b.getAttribute('data-q') === QUALITY); b.onclick = () => apply(b.getAttribute('data-q')); });
+  };
+  paint($('qRow'));
+  const pause = $('qRowPause');
+  if (pause && !pause.querySelector('button')) {
+    pause.innerHTML = '<div id="qRow"><span>화질</span><button type="button" data-q="low">낮음</button><button type="button" data-q="medium">중간</button><button type="button" data-q="high">높음</button></div>';
+  }
+  paint(pause);
+}
+bindQualityUi();
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 170);
 // post-processing: HDR bloom + filmic grade
 let composer = null, gradePass = null, fxaaPass = null;
 function setFxaa() { if (fxaaPass) { const pr = renderer.getPixelRatio(); fxaaPass.material.uniforms.resolution.value.set(1 / (innerWidth * pr), 1 / (innerHeight * pr)); } }
 try {
-  if (THREE.EffectComposer && THREE.UnrealBloomPass && renderer.capabilities.isWebGL2) {
+  if (QUALITY !== 'low' && THREE.EffectComposer && THREE.UnrealBloomPass && renderer.capabilities.isWebGL2) {
     const pr = renderer.getPixelRatio();
     const rt = new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
     { const vp = new THREE.RenderPass(vmScene, camera); vp.clear = false; vp.clearDepth = true; composer.addPass(vp); }
-    composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), isTouch ? 0.8 : 1.0, 0.6, 0.72));
+    composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), QUALITY === 'high' ? (isTouch ? 0.7 : 0.9) : QUALITY === 'medium' ? 0.35 : 0.0, 0.55, QUALITY === 'high' ? 0.7 : 0.85));
     gradePass = new THREE.ShaderPass({
       uniforms: { tDiffuse: { value: null }, exposure: { value: 1.65 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -306,6 +464,8 @@ try {
     renderer.toneMapping = THREE.NoToneMapping;
   }
 } catch (e) { console.warn('post fx off', e); composer = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; }
+if (composer) { if (THREE.LinearEncoding) renderer.outputEncoding = THREE.LinearEncoding; }
+else if (THREE.sRGBEncoding) { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; }
 // adaptive resolution: sharper on fast phones, lighter on slow ones
 const RES = { t: 0, n: 0, steps: isTouch ? [1, 1.25, 1.5, 2] : [1.25, 1.5, 2], i: 0, settle: 4 };
 RES.i = RES.steps.indexOf(renderer.getPixelRatio()); if (RES.i < 0) RES.i = RES.steps.length - 2;
@@ -325,14 +485,17 @@ addEventListener('resize', fitSoon); addEventListener('orientationchange', fitSo
 document.addEventListener('fullscreenchange', fitSoon); document.addEventListener('webkitfullscreenchange', fitSoon);
 if (window.visualViewport) visualViewport.addEventListener('resize', fitSoon);
 
-const amb = new THREE.AmbientLight(0x3c4660, 0.6); scene.add(amb);
-scene.add(new THREE.HemisphereLight(0x52607e, 0x0c0c0c, 0.35));
-const moon = new THREE.DirectionalLight(0x8090b8, 0.32); moon.position.set(-30, 60, 20); scene.add(moon);
-const flash = new THREE.SpotLight(0xfff0cc, 2.6, 36, 0.45, 0.55, 1.2); scene.add(flash, flash.target);
+const amb = new THREE.AmbientLight(0x2a231c, 0.28); scene.add(amb);
+const hemi = new THREE.HemisphereLight(0xe0b48a, 0x1a140f, 0.42); scene.add(hemi);
+const moon = new THREE.DirectionalLight(0xffd2a4, QUALITY === 'low' ? 0.7 : 1.15); moon.position.set(-48, 28, 22); scene.add(moon);
+const flash = new THREE.SpotLight(0xffe3c0, 1.7, 36, 0.45, 0.55, 1.2); scene.add(flash, flash.target);
 flash.castShadow = true; flash.shadow.mapSize.set(isTouch ? 512 : 1024, isTouch ? 512 : 1024); flash.shadow.camera.near = 0.4; flash.shadow.camera.far = 36; flash.shadow.bias = -0.0008;
-if (!isTouch) {
-  moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.bias = -0.0006;
-  Object.assign(moon.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35, near: 1, far: 140 }); scene.add(moon.target);
+if (QUALITY !== 'low') {
+  moon.castShadow = true;
+  const sm = (QUALITY === 'high' && !isTouch) ? 2048 : (isTouch ? 1024 : 1536);
+  moon.shadow.mapSize.set(sm, sm); moon.shadow.bias = -0.0004;
+  if (moon.shadow.normalBias !== undefined) moon.shadow.normalBias = 0.035;
+  Object.assign(moon.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 2, far: 160 }); scene.add(moon.target);
 }
 // fake volumetric beams
 function beamTexture() {
@@ -439,7 +602,56 @@ const [shutTex, shutNrm] = shutterTextures();
 const shutMat = new THREE.MeshStandardMaterial({ map: shutTex, normalMap: shutNrm, roughness: 0.6, metalness: 0.4, envMap: ENV, envMapIntensity: 0.6 });
 const corniceMat = new THREE.MeshStandardMaterial({ color: 0x6a6660, roughness: 0.9 });
 const acMat = new THREE.MeshStandardMaterial({ color: 0x9a9c9e, roughness: 0.5, metalness: 0.5 });
-const wallMats = [0x9a8f86, 0x8a6a58, 0x7a8288, 0x8e7c70, 0x6e6a66].map(col => new THREE.MeshStandardMaterial({ color: col, map: winTex, normalMap: winNrm, normalScale: new THREE.Vector2(1.2, 1.2), emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 1.7, roughness: 0.88, envMap: ENV, envMapIntensity: 0.35 }))
+const wallMats = [0x9a8f86, 0x8a6a58, 0x7a8288, 0x8e7c70, 0x6e6a66].map(col => new THREE.MeshStandardMaterial({ color: col, map: winTex, normalMap: winNrm, normalScale: new THREE.Vector2(1.2, 1.2), emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 1.35, roughness: 0.78, envMap: ENV, envMapIntensity: 0.55 }));
+/* --- remix: each wall material gets its own photo facade + window grid --- */
+(function upgradeFacades() {
+  const specs = [
+    ['tex/fac1_c.webp', 'tex/fac1_n.webp'],
+    ['tex/fac2_c.webp', 'tex/fac2_n.webp'],
+    ['tex/fac3_c.webp', 'tex/fac3_n.webp'],
+    ['tex/brick_c.webp', 'tex/brick_n.webp'],
+    ['tex/fac5_c.webp', 'tex/fac5_n.webp']
+  ];
+  const tl = new THREE.TextureLoader();
+  const paintWindows = (g, ge, S, seed) => {
+    let s = seed || 1; const rng = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const cell = S / 4;
+    for (let ix = 0; ix < 4; ix++) for (let iy = 0; iy < 4; iy++) {
+      const x = ix * cell + cell * 0.22, y = iy * cell + cell * 0.16, w = cell * 0.56, hh = cell * 0.62, r = rng();
+      g.fillStyle = '#c4bfb4'; g.fillRect(x - 5, y + hh + 2, w + 10, 6); g.fillRect(x - 4, y - 7, w + 8, 5);
+      g.fillStyle = '#2a2c30'; g.fillRect(x - 3, y - 3, w + 6, hh + 6);
+      if (r < 0.12) { const gr = g.createLinearGradient(x, y, x, y + hh); gr.addColorStop(0, '#f0d090'); gr.addColorStop(1, '#a07040'); g.fillStyle = gr; ge.fillStyle = r < 0.05 ? '#ffc870' : '#a86a30'; ge.fillRect(x, y, w, hh); }
+      else if (r < 0.22) { g.fillStyle = '#080808'; ge.fillStyle = '#000'; }
+      else { const gr = g.createLinearGradient(x, y, x + w, y + hh); gr.addColorStop(0, '#2c3644'); gr.addColorStop(0.5, '#141a22'); gr.addColorStop(1, '#232a34'); g.fillStyle = gr; ge.fillStyle = '#000'; }
+      g.fillRect(x, y, w, hh);
+      if (r > 0.22 && r < 0.55) { g.fillStyle = 'rgba(200,190,170,0.5)'; g.fillRect(x, y, w, hh * (0.25 + rng() * 0.5)); }
+      if (r > 0.9) { g.fillStyle = 'rgba(0,0,0,0.85)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.6, y + hh * 0.3); g.lineTo(x + w * 0.2, y + hh); g.fill(); }
+      g.fillStyle = '#3a3d42'; g.fillRect(x + w / 2 - 1.5, y, 3, hh); g.fillRect(x, y + hh * 0.45, w, 3);
+    }
+  };
+  specs.forEach((pair, i) => {
+    const mat = wallMats[i]; if (!mat) return;
+    const S = QUALITY === 'low' ? 512 : 1024;
+    const c = document.createElement('canvas'), e = document.createElement('canvas');
+    c.width = c.height = e.width = e.height = S;
+    const g = c.getContext('2d'), ge = e.getContext('2d');
+    ge.fillStyle = '#000'; ge.fillRect(0, 0, S, S);
+    const im = new Image();
+    im.onload = () => {
+      for (let y = 0; y < S; y += im.height) for (let x = 0; x < S; x += im.width) g.drawImage(im, x, y, im.width, im.height);
+      // slightly darken photo so lit windows read, masonry stays earthy
+      g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 0, S, S);
+      paintWindows(g, ge, S, 17 + i * 91);
+      const map = new THREE.CanvasTexture(c), em = new THREE.CanvasTexture(e);
+      [map, em].forEach(tx => { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = QUALITY === 'low' ? 2 : 8; });
+      if (map.encoding !== undefined && THREE.sRGBEncoding) map.encoding = THREE.sRGBEncoding;
+      mat.map = map; mat.emissiveMap = em; mat.emissive.setHex(0xffffff); mat.emissiveIntensity = 1.25;
+      mat.roughness = 0.84; mat.metalness = 0.02; mat.envMapIntensity = 0.28; mat.needsUpdate = true;
+    };
+    im.src = pair[0];
+    tl.load(pair[1], nrm => { nrm.wrapS = nrm.wrapT = THREE.RepeatWrapping; nrm.anisotropy = 4; mat.normalMap = nrm; mat.normalScale.set(0.9, 0.9); mat.needsUpdate = true; });
+  });
+})();
 // grime from a photo-scanned dirty concrete (Poly Haven CC0), projected in world space so every wall gets stains
 const WALL_GRIME = (() => { const t = new THREE.TextureLoader().load('tex/wall_d.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
 for (const m of wallMats) m.onBeforeCompile = sh => {
@@ -499,6 +711,7 @@ for (const b of blocks) {
     for (let k = 0; k < 9; k++) tree(b.cx + (R() - 0.5) * 24, b.cz + (R() - 0.5) * 24);
   }
 }
+try { addStreetDressing(); } catch (e) { console.warn('street dressing', e); }
 
 // radio tower in plaza
 const tower = new THREE.Group();
@@ -563,19 +776,163 @@ function drawCity(g, s, detail) {
   const gm = new THREE.MeshStandardMaterial({ map: tex, roughnessMap: rough, roughness: 1, metalness: 0.0, envMap: ENV, envMapIntensity: 1.6 });
   // photo-scanned asphalt detail (Poly Haven CC0) tiled every ~4m over the painted city layout
   const tl = new THREE.TextureLoader(), rep = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
-  const dD = rep(tl.load('tex/asph_d.jpg')), dN = rep(tl.load('tex/asph_n.jpg')), dR = rep(tl.load('tex/asph_r.jpg'));
-  gm.normalMap = dN; gm.normalScale = new THREE.Vector2(1.1, 1.1);
+  const aniso = QUALITY === 'low' ? 2 : 8;
+  const dD = rep(tl.load('tex/asph_c.webp')), dN = rep(tl.load('tex/asph_n.webp')), dR = rep(tl.load('tex/asph_r.webp'));
+  const pD = rep(tl.load('tex/pave_c.webp')), pN = rep(tl.load('tex/pave_n.webp')), pR = rep(tl.load('tex/pave_r.webp'));
+  const cD = rep(tl.load('tex/conc_c.webp')), cN = rep(tl.load('tex/conc_n.webp')), cR = rep(tl.load('tex/conc_r.webp'));
+  [dD, pD, cD].forEach(tx => { if (tx.encoding !== undefined && THREE.sRGBEncoding) tx.encoding = THREE.sRGBEncoding; tx.anisotropy = aniso; });
+  [dN, dR, pN, pR, cN, cR].forEach(tx => { tx.anisotropy = aniso; });
+  gm.normalMap = dN; gm.normalScale = new THREE.Vector2(0.85, 0.85);
+  gm.roughness = 0.92; gm.metalness = 0.0; gm.envMapIntensity = 0.14; gm.color.setHex(0xffffff);
   gm.onBeforeCompile = sh => {
     sh.uniforms.dDiff = { value: dD }; sh.uniforms.dRough = { value: dR };
-    sh.fragmentShader = 'uniform sampler2D dDiff; uniform sampler2D dRough;\n' + sh.fragmentShader
-      .replace('#include <map_fragment>', '#include <map_fragment>\n  { float dd = texture2D(dDiff, vUv * 55.0).r * 2.0; diffuseColor.rgb *= mix(1.0, dd, 0.75); }')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * mix(0.75, 1.15, texture2D(dRough, vUv * 55.0).g), 0.04, 1.0);')
-      .replace('texture2D( normalMap, vUv )', 'texture2D( normalMap, vUv * 55.0 )');
+    sh.uniforms.pDiff = { value: pD }; sh.uniforms.pRough = { value: pR }; sh.uniforms.pNrm = { value: pN };
+    sh.uniforms.cDiff = { value: cD }; sh.uniforms.cRough = { value: cR };
+    sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace(
+      '#include <project_vertex>',
+      '#include <project_vertex>\n  vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+    );
+    sh.fragmentShader = 'varying vec3 vWP;\nuniform sampler2D dDiff,dRough,pDiff,pRough,pNrm,cDiff,cRough;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  {
+    // world-space tiling, ~5m asphalt / ~6m paving (no UV stretch)
+    vec2 uvA = vWP.xz * 0.20;
+    vec2 uvP = vWP.xz * 0.34 + 3.1;
+    vec2 uvC = vWP.xz * 0.13 + 1.7;
+    vec3 asph = texture2D(dDiff, uvA).rgb;
+    vec3 pave = texture2D(pDiff, uvP).rgb;
+    vec3 conc = texture2D(cDiff, uvC).rgb;
+    // photos are too bright for PBR albedo — compress midtones
+    asph = pow(max(asph, 0.0), vec3(1.25)) * 0.38;
+    pave = pow(max(pave, 0.0), vec3(1.12)) * 0.52;
+    conc = pow(max(conc, 0.0), vec3(1.15)) * 0.48;
+    float dx = abs(mod(vWP.x - 20.0 + 20.0, 40.0) - 20.0);
+    float dz = abs(mod(vWP.z - 20.0 + 20.0, 40.0) - 20.0);
+    float dRoad = min(dx, dz);
+    float asphaltM = 1.0 - smoothstep(5.35, 5.7, dRoad);
+    float sidewalkM = (1.0 - asphaltM) * (1.0 - smoothstep(7.7, 8.4, dRoad));
+    float plazaM = 1.0 - asphaltM - sidewalkM;
+    vec3 col = asph * asphaltM + pave * sidewalkM + mix(conc, asph, 0.45) * plazaM;
+    // faded lane dashes (yellow) and edge lines (dirty white)
+    float vLane = (1.0 - smoothstep(0.06, 0.14, dz)) * smoothstep(4.5, 6.5, dx);
+    float hLane = (1.0 - smoothstep(0.06, 0.14, dx)) * smoothstep(4.5, 6.5, dz);
+    float along = mix(vWP.z, vWP.x, step(0.5, hLane));
+    float dash = step(0.42, fract(along * 0.14));
+    col = mix(col, vec3(0.55, 0.44, 0.16), (vLane + hLane) * dash * 0.85);
+    float edge = (1.0 - smoothstep(0.07, 0.18, abs(dRoad - 5.2))) * smoothstep(4.0, 6.0, max(dx, dz)) * asphaltM;
+    col = mix(col, vec3(0.55, 0.53, 0.48), edge * 0.7);
+    // keep oil stains / wear from the layout canvas (darken only)
+    float wear = clamp(dot(diffuseColor.rgb, vec3(0.33)), 0.0, 1.0);
+    col *= mix(0.82, 1.0, wear);
+    diffuseColor.rgb = col;
+  }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  {
+    vec2 uvA = vWP.xz * 0.20, uvP = vWP.xz * 0.34 + 3.1;
+    float dx = abs(mod(vWP.x - 20.0 + 20.0, 40.0) - 20.0);
+    float dz = abs(mod(vWP.z - 20.0 + 20.0, 40.0) - 20.0);
+    float dRoad = min(dx, dz);
+    float asphaltM = 1.0 - smoothstep(5.35, 5.7, dRoad);
+    float rA = texture2D(dRough, uvA).g; float rP = texture2D(pRough, uvP).g;
+    // asphalt stays matte (0.78–0.98). Never a wet mirror.
+    float r = mix(mix(0.86, 0.96, rP), mix(0.78, 0.95, rA), asphaltM);
+    roughnessFactor = clamp(r, 0.72, 1.0);
+  }`)
+      .replace('texture2D( normalMap, vUv )', 'texture2D( normalMap, vWP.xz * 0.20 )');
   };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), gm);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220, 1, 1), gm);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  const outer = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ color: 0x0d0f12 }));
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ color: 0x14110e, roughness: 1, metalness: 0, envMapIntensity: 0.05 }));
   outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; scene.add(outer);
+}
+
+function addStreetDressing() {
+  const tl2 = new THREE.TextureLoader();
+  const concMap = tl2.load('tex/conc_c.webp'); concMap.wrapS = concMap.wrapT = THREE.RepeatWrapping;
+  if (concMap.encoding !== undefined && THREE.sRGBEncoding) concMap.encoding = THREE.sRGBEncoding;
+  const curbM = new THREE.MeshStandardMaterial({ color: 0x9a9590, map: concMap, roughness: 0.9, metalness: 0.0, envMap: ENV, envMapIntensity: 0.1 });
+  const halfW = 5.55, gap = 6.4, curbH = 0.15, curbT = 0.25;
+  const pts = [-LIM, ...ROADS, LIM];
+  const addBox = (x, z, w, h, d, mat, y) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.castShadow = QUALITY !== 'low'; m.receiveShadow = true; scene.add(m); return m;
+  };
+  for (const r of ROADS) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i] + (i === 0 ? 0 : gap), b = pts[i + 1] - (i === pts.length - 2 ? 0 : gap);
+      const len = b - a; if (len < 2.5) continue;
+      const mid = (a + b) / 2;
+      addBox(r - halfW, mid, curbT, curbH, len, curbM, curbH / 2);
+      addBox(r + halfW, mid, curbT, curbH, len, curbM, curbH / 2);
+      addBox(mid, r - halfW, len, curbH, curbT, curbM, curbH / 2);
+      addBox(mid, r + halfW, len, curbH, curbT, curbM, curbH / 2);
+    }
+  }
+  const mkTex = (draw, size) => { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const tx = new THREE.CanvasTexture(c); tx.anisotropy = 2; return tx; };
+  const stainTx = mkTex((g, S) => {
+    const gr = g.createRadialGradient(S/2, S/2, 2, S/2, S/2, S/2);
+    gr.addColorStop(0, 'rgba(20,14,10,0.55)'); gr.addColorStop(0.4, 'rgba(30,22,16,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  }, 128);
+  const crackTx = mkTex((g, S) => {
+    g.strokeStyle = 'rgba(15,12,10,0.7)'; g.lineWidth = 2; g.beginPath();
+    g.moveTo(8, S*0.4); for (let i = 1; i < 8; i++) g.lineTo(i * S/8, S*0.4 + (Math.random()-0.5)*S*0.5);
+    g.stroke(); g.lineWidth = 1; g.beginPath();
+    g.moveTo(S*0.3, 10); for (let i = 1; i < 6; i++) g.lineTo(S*0.3 + (Math.random()-0.5)*40, i * S/6);
+    g.stroke();
+  }, 128);
+  const leafTx = mkTex((g, S) => {
+    g.translate(S/2, S/2); g.rotate(0.4);
+    g.fillStyle = 'rgba(120,70,22,0.9)'; g.beginPath(); g.ellipse(0, 0, 18, 8, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(60,30,10,0.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-16, 0); g.lineTo(16, 0); g.stroke();
+  }, 64);
+  const stamp = (tx, x, z, s, rot, op, poly) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({
+      map: tx, transparent: true, opacity: op, roughness: 1, metalness: 0, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, envMapIntensity: 0.05
+    }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = rot; m.position.set(x, 0.03, z); m.scale.set(s, s, 1);
+    m.receiveShadow = true; scene.add(m);
+  };
+  const onRoadOrWalk = (x, z) => {
+    const dx = Math.abs((((x - 20) % 40) + 40) % 40 - 20);
+    const dz = Math.abs((((z - 20) % 40) + 40) % 40 - 20);
+    return Math.min(dx, dz);
+  };
+  for (let i = 0; i < 55; i++) {
+    let x = rand(-100, 100), z = rand(-100, 100), d = onRoadOrWalk(x, z);
+    if (d > 12) { x = ROADS[Math.floor(Math.random() * ROADS.length)] + rand(-5, 5); z = rand(-100, 100); }
+    stamp(stainTx, x, z, rand(1.6, 4.2), Math.random() * 6, rand(0.35, 0.7));
+  }
+  for (let i = 0; i < 36; i++) {
+    const r = ROADS[Math.floor(Math.random() * ROADS.length)];
+    const t = rand(-100, 100);
+    const x = Math.random() < 0.5 ? r + rand(-5, 5) : t, z = Math.random() < 0.5 ? t : r + rand(-5, 5);
+    stamp(crackTx, x, z, rand(2.2, 5.5), Math.random() * 6, rand(0.4, 0.75));
+  }
+  for (const b of blocks) if (b.type === 'park' || Math.random() < 0.4) {
+    const n = b.type === 'park' ? 18 : 6;
+    for (let k = 0; k < n; k++) stamp(leafTx, b.cx + rand(-16, 16), b.cz + rand(-16, 16), rand(0.25, 0.5), Math.random() * 6, rand(0.65, 0.95));
+  }
+  // curb-side leaves
+  for (let i = 0; i < 50; i++) {
+    const r = ROADS[Math.floor(Math.random() * ROADS.length)];
+    const t = rand(-100, 100), s = Math.random() < 0.5 ? 1 : -1;
+    const x = Math.random() < 0.5 ? r + s * 6.2 : t, z = Math.random() < 0.5 ? t : r + s * 6.2;
+    stamp(leafTx, x, z, rand(0.22, 0.45), Math.random() * 6, 0.85);
+  }
+  const junkM = [0x3a332c, 0x2a2c28, 0x4a3020, 0x5a5348].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, metalness: 0.05, envMap: ENV, envMapIntensity: 0.12 }));
+  for (let i = 0; i < 22; i++) {
+    const r = ROADS[Math.floor(Math.random() * ROADS.length)];
+    const t = rand(-95, 95), s = Math.random() < 0.5 ? 1 : -1;
+    const x = Math.random() < 0.5 ? r + s * 6.5 : t, z = Math.random() < 0.5 ? t : r + s * 6.5;
+    if (buildingRects.some(([cx, cz, w, d]) => Math.abs(x - cx) < w / 2 + 0.6 && Math.abs(z - cz) < d / 2 + 0.6)) continue;
+    const mat = junkM[i % junkM.length];
+    const kind = Math.random();
+    if (kind < 0.4) addBox(x, z, rand(0.35, 0.8), rand(0.2, 0.5), rand(0.25, 0.6), mat, 0.15);
+    else if (kind < 0.75) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, rand(0.25, 0.45), 6), mat); m.position.set(x, 0.15, z); m.rotation.set(rand(-0.5, 0.5), 0, rand(-0.4, 0.4)); m.castShadow = true; scene.add(m); }
+    else addBox(x, z, 0.7, 0.18, 0.5, mat, 0.1);
+  }
 }
 const mapImg = document.createElement('canvas'); mapImg.width = mapImg.height = 440;
 drawCity(mapImg.getContext('2d'), 2, false);
@@ -994,14 +1351,17 @@ function spawnZombie(pos) {
 const bloodGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1), bloodMat = new THREE.MeshBasicMaterial({ color: 0x6e0b0b });
 const parts = [], tracers = [];
 function blood(p, n) {
-  for (let i = 0; i < n; i++) {
-    const m = new THREE.Mesh(bloodGeo, bloodMat); m.position.copy(p); scene.add(m);
-    parts.push({ m, v: new V3(rand(-2.5, 2.5), rand(1, 4), rand(-2.5, 2.5)), life: rand(0.5, 0.9) });
+  const cap = QUALITY === 'low' ? Math.min(n, 5) : QUALITY === 'medium' ? Math.min(n, 10) : n;
+  for (let i = 0; i < cap; i++) {
+    const m = fxTake('blood', bloodSpriteMat);
+    m.position.copy(p); m.position.x += rand(-0.1, 0.1); m.position.z += rand(-0.1, 0.1);
+    const sc = rand(0.18, 0.42); m.scale.set(sc, sc * 1.3, 1); scene.add(m);
+    parts.push({ m, v: new V3(rand(-2.2, 2.2), rand(1.2, 4.2), rand(-2.2, 2.2)), life: rand(0.45, 0.85), kind: 'blood', fade: true });
   }
 }
 function tracer(a, b) {
   const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
-  const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffd890, transparent: true, opacity: 0.9 }));
+  const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffe8b0, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
   scene.add(l); tracers.push({ l, life: 0.07 });
 }
 const lockRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 24), new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: 0.85, depthTest: false }));
@@ -1846,7 +2206,7 @@ function setupStage4() {
   setTractor(true); car.pos.set(VX - 38, 0, -4.6); car.heading = Math.PI / 2; car.speed = 0; car.g.position.copy(car.pos); car.g.rotation.set(0, car.heading, 0);
   APT.rescued = true; survPose(false); APT.surv.g.visible = false;
   for (let k = 0; k < 16; k++) { let p, n = 0; do p = villagePoint(); while (p.distanceTo(player.pos) < 30 && ++n < 60); spawnZombie(p); }
-  scene.fog.color.setHex(0x232b33); scene.background.setHex(0x232b33); scene.fog.density = 0.022; amb.intensity = 0.9; amb.color.setHex(0x5a6478); moon.intensity = 0.55;
+  scene.fog.color.setHex(0x232b33); if (scene.background && scene.background.setHex) scene.background.setHex(0x232b33); scene.fog.density = 0.022; amb.intensity = 0.9; amb.color.setHex(0x5a6478); moon.intensity = 0.55;
 }
 function fixTractor() {
   if (S4.parts < 3) { playS('punch', 0.3, 1.4); toast(`부품이 부족하다 · ${S4.parts}/3`, 1800, '#ff8a5a'); return; }
@@ -2423,7 +2783,7 @@ function reset() {
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
   setPower(false); bossBar.hidden = true;
-  scene.fog.color.setHex(FOG); scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
+  scene.fog.color.setHex(QUALITY === 'low' ? FOG : 0x3a2c24); if (scene.background && scene.background.setHex) scene.background.setHex(QUALITY === 'low' ? FOG : 0x2c2018); scene.fog.density = QUALITY === 'high' ? 0.014 : QUALITY === 'medium' ? 0.018 : 0.028; moon.intensity = 0.32; setTractor(false); if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
   Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: 0, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
   Object.assign(player, { facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
@@ -2528,17 +2888,28 @@ function setWeapon(next) {
 // ---------- melee combo + roll ----------
 const trailGeo = new THREE.RingGeometry(0.9, 2.3, 28, 1, -1.25, 2.5);
 function slashTrail(step) {
-  const m = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(step === 2 ? 3 : 1.6, step === 2 ? 2.2 : 2.2, step === 2 ? 1.2 : 3), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  m.position.set(player.pos.x, step === 2 ? 0.5 : 1.15, player.pos.z);
-  m.rotation.order = 'YXZ'; m.rotation.y = player.facing + Math.PI / 2; m.rotation.x = -Math.PI / 2 + (step === 1 ? 0.5 : step === 0 ? -0.35 : 0);
-  if (step === 1) m.rotation.z = Math.PI;
-  scene.add(m); fxMeshes.push({ m, life: 0.22, max: 0.22, grow: step === 2 ? 1.6 : 0.15 });
+  const cols = step === 2 ? [[4, 2.4, 1.0], [3, 1.2, 0.4]] : step === 1 ? [[2.2, 2.6, 4], [1.4, 1.8, 3]] : [[1.8, 2.4, 3.6], [2.6, 2.2, 1.4]];
+  const nArc = QUALITY === 'low' ? 1 : 2;
+  for (let i = 0; i < nArc; i++) {
+    const col = cols[i % cols.length];
+    const m = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(col[0], col[1], col[2]), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(player.pos.x, (step === 2 ? 0.55 : 1.15) + (i ? 0.18 : 0), player.pos.z);
+    m.rotation.order = 'YXZ'; m.rotation.y = player.facing + Math.PI / 2 + (i ? 0.08 : 0);
+    m.rotation.x = -Math.PI / 2 + (step === 1 ? 0.5 : step === 0 ? -0.35 : 0) + (i ? -0.12 : 0);
+    if (step === 1) m.rotation.z = Math.PI;
+    m.scale.set(1.15 + i * 0.2, 1, 1);
+    scene.add(m); fxMeshes.push({ m, life: step === 2 ? 0.38 : 0.28, max: step === 2 ? 0.38 : 0.28, grow: step === 2 ? 2.1 : 0.45 });
+  }
 }
 const fxMeshes = [];
 const sparkMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.2, 1), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
 function sparks(p, n) {
-  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(bloodGeo, sparkMat); m.scale.setScalar(0.5); m.position.copy(p); scene.add(m);
-    parts.push({ m, v: new V3(rand(-5, 5), rand(1, 5), rand(-5, 5)), life: rand(0.15, 0.3) }); }
+  const cap = QUALITY === 'low' ? Math.min(n, 4) : n;
+  for (let i = 0; i < cap; i++) {
+    const m = fxTake('spark', sparkSpriteMat);
+    m.position.copy(p); const sc = rand(0.12, 0.28); m.scale.set(sc, sc, 1); scene.add(m);
+    parts.push({ m, v: new V3(rand(-6, 6), rand(1.5, 6), rand(-6, 6)), life: rand(0.12, 0.28), kind: 'spark', fade: true });
+  }
 }
 function attack() {
   if (player.act === 'roll') return;
@@ -2547,7 +2918,7 @@ function attack() {
 }
 function startAttack(step) {
   player.combo = step; player.act = step === 2 ? 'kick' : 'slash'; player.actDur = step === 2 ? 0.62 : 0.42; player.actT = player.actDur;
-  player.hitDone = false; player.comboWin = 0; player.queued = false;
+  player.hitDone = false; player.comboWin = 0; player.queued = false; showCombo(step);
   const t = player.target;
   if (t && t.pos.distanceTo(player.pos) < 5.5) player.facing = Math.atan2(t.pos.x - player.pos.x, t.pos.z - player.pos.z);
   const fx = Math.sin(player.facing), fz = Math.cos(player.facing);
@@ -2570,7 +2941,9 @@ function meleeDamage(step) {
     else { const pk = z.boss ? 0.02 : 0.15; z.pos.x += nx * push * pk; z.pos.z += nz * push * pk; collide(z.pos, 0.4); z.stun = step === 2 ? 1.0 : 0.4;
       if (z.h.rec) { z.h.rec.cur = null; fadeTo(z.h.rec, 'HitRecieve', 0.05, true); z.punchT = z.stun; } }
   }
-  if (n) { sfx.slashHit(step); shake = step === 2 ? 0.3 : 0.15; state.hitstop = step === 2 ? 0.12 : 0.06; }
+  if (n) { sfx.slashHit(step); shake = step === 2 ? 0.42 : 0.2; state.hitstop = step === 2 ? 0.16 : 0.08;
+    if (killed) { flashCrit(step === 2 ? 140 : 80); if (step === 2) state.slowMo = Math.max(state.slowMo || 0, 0.55); }
+  }
   if (killed >= 2) toast(killed + '마리 동시 처치!', 900, '#e0a84a'); else if (killed && step === 2) toast('피니시!', 600, '#e0a84a');
   for (const z of zombies) if (!z.dead && z.pos.distanceTo(player.pos) < 14) z.alert = Math.max(z.alert, 3);
 }
@@ -2583,6 +2956,7 @@ function roll() {
   if (Math.hypot(ix, iy) > 0.1) { const l = Math.hypot(ix, iy); dx = (f.x * iy - f.z * ix) / l; dz = (f.z * iy + f.x * ix) / l; }
   else { dx = Math.sin(player.facing); dz = Math.cos(player.facing); }
   player.act = 'roll'; player.actDur = player.actT = 0.55; player.rollDir = new V3(dx, 0, dz); player.facing = Math.atan2(dx, dz);
+  rollDust(player.pos);
   player.st = Math.max(0, player.st - (wasRunning ? 8 : 12)); player.rollBoost = wasRunning ? 1.25 : 1; player.rollCd = wasRunning ? 0.5 : 0.75; player.reload = 0; $('reload').hidden = true; sfx.roll();
   playSeg('Roll', 0.04, 0.86, 0.6, 0.05);
 }
@@ -2640,6 +3014,9 @@ function muzzleFlash() {
 }
 function killZombie(z, label) {
   z.dead = true; z.deadT = 0; state.kills++;
+  if (!z.fly) z.fly = new V3((Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2); else z.fly.y = Math.max(z.fly.y, 1.8);
+  z.tumble = rand(2.5, 5.5) * (Math.random() < 0.5 ? -1 : 1);
+  if (z.boss || z.s4boss || z.s3boss || z.dog) { state.slowMo = Math.max(state.slowMo || 0, 0.7); flashCrit(180); shake = Math.max(shake, 0.55); }
   if (z.s4boss) { S4.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 34); shake = 0.6; setTimeout(() => toast('거대 농부 처치! 헬기가 내려온다', 2600, '#6cff9a'), 50); updateHud(true); }
   else if (z.s3boss) { S3.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 0.8, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('터널 괴물 처치! 열차가 다시 들어온다', 2600, '#6cff9a'), 50); updateHud(true); }
   else if (z.dog) { APT.dogDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 0.8, z.pos.z), 24); shake = 0.4; setTimeout(() => toast('좀비견 처치! 출구로 탈출하라', 2400, '#6cff9a'), 50); updateHud(true); }
@@ -2663,7 +3040,7 @@ function toggleCar() {
     player.pos.y = 0;
     player.inCar = false; P.g.visible = true; car.speed = 0;
   } else if (player.pos.distanceTo(car.pos) < 3.6) {
-    player.inCar = true; P.g.visible = false; player.reload = 0; $('reload').hidden = true;
+    player.inCar = true; P.g.visible = false; player.reload = 0; player.act = null; player.actT = 0; player.queued = false; $('reload').hidden = true;
     toast('시동이 걸렸다', 900);
   }
 }
@@ -2918,7 +3295,7 @@ function updateZombies(dt) {
     const z = zombies[i], g = z.h.g;
     if (z.dead) {
       z.deadT += dt;
-      if (z.fly) { z.pos.addScaledVector(z.fly, dt); z.fly.multiplyScalar(Math.max(0, 1 - dt * 3.5)); collide(z.pos, 0.4); }
+      if (z.fly) { z.fly.y -= 14 * dt; z.pos.addScaledVector(z.fly, dt); if (z.pos.y < 0) { z.pos.y = 0; if (z.fly.y < 0) z.fly.y *= -0.22; } z.fly.multiplyScalar(Math.max(0, 1 - dt * 3.2)); collide(z.pos, 0.4); if (z.tumble) g.rotation.z += z.tumble * dt; }
       if (z.h.rec) { fadeTo(z.h.rec, 'Death', 0.12, true); z.h.rec.mixer.update(dt); }
       else g.rotation.x = -Math.min(1, z.deadT * 2.6) * Math.PI / 2 * 0.98;
       if (z.deadT > 4) g.position.y -= dt * 0.6;
@@ -3086,7 +3463,8 @@ function updateFx(dt) {
     const p = parts[i]; p.life -= dt; p.v.y -= 12 * dt; p.m.position.addScaledVector(p.v, dt);
     if (p.m.position.y < 0.05) { p.m.position.y = 0.05; p.v.set(0, 0, 0); }
     if (p.spin) { p.m.rotation.x += dt * 20; p.m.rotation.y += dt * 13; }
-    if (p.life <= 0) { scene.remove(p.m); parts.splice(i, 1); }
+    if (p.fade && p.m.material) p.m.material.opacity = Math.max(0, p.life * 2);
+    if (p.life <= 0) { if (p.kind) fxRelease(p.kind, p.m); else scene.remove(p.m); parts.splice(i, 1); }
   }
   for (let i = tracers.length - 1; i >= 0; i--) { const t = tracers[i]; t.life -= dt; if (t.life <= 0) { scene.remove(t.l); t.l.geometry.dispose(); t.l.material.dispose(); tracers.splice(i, 1); } }
   if (state.muzzleT > 0) { state.muzzleT -= dt; if (state.muzzleT <= 0) { muzzle.intensity = 0; flashSprite.visible = false; } }
@@ -3307,7 +3685,8 @@ function start(n) {
 }
 $('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) stageAd(() => start(2)); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
-  loadModels().then(() => { setupHero(); setupSurv(); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false; }); }
+  loadModels().then(() => { setupHero(); setupSurv(); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
+    setTimeout(() => { try { loadPhotorealEnv(); } catch (e) { console.warn(e); } }, 200); }); }
 
 // ---------- loop ----------
 let last = performance.now(), mmT = 0;
@@ -3317,6 +3696,8 @@ function frame(now) {
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   updateFlashes(dt);
   if (state.hitstop > 0) { state.hitstop -= dt; dt *= 0.08; }
+  if (state.slowMo > 0) { state.slowMo -= dt; dt *= 0.32; }
+  updateContacts();
   if (state.mode === 'play') {
     state.t += dt; player.fireCd -= dt; player.aimHold -= dt;
     updatePlayer(dt);
@@ -3359,7 +3740,8 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver };
+window.__game = { powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
 
