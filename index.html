@@ -991,10 +991,10 @@ function loadSamples() {
     }).catch(() => {});
   }
 }
-function playS(n, vol = 1, rate = 1, delay = 0, wet = 0) {
+function playS(n, vol = 1, rate = 1, delay = 0, wet = 0, pan = 0) {
   const pool = SAMPLES[n]; if (!AC || !pool || !pool.length) return false;
   const s = AC.createBufferSource(); s.buffer = pool[Math.floor(Math.random() * pool.length)]; s.playbackRate.value = rate;
-  const g = AC.createGain(); g.gain.value = vol; s.connect(g).connect(master); if (wet && rev) { const w = AC.createGain(); w.gain.value = wet; g.connect(w).connect(rev); } s.start(AC.currentTime + delay); return true;
+  const g = AC.createGain(); g.gain.value = vol; if (pan && AC.createStereoPanner) { const pn = AC.createStereoPanner(); pn.pan.value = clamp(pan, -1, 1); s.connect(pn).connect(g); } else s.connect(g); g.connect(master); if (wet && rev) { const w = AC.createGain(); w.gain.value = wet; g.connect(w).connect(rev); } s.start(AC.currentTime + delay); return true;
 }
 function gunshot() {
   if (!AC) return; const t = AC.currentTime;
@@ -1119,8 +1119,8 @@ const sfx = {
   roll() { playS('gear', 0.6, 1.2); noiseHit(700, 0.25, 0.3, 'bandpass'); },
   step(run) { if (playS(run ? 'stepr' : 'stepw', run ? 0.45 : 0.32, rand(0.92, 1.08))) return; noiseHit(run ? 520 : 380, run ? 0.11 : 0.07, 0.05); },
   thud() { tone('sine', 90, 40, 0.5, 0.2); noiseHit(300, 0.4, 0.15); },
-  groan(v) {
-    if (!AC || v < 0.03) return; if (playS('groan', 0.6 * v, rand(0.85, 1.1), 0, 0.3)) return; const o = AC.createOscillator(); o.type = 'sawtooth'; const t = AC.currentTime, base = rand(60, 95);
+  groan(v, pan = 0) {
+    if (!AC || v < 0.03) return; if (playS('groan', 0.6 * v, rand(0.85, 1.1), 0, 0.3, pan)) return; const o = AC.createOscillator(); o.type = 'sawtooth'; const t = AC.currentTime, base = rand(60, 95);
     o.frequency.setValueAtTime(base, t); o.frequency.linearRampToValueAtTime(base * rand(0.7, 1.3), t + 0.9);
     const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; const g = AC.createGain(); o.connect(f).connect(g).connect(master);
     env(g, 0.25 * v, 0.15, 0.8); o.start(); o.stop(t + 1.1);
@@ -2389,7 +2389,11 @@ function updateZombies(dt) {
     g.rotation.z = Math.sin(z.phase * 0.5) * 0.08;
     }
     // groan
-    z.groan -= dt; if (z.groan <= 0) { z.groan = rand(3, 9); if (chasing) sfx.groan(clamp(1 - dist / 30, 0, 1)); }
+    z.groan -= dt; if (z.groan <= 0) { z.groan = chasing ? rand(3, 8) : rand(6, 14);
+      // hear it before you see it: idle zombies murmur nearby, chasers louder; panned to the side they're on
+      const hv = chasing ? clamp(1 - dist / 30, 0, 1) : clamp(1 - dist / 16, 0, 1) * 0.45;
+      const ang = Math.atan2(z.pos.x - player.pos.x, z.pos.z - player.pos.z) - cam.yaw, pan = -Math.sin(ang) * 0.85;
+      if (!player.inCar || chasing) sfx.groan(hv, pan); }
     // attack
     z.atk -= dt;
     const reach = player.inCar ? 2.6 : z.dog ? 1.9 : z.pup ? 1.2 : z.boss ? 2.3 : 1.3;
@@ -2734,6 +2738,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 reset(); state.mode = 'title';
 requestAnimationFrame(frame);
 window.hitFlash = hitFlash;
+window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
 window.__game = { vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver };
 })();
