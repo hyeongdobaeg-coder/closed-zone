@@ -2739,7 +2739,7 @@ function updateStage7(dt) {
   if (S7.inSafe) { S7.filter = Math.min(100, S7.filter + 35 * dt); if (!wasSafe) { toast('정화 구역 · 필터 충전 중', 1100, '#5ab8ff'); if (AC) tone('sine', 520, 780, 0.06, 0.3); } }
   else S7.filter = Math.max(0, S7.filter - dt * (100 / 70) - (S7.inCloud ? 14 * dt : 0));
   S7.dmgT -= dt;
-  if (S7.dmgT <= 0 && (S7.filter <= 0 || S7.inCloud) && state.mode === 'play') { S7.dmgT = 1; const d = (S7.filter <= 0 ? 5 : 0) + (S7.inCloud ? 4 : 0); player.hp -= d; hurtFlash(0.35); sfx.hurt(); updateHud(); if (player.hp <= 0) return gameOver(); }
+  if (S7.dmgT <= 0 && (S7.filter <= 0 || S7.inCloud) && state.mode === 'play' && !(player.invT > 0)) { S7.dmgT = 1; const d = (S7.filter <= 0 ? 5 : 0) + (S7.inCloud ? 4 : 0); player.hp -= d; hurtFlash(0.35); sfx.hurt(); updateHud(); if (player.hp <= 0) return gameOver(); }
   S7.warnT -= dt; if (S7.filter < 25 && !S7.inSafe && S7.warnT <= 0) { S7.warnT = 6; toast(S7.filter <= 0 ? '필터가 다 됐다! 숨이 막힌다 · 정화 구역으로!' : '방독면 필터가 얼마 안 남았다', 1800, '#a0ff60'); if (AC) for (let i = 0; i < 3; i++) setTimeout(() => tone('square', 980, 980, 0.05, 0.08), i * 160); }
   $('gasFill').style.transform = `scaleX(${S7.filter / 100})`; $('gasBar').classList.toggle('low', S7.filter < 25);
   $('gasFx').style.opacity = Math.min(0.9, (S7.filter < 30 ? (30 - S7.filter) / 30 * 0.75 : 0) + (S7.inCloud ? 0.45 : 0));
@@ -3563,7 +3563,7 @@ function reset() {
   setPower(false); bossBar.hidden = true;
   scene.fog.color.setHex(FOG); if (scene.background && scene.background.setHex) scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); amb.intensity = 0.6; amb.color.setHex(0x3c4660); hemi.intensity = 0.35; player.lightOff = false; if (S5.fireL) { S5.fireL.visible = S5.lotL.visible = false; } for (const l of S6.lights) l.visible = false; for (const l of S7.lights) l.visible = false; if (S7.fogG) S7.fogG.visible = false; clearClouds(); $('gasFx').style.opacity = 0; S7.ride = 0; S6.ride = 0; S6.boomT = 0; if (S6.boomL) S6.boomL.intensity = 0; if (S6.boomS) S6.boomS.material.opacity = 0; if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
   Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: 0, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
-  Object.assign(player, { facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
+  Object.assign(player, { invT: 0, facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
   car.pos.set(20, 0, 2); car.heading = 0; car.speed = 0; car.g.rotation.set(0, 0, 0); car.g.position.copy(car.pos);
   cam.yaw = 0; cam.pitch = 0.28;
@@ -4195,6 +4195,7 @@ function updateZombies(dt) {
       z.atk = player.inCar ? 1.5 : z.tank ? 1.6 : z.dog ? 1.15 : z.pup ? 0.75 : z.boss ? 1.7 : 1.1;
       if (z.h.rec) { fadeTo(z.h.rec, 'Punch_Right', 0.1, true); z.h.rec.actions.Punch_Right.timeScale = 1.6; z.punchT = 0.55; }
       const dmg = player.inCar ? (z.s4boss ? 10 : 5) : z.s5boss ? 15 : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : z.tank ? rand(16, 20) : z.crawl ? rand(6, 9) : rand(9, 14);
+      if (player.invT > 0) continue;
       const dmgK = 0.75 * (state.stage === 6 && !player.inCar ? 0.7 : 1);
       if (!player.inCar && dist > 0.01) { const want = Math.atan2(-dx, -dz); if (Math.abs(angDiff(cam.yaw, want)) > 0.45) { cam.turnTo = want; cam.turnT = 0.3; if (!player.act || player.act === 'shoot') player.facing = want; } }
       if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
@@ -4264,6 +4265,7 @@ function updateCamera(dt) {
   }
   VM.visible = false;
   heroFill.position.set(camera.position.x * 0.6 + player.pos.x * 0.4, 2.4, camera.position.z * 0.6 + player.pos.z * 0.4); heroFill.visible = !player.inCar;
+  if (player.invT > 0) { player.invT -= dt; if (!player.inCar && !player.fp && state.mode === 'play') P.g.visible = player.invT <= 0 || Math.sin(player.invT * 22) > -0.3; }
   if (cam.turnT > 0) { cam.turnT -= dt; cam.yaw += angDiff(cam.yaw, cam.turnTo) * Math.min(1, dt * 18); if (!player.act) player.facing = cam.yaw; }
   let pivot, dist, h;
   if (player.inCar) {
@@ -4445,11 +4447,20 @@ function revive() {
   state.revived = (state.revived | 0) + 1;
   Object.assign(player, { hp: 100, st: 100, act: null, actT: 0, combo: 0, queued: false, hurtCd: 0 });
   if (player.ammo + player.reserve < 8) player.reserve += 8;
-  for (const z of zombies) { if (z.dead) continue; const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, d = Math.hypot(dx, dz);
-    if (d < 9) { const k = 9 / Math.max(d, 0.01); z.pos.x = player.pos.x + dx * k; z.pos.z = player.pos.z + dz * k; collide(z.pos, 0.4); z.stun = 2; } }
+  // safe restart (person, 12/5): outdoors, move to the nearby spot farthest from zombies; then push the rest back, stun them and give 4s of invulnerability
+  const fixed = player.inCar || player.floor > 0 || (state.stage === 5 && S5.inT) || (state.stage === 6 && player.pos.z < -60);
+  if (!fixed) { const minZ = p => { let m = 1e9; for (const z of zombies) if (!z.dead && !z.sleep) m = Math.min(m, z.pos.distanceTo(p)); return m; };
+    let best = null, bs = minZ(player.pos);
+    const cands = state.stage === 7 ? S7.stations.map(st => new V3(st.x + 1.5, 0, st.z + 1.5)) : [];
+    for (let n = 0; n < 60; n++) { const p = roadPoint(), d = p.distanceTo(player.pos); if (d > 8 && d < 55) cands.push(p); }
+    for (const p of cands) { const m = minZ(p); if (m > bs + 3) { bs = m; best = p; } }
+    if (best) { player.pos.set(best.x, 0, best.z); collide(player.pos, 0.45); cam.pv = null; } }
+  for (const z of zombies) { if (z.dead) continue; const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, d = Math.hypot(dx, dz), R = z.boss ? 18 : 14;
+    if (d < R) { const k = R / Math.max(d, 0.01); z.pos.x = player.pos.x + dx * k; z.pos.z = player.pos.z + dz * k; collide(z.pos, 0.4); } if (d < 30) { z.stun = 3; z.atk = Math.max(z.atk, 1.5); } }
+  player.invT = 4; if (state.stage === 7) { S7.filter = 100; clearClouds(); }
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('hurt').style.opacity = 0;
   if (AC && AC.state === 'suspended') AC.resume();
-  state.mode = 'play'; updateHud(true); toast('다시 일어났다', 1600);
+  state.mode = 'play'; updateHud(true); toast('다시 일어났다 · 안전한 곳 · 4초 무적', 2000, '#6cff9a');
 }
 function win() {
   state.mode = 'over';
@@ -4581,7 +4592,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
