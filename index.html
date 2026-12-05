@@ -62,7 +62,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #minimap{position:absolute;top:max(10px,env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));width:118px;height:118px;border-radius:50%;
   border:1px solid rgba(255,255,255,.2);background:rgba(5,7,10,.7)}
 #toast{position:absolute;left:50%;top:34%;transform:translateX(-50%);font-family:var(--display);font-size:24px;letter-spacing:.04em;
-  text-shadow:0 2px 12px #000;opacity:0;transition:opacity .25s;white-space:nowrap}
+  text-shadow:0 2px 12px #000;opacity:0;transition:opacity .25s;white-space:normal;width:max-content;max-width:84vw;text-align:center;line-height:1.3}
 #toast.on{opacity:1}
 #prompt{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-size:14px;background:var(--panel);padding:6px 12px;border:1px solid rgba(255,255,255,.18)}
 #reload{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:120px;height:4px;background:rgba(255,255,255,.12)}
@@ -2419,6 +2419,10 @@ function buildMountain() {
     const elM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.1, 0.2) });
     for (let z = MZT - 14, k = 0; z > MZE + 6; z -= 18, k++) { const sx = k % 2 ? 1 : -1, b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.5), elM.clone()); b.position.set(W(sx * 6.9), 2.6, z); scene.add(b);
       const d = decal(W(sx * 5.2), z, 7, 0xff7a20, 0.32); S5.elights.push({ b, d, seed: Math.random() * 50, bad: Math.random() < 0.35 }); }
+    { const rg = new THREE.BoxGeometry(0.18, 0.06, 0.18), rm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, 0.5) }), wm = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.9, 1.4) }), wg = new THREE.BoxGeometry(0.06, 0.1, 0.6), n = Math.floor(len / 5);
+      const ri = new THREE.InstancedMesh(rg, rm, n * 2), wi = new THREE.InstancedMesh(wg, wm, n * 2), mt = new THREE.Matrix4(); let k = 0;
+      for (let i = 0; i < n; i++) { const z = MZT - 2 - i * 5; for (const sx of [-1, 1]) { mt.makeTranslation(W(sx * 4.6), 0.03, z); ri.setMatrixAt(k, mt); mt.makeTranslation(W(sx * 6.96), 0.55, z); wi.setMatrixAt(k, mt); k++; } }
+      ri.frustumCulled = wi.frustumCulled = false; scene.add(ri, wi); }
     for (let z = MZT - 40; z > MZE + 10; z -= 44) { const ex = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), textPlate('비상구 →', 200, 70, '#0a6a2a', '#e8ffe8', 34)); ex.material.emissive.setRGB(1.3, 1.3, 1.3); ex.material.emissiveMap = ex.material.map; ex.position.set(W(-6.98), 2.2, z); ex.rotation.y = Math.PI / 2; scene.add(ex); }
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.95, 1.35), fog: false })); glow.position.set(W(0), 3.5, MZE - 0.4); scene.add(glow);
     decal(W(0), MZE + 3, 16, 0x9ac0ff, 0.45);
@@ -3008,10 +3012,10 @@ function updateStage5(dt) {
   if (S5.open > 0 && S5.open < 1) { S5.open = Math.min(1, S5.open + dt / 3); S5.shutter.position.y = 3.4 + 6.6 * S5.open; if (Math.random() < dt * 6) shake = Math.max(shake, 0.06); if (AC && Math.random() < dt * 5) tone('square', 90, 80, 0.03, 0.08); }
   if (S5.gen && AC && Math.random() < dt * 3 && Math.hypot(player.pos.x - MX - M5.gen[0], player.pos.z - M5.gen[1]) < 18) tone('sawtooth', 42, 40, 0.04, 0.2);
   const inT = player.pos.z < MZT - 0.5;
-  if (inT && !S5.told) { S5.told = true; toast('잠든 좀비들… 빛을 비추거나 뛰면 깨어난다 · 손전등을 끄고(L) 검으로 조용히 처치하라', 4600, '#ffd040'); }
+  if (inT && !S5.told) { S5.told = true; toast('잠든 좀비들… 빛이나 발소리에 깨어난다 · 손전등을 끄고 검으로 조용히', 4200, '#ffd040'); }
   if (inT !== S5.inT) { S5.inT = inT; updateHud(true); }
   S5.dark += ((inT ? 1 : 0) - S5.dark) * Math.min(1, dt * 1.5);
-  amb.intensity = 0.6 * (1 - S5.dark * 0.86); hemi.intensity = 0.35 * (1 - S5.dark * 0.9); moon.intensity = 0.32 * (1 - S5.dark * 0.92);
+  amb.intensity = 0.6 * (1 - S5.dark * 0.72); hemi.intensity = 0.35 * (1 - S5.dark * 0.8); moon.intensity = 0.32 * (1 - S5.dark * 0.92);
   for (const e of S5.elights) { const on = e.bad ? (Math.sin(state.t * 13 + e.seed) > 0.2 || Math.random() < 0.1 ? 1 : 0.08) : 1; e.b.material.color.setRGB(2.6 * on, 1.1 * on, 0.2 * on); e.d.material.opacity = 0.32 * on; }
   if (!S5.ride && player.pos.z < MZE + 9) stage5Clear();
 }
@@ -4258,7 +4262,7 @@ function updateCamera(dt) {
     pivot = new V3(car.pos.x, 1.9, car.pos.z); dist = 9.5; h = 0.32;
   } else {
     const f = aimDir(); const rx = -f.z, rz = f.x;
-    pivot = new V3(player.pos.x + rx * 0.42, 1.3, player.pos.z + rz * 0.42); dist = 2.1;
+    const tun = state.stage === 5 && S5.inT; pivot = new V3(player.pos.x + rx * (tun ? 0.62 : 0.42), tun ? 1.7 : 1.3, player.pos.z + rz * (tun ? 0.62 : 0.42)); dist = tun ? 3.3 : 2.1;
   }
   const p = cam.pitch + (h || 0) * 0.3;
   const dir = new V3(-Math.sin(cam.yaw) * Math.cos(p), Math.sin(p), -Math.cos(cam.yaw) * Math.cos(p));
