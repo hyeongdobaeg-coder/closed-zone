@@ -1682,6 +1682,7 @@ const VX = -700, VH = 86; // village centre x (z centre is 0) and half size of t
 const S4 = { parts: 0, fixed: false, cleared: false, radio: false, t: 45, spawnT: 0, bossSpawned: false, bossDead: false, boss: null, arrived: false, ride: false, push: -1, truck: null, truckCol: null, heli: null, rotor: null, trotor: null, heliLight: null, radioLamp: null };
 const V4 = { houses: [], paddies: [[-84, -22, 44, 72], [22, 84, 44, 72], [24, 84, -80, -30], [-84, -24, -80, -34]], partSpots: [[-20, -21], [21, -20], [-21, 21], [22, 22], [-6, 44], [40, -4], [-40, 7], [27, 76], [-46, -26], [44, 22], [-60, 20], [60, -18]] };
 const PART_NAMES = ['점화 플러그', '구동 벨트', '연료통'];
+const LZX = 76, LZZ = 8; // hillside clearing where the heli can land (local coords)
 function drawVillage(g, s, mini) {
   const P = v => (v + 100) * s;
   g.fillStyle = mini ? '#1c2418' : '#2b3424'; g.fillRect(0, 0, 200 * s, 200 * s);
@@ -1741,7 +1742,8 @@ function buildVillage() {
     const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 7, 6), aptMats.steel); fp.position.set(W(-11.5), 3.5, -74.5); scene.add(fp);
     // H pad
     const hp = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g2, cw) => { g2.fillStyle = '#3a3a36'; g2.fillRect(0, 0, cw, cw); g2.strokeStyle = '#d8d0b0'; g2.lineWidth = 6; g2.beginPath(); g2.arc(64, 64, 56, 0, 7); g2.stroke(); g2.fillStyle = '#e8e0c0'; g2.font = 'bold 80px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('H', 64, 68); }), transparent: true, opacity: 0.85 }));
-    hp.rotation.x = -Math.PI / 2; hp.position.set(W(0), 0.03, -53); scene.add(hp);
+    hp.rotation.x = -Math.PI / 2; hp.position.set(W(LZX), 0.03, LZZ); hp.scale.setScalar(1.3); scene.add(hp);
+    S4.flares = []; for (const [fx, fz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.4, 0.2) })); f.position.set(W(LZX + fx), 0.15, LZZ + fz); f.visible = false; scene.add(f); const d = decal(W(LZX + fx), LZZ + fz, 4, 0xff3a1a, 0); S4.flares.push({ f, d }); }
     // the wrecked truck in the gate
     const tg = new THREE.Group(), tm = new THREE.MeshStandardMaterial({ color: 0x2c4a6a, roughness: 0.5, metalness: 0.5, envMap: ENV }), rust = new THREE.MeshStandardMaterial({ color: 0x5a3a24, roughness: 0.9 });
     const cab = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.8, 2.3), tm); cab.position.set(-2.6, 1.2, 0); const bed = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.9, 2.4), rust); bed.position.set(1.0, 0.8, 0);
@@ -1770,9 +1772,10 @@ function buildVillage() {
       const cb = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.1), poleM); cb.position.set(W(4.6), 7.5, z); scene.add(cb); tops.push(z); }
     const wv = []; for (const dx of [-0.7, 0.7]) for (let i = 0; i < tops.length - 1; i++) for (let k = 0; k < 6; k++) { const a = k / 6, b = (k + 1) / 6, s = t => 7.5 - Math.sin(t * Math.PI) * 0.6; wv.push(W(4.6 + dx), s(a), tops[i] + a * 14, W(4.6 + dx), s(b), tops[i] + b * 14); }
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wv, 3)); scene.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x101010 })));
-    for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, r = 80 + Math.random() * 6, x = Math.cos(a) * r * 1.05, z = Math.sin(a) * r; if (Math.abs(x) < 22 && z > 70) continue; tree(W(clamp(x, -85, 85)), clamp(z, -85, 85)); }
+    for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, r = 80 + Math.random() * 6, x = Math.cos(a) * r * 1.05, z = Math.sin(a) * r; if (Math.abs(x) < 22 && z > 70) continue; if (Math.hypot(x - LZX, z - LZZ) < 11) continue; tree(W(clamp(x, -85, 85)), clamp(z, -85, 85)); }
     const persM = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.5, emissive: 0x3a1200 });
     for (const [x, z] of [[-20, -8], [20, -7], [-8, 20], [24, 30], [-36, 24], [40, 4]]) { tree(W(x), z); for (let k = 0; k < 7; k++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), persM); p.position.set(W(x) + rand(-1.2, 1.2), rand(2.6, 4.4), z + rand(-1.2, 1.2)); scene.add(p); } }
+    for (const [x, z] of [[-1.7, -26], [1.8, -13], [24, 1.7], [42, -1.8], [60, 1.6]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.3, 16).rotateX(Math.PI / 2), baleM); b.position.set(W(x), 0.8, z); b.rotation.y = Math.random(); b.castShadow = true; scene.add(b); addCol(W(x), z, 1.7, 1.7); }
     for (const [x, z] of [[-2.2, 50], [3.4, 22]]) wreck(W(x + (x < 0 ? -1 : 1) * 0.5), z, false); }
   // rescue helicopter (hidden until called)
   { const hg = new THREE.Group(), wm = new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.35, metalness: 0.4, envMap: ENV }), rm = new THREE.MeshStandardMaterial({ color: 0xd04a18, roughness: 0.4, metalness: 0.3 }), dm = aptMats.dark;
@@ -1826,14 +1829,14 @@ function villagePoint() {
 function setupStage4() {
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
-  Object.assign(S4, { parts: 0, fixed: false, cleared: false, radio: false, t: 45, spawnT: 0, bossSpawned: false, bossDead: false, boss: null, arrived: false, ride: false, push: -1 });
+  Object.assign(S4, { lz: false, hv: 0, dn: 0, parts: 0, fixed: false, cleared: false, radio: false, t: 45, spawnT: 0, bossSpawned: false, bossDead: false, boss: null, arrived: false, ride: false, push: -1 });
   const RS = SAVE_RESTORE && SAVE_RESTORE.stage === 4 ? SAVE_RESTORE.s4 : null;
   if (RS) { S4.fixed = !!RS.fixed; S4.cleared = !!RS.cleared; S4.parts = S4.fixed ? 3 : Math.min(3, RS.parts | 0); }
   // truck back in the gate (or already pushed aside)
   if (S4.truckCol && colliders.includes(S4.truckCol)) colliders.splice(colliders.indexOf(S4.truckCol), 1);
   if (S4.cleared) { S4.truck.position.set(VX - 8, 0, -49.5); S4.truck.rotation.set(0, 0.5, 0.05); S4.truckCol = addCol(VX - 8, -49.5, 7.6, 5.4); }
   else { S4.truck.position.set(VX, 0, -44); S4.truck.rotation.set(0, 0, 0.05); S4.truckCol = addCol(VX, -44, 7.6, 2.6); }
-  S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; S4.radioLamp.material.color.setRGB(2.4, 0.3, 0.1);
+  S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; S4.radioLamp.material.color.setRGB(2.4, 0.3, 0.1); for (const f of S4.flares) { f.f.visible = false; f.d.material.opacity = 0; }
   const spots = V4.partSpots.slice().sort(() => Math.random() - 0.5);
   for (let i = S4.parts; i < 3; i++) { const [x, z] = spots[i]; const p = new V3(VX + x, 0, z); collide(p, 0.5); addPickup('part', p); pickups[pickups.length - 1].name = PART_NAMES[i]; }
   for (let k = 0; k < 6; k++) addPickup('ammo', villagePoint());
@@ -1851,14 +1854,16 @@ function fixTractor() {
   shake = 0.2; toast('경운기 수리 완료! 타고 마을회관 입구의 트럭을 밀어내라', 3000, '#6cff9a'); updateHud(true);
 }
 function callHeli() {
-  S4.radio = true; S4.t = 45; S4.spawnT = 2; S4.radioLamp.material.color.setRGB(0.3, 2.4, 0.6); music.intensity = 1;
+  S4.radio = true; S4.lz = false; S4.hv = 0; S4.dn = 0; S4.radioLamp.material.color.setRGB(0.3, 2.4, 0.6); music.intensity = 1;
   if (AC) { tone('square', 1200, 1200, 0.05, 0.15); setTimeout(() => tone('square', 900, 900, 0.05, 0.15), 200); setTimeout(() => tone('sawtooth', 300, 200, 0.04, 1.2), 450); }
-  toast('"…여기는 구조 헬기, 들녘마을 회관으로 45초 후 도착한다!"', 3200, '#ffd040');
-  for (const z of zombies) if (!z.dead) z.alert = 999; updateHud(true);
+  toast('"회관 마당은 전깃줄 때문에 못 내린다! 동쪽 끝 공터로 와라!"', 3400, '#ffd040');
+  for (let k = 0; k < 10; k++) { const t = k / 10, p = t < 0.45 ? new V3(VX + rand(-2.5, 2.5), 0, -38 + t / 0.45 * 38) : new V3(VX + (t - 0.45) / 0.55 * 70 + 6, 0, rand(-2.5, 2.5)); collide(p, 0.5); const z = spawnZombie(p); z.alert = 0; }
+  for (const f of S4.flares) { f.f.visible = true; f.d.material.opacity = 0.5; }
+  setTimeout(() => { if (state.stage === 4 && !S4.bossSpawned) spawnFarmerBoss(); }, 2500); updateHud(true);
 }
 function spawnFarmerBoss() {
   S4.bossSpawned = true;
-  ZFORCE_COP = true; const z = spawnZombie(new V3(VX + 10, 0, -49)); ZFORCE_COP = false;
+  ZFORCE_COP = true; const z = spawnZombie(new V3(VX + 12, 0, -34)); ZFORCE_COP = false;
   z.boss = true; z.s4boss = true; z.hp = z.maxHp = 40; z.speed = 2.0; z.alert = 999; z.h.g.scale.setScalar(2.5);
   z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(new THREE.Color(0.75, 0.68, 0.45)); } });
   // straw hat on the head bone
@@ -1868,7 +1873,7 @@ function spawnFarmerBoss() {
     hat.scale.setScalar(k * 2.5); hat.position.set(0, 0.17 * k * 2.5, 0.02 * k * 2.5); head.add(hat); }
   S4.boss = z; state.boss = z;
   for (const e of [0, 0.35]) playS('snarl', 1, 0.4 + e * 0.2, e, 0.6); playS('groan', 1, 0.28, 0.4, 0.8); shake = 0.8;
-  toast('논에서 거대한 농부 좀비가 담을 넘어온다!', 2800, '#ff5a4a');
+  toast('논에서 거대한 농부 좀비가 나타났다! 경운기로 도망쳐라!', 2800, '#ff5a4a');
   $('bossName').textContent = '거대 농부'; bossBar.hidden = false; updateBoss(); updateHud(true);
 }
 function stage4Clear() {
@@ -1894,24 +1899,24 @@ function updateStage4(dt) {
     S4.truck.position.set(VX - 8 * e, 0, -44 - 5.5 * e); S4.truck.rotation.y = 0.5 * e; car.speed = Math.min(car.speed, 1.5); if (Math.random() < dt * 8) shake = Math.max(shake, 0.12);
     if (S4.push >= 1) { S4.cleared = true; S4.truckCol = addCol(VX - 8, -49.5, 7.6, 5.4); saveGame(); toast('입구가 열렸다! 회관 앞 무전기로 구조 요청', 2800, '#6cff9a'); updateHud(true); }
   }
+  if (S4.boss && !S4.boss.dead) { const bz = S4.boss, tg = player.inCar ? car.pos : player.pos, d = bz.pos.distanceTo(tg);
+    bz.speed = player.inCar ? 6.0 : 2.3; bz.alert = 999;
+    /* stuck behind a house: reappear on the road behind the player */
+    bz.stkT = (bz.stkT || 0) + dt; if (!bz.stkP) bz.stkP = bz.pos.clone();
+    if (bz.stkT > 3) { if (bz.pos.distanceTo(bz.stkP) < 1.5 && d > 8) { for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, q = new V3(tg.x + Math.sin(a) * 16, 0, tg.z + Math.cos(a) * 16); if (freeAt(q.x, q.z, 1.2) && !wallBetween(q, tg)) { bz.pos.copy(q); break; } } } bz.stkT = 0; bz.stkP.copy(bz.pos); } }
   if (S4.radio && !S4.arrived) {
-    S4.t -= dt; S4.spawnT -= dt;
-    const alive = zombies.filter(z => !z.dead).length;
-    if (S4.spawnT <= 0 && S4.t > 3 && alive < 22) {
-      S4.spawnT = S4.t > 25 ? 2.2 : 1.5;
-      const sp = [[0, -30], [-9, -37], [9, -37], [-4, -24], [5, -20]][Math.floor(Math.random() * 5)];
-      const p = new V3(VX + sp[0], 0, sp[1]); if (p.distanceTo(player.pos) > 8) { const z = spawnZombie(p); z.alert = 999; }
-    }
     S4.hudT = (S4.hudT || 0) - dt; if (S4.hudT <= 0) { S4.hudT = 0.5; updateHud(true); }
-    if (!S4.bossSpawned && S4.t <= 38) spawnFarmerBoss();
-    if (S4.bossSpawned && !S4.bossDead && S4.t < 12) S4.t = 12;
-    if (S4.t < 14) {
-      const k = clamp(S4.t / 14, 0, 1), e = k * k; hg.visible = true;
-      hg.position.set(VX + 70 * e, 0.05 + 40 * e, -53 - 60 * e); hg.rotation.set(0.12 * e, -0.6 * e, 0);
-      S4.heliLight.intensity = 3.2; if (S4.heliBeam) { S4.heliBeam.visible = e > 0.05; S4.heliBeam.position.set(hg.position.x, hg.position.y + 0.4, hg.position.z + 1.4); S4.heliBeam.lookAt(hg.position.x, 0, hg.position.z + 4); }
-      shake = Math.max(shake, 0.05 * (1 - k)); if (AC && Math.random() < dt * 10) tone('sine', 58, 42, 0.12 * (1 - k * 0.7), 0.09);
+    const LX = VX + LZX, here = player.inCar ? car.pos : player.pos;
+    for (const f of S4.flares) f.d.material.opacity = 0.35 + Math.random() * 0.25;
+    if (!S4.lz && Math.hypot(here.x - LX, here.z - LZZ) < 13) { S4.lz = true; S4.hv = 0; toast(S4.bossDead ? '헬기가 내려온다!' : '헬기가 보인다! 거대 농부를 쓰러뜨려야 내려올 수 있다', 2800, '#ffd040'); updateHud(true); }
+    if (S4.lz) {
+      S4.hv += dt; const k = clamp(S4.hv / 8, 0, 1), e = 1 - (1 - k) * (1 - k); hg.visible = true;
+      let y = 45 + (9 - 45) * e; if (k >= 1 && S4.bossDead) { S4.dn += dt; y = 9 * (1 - clamp(S4.dn / 4, 0, 1)); }
+      hg.position.set(LX - 60 * (1 - e), y + 0.05, LZZ - 70 * (1 - e)); hg.rotation.set(0.12 * (1 - e), -0.6 * (1 - e) + 0.3 * Math.sin(state.t * 0.5) * (S4.dn > 0 ? 0 : 0.2), 0);
+      S4.heliLight.intensity = 3.2; if (S4.heliBeam) { S4.heliBeam.visible = y > 1; S4.heliBeam.position.set(hg.position.x, hg.position.y + 0.4, hg.position.z + 1.4); S4.heliBeam.lookAt(hg.position.x, 0, hg.position.z + 4); }
+      if (AC && Math.random() < dt * 10) tone('sine', 58, 42, 0.1, 0.09);
+      if (S4.dn >= 4) { S4.arrived = true; if (S4.heliBeam) S4.heliBeam.visible = false; toast('헬기 착륙! 생존자와 함께 탑승하라', 2600, '#6cff9a'); updateHud(true); }
     }
-    if (S4.t <= 0) { S4.arrived = true; if (S4.heliBeam) S4.heliBeam.visible = false; toast('헬기 착륙! 생존자와 함께 탑승하라', 2600, '#6cff9a'); updateHud(true); }
   }
   if (hg.visible) { S4.rotor.rotation.y += dt * 28; S4.trotor.rotation.x += dt * 40; S4.heliBlink.visible = Math.sin(state.t * 8) > 0;
     if (S4.arrived && AC && Math.random() < dt * 8) tone('sine', 58, 42, 0.05, 0.09); }
@@ -2238,7 +2243,7 @@ function currentAction() {
   }
   if (state.stage === 4) {
     const lx = player.pos.x - VX, lz = player.pos.z;
-    if (S4.arrived && Math.hypot(lx, lz + 53) < 5) return { label: '탑승', hint: 'E 생존자와 헬기 타기', fn: stage4Clear };
+    if (S4.arrived && Math.hypot(lx - LZX, lz - LZZ) < 7) return { label: '탑승', hint: 'E 생존자와 헬기 타기', fn: stage4Clear };
     if (S4.cleared && !S4.radio && Math.hypot(lx, lz + 61.6) < 2.1) return { label: '무전', hint: 'E 무전기로 구조 요청', fn: callHeli };
     if (!S4.fixed && player.pos.distanceTo(car.pos) < 3.6) return { label: '수리', hint: `E 경운기 고치기 (부품 ${S4.parts}/3)`, fn: fixTractor };
     if (S4.fixed && player.pos.distanceTo(car.pos) < 3.6) return { label: '탑승', hint: 'E 경운기 타기', fn: toggleCar };
@@ -2674,7 +2679,7 @@ function aptObjective(t) {
   return `${fl}${T.dong}동 ${t.num}호 · ${APT.tOpen ? '생존자 구조' : '문 열고 생존자 구조'}`;
 }
 function updateHud(force) {
-  const h = { s4: state.stage === 4 ? [S4.parts, S4.fixed, S4.cleared, S4.radio, S4.arrived, S4.bossDead, player.inCar] + '' : '', mp: APT.m.power, mk: APT.m.hasKey, mt: APT.m.hasKit, rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
+  const h = { s4: state.stage === 4 ? [S4.parts, S4.fixed, S4.cleared, S4.radio, S4.lz, S4.arrived, S4.bossDead, player.inCar] + '' : '', mp: APT.m.power, mk: APT.m.hasKey, mt: APT.m.hasKit, rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
   $('hpFill').style.transform = `scaleX(${h.hp / 100})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
   $('ohpFill').style.background = h.hp < 35 ? '#ff2a1a' : h.hp < 65 ? '#e8a03c' : '#5ad86a';
@@ -2684,7 +2689,7 @@ function updateHud(force) {
   const sw = player.weapon === 'sword';
   $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= (player.weapon === 'shotgun' ? 1 : 2)); $('ammoBox').classList.toggle('sw', sw);
   $('killText').textContent = h.k;
-  if (state.stage === 4) { $('objText').textContent = S4.parts < 3 ? `경운기 부품 찾기 ${S4.parts}/3` : !S4.fixed ? '창고 앞 경운기를 고쳐라' : !S4.cleared ? (player.inCar ? '마을회관 입구의 트럭을 경운기로 밀어라' : '경운기를 타고 마을회관으로') : !S4.radio ? '마을회관 무전기로 구조 요청' : !S4.arrived ? (S4.bossSpawned && !S4.bossDead ? '거대 농부를 쓰러뜨려라 · 헬기가 기다린다' : `헬기 도착까지 ${Math.max(0, Math.ceil(S4.t))}초 · 버텨라!`) : '헬기에 탑승하라'; return; }
+  if (state.stage === 4) { $('objText').textContent = S4.parts < 3 ? `경운기 부품 찾기 ${S4.parts}/3` : !S4.fixed ? '창고 앞 경운기를 고쳐라' : !S4.cleared ? (player.inCar ? '마을회관 입구의 트럭을 경운기로 밀어라' : '경운기를 타고 마을회관으로') : !S4.radio ? '마을회관 무전기로 구조 요청' : !S4.arrived ? (!S4.lz ? (S4.bossDead ? '동쪽 끝 공터로 가라' : '경운기를 타고 동쪽 끝 공터로 · 거대 농부가 쫓아온다!') : S4.bossDead ? '헬기가 내려온다!' : '거대 농부를 쓰러뜨려라 · 헬기가 기다린다') : '헬기에 탑승하라'; return; }
   if (state.stage === 3) { $('objText').textContent = player.floor !== 22 ? '생존자와 함께 지하철 새벽역으로' : !S3.power ? '역무실 비상 전원을 켜라' : !S3.key ? '운행 키를 찾아라' : !S3.called ? '승강장 끝 열차 호출기를 눌러라' : !S3.arrived ? (S3.bossDead ? '열차가 들어온다!' : S3.bossSpawned ? '터널 괴물을 쓰러뜨려라 · 열차가 멈춰 있다' : `${Math.max(0, Math.ceil(S3.t))}초 버텨라!`) : '열차에 탑승하라'; return; }
   if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : aptObjective(t); return; }
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
@@ -2708,12 +2713,13 @@ function currentGoal() {
   if (state.mode !== 'play' || player.fp || player.floor > 0) return null;
   const px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
   if (state.stage === 4) {
-    if (S4.bossSpawned && !S4.bossDead && S4.boss) return { x: S4.boss.pos.x, z: S4.boss.pos.z, label: '거대 농부', boss: true };
+    if (S4.bossSpawned && !S4.bossDead && S4.boss && (S4.lz || !S4.radio)) return { x: S4.boss.pos.x, z: S4.boss.pos.z, label: '거대 농부', boss: true };
+    if (S4.radio) return { x: VX + LZX, z: LZZ, label: S4.lz ? '헬기' : '공터' };
     if (S4.parts < 3) { let best = null, bd = 1e9; for (const q of pickups) if (q.type === 'part') { const d = Math.hypot(q.pos.x - px, q.pos.z - pz); if (d < bd) { bd = d; best = q; } } if (best) return { x: best.pos.x, z: best.pos.z, label: '부품' }; }
     if (!S4.fixed || (!S4.cleared && !player.inCar)) return { x: car.pos.x, z: car.pos.z, label: '경운기' };
     if (!S4.cleared) return { x: VX, z: -42, label: '트럭' };
     if (!S4.radio) return { x: VX, z: -61, label: '무전기' };
-    return { x: VX, z: -53, label: '헬기' };
+    return { x: VX + LZX, z: LZZ, label: '헬기' };
   }
   if (state.stage === 3) return APT.sub ? { x: APT.sub.x, z: APT.sub.z, label: '지하철역' } : null;
   if (state.stage === 2) { const g = goalSite(); return g ? { x: g.x, z: g.z, label: g.kind === 'apt' ? `${g.dong}동` : g.kind === 'bar' ? '술집' : '노래방' } : null; }
@@ -2983,7 +2989,7 @@ function updateZombies(dt) {
     if (dist < reach && z.atk <= 0 && player.act !== 'roll' && !(player.floor > 0 && wallBetween(z.pos, player.pos)) && !(z.stun > 0) && (!player.inCar || Math.abs(car.speed) < 3)) {
       z.atk = player.inCar ? 1.5 : z.dog ? 1.15 : z.pup ? 0.75 : z.boss ? 1.7 : 1.1;
       if (z.h.rec) { fadeTo(z.h.rec, 'Punch_Right', 0.1, true); z.h.rec.actions.Punch_Right.timeScale = 1.6; z.punchT = 0.55; }
-      const dmg = player.inCar ? 5 : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : rand(9, 14);
+      const dmg = player.inCar ? (z.s4boss ? 10 : 5) : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : rand(9, 14);
       if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
       player.hp -= dmg; sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
       if (player.hp <= 0) return gameOver();
