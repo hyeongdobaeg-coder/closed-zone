@@ -28,7 +28,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .lbl{font-size:11px;letter-spacing:.12em;color:var(--dim)}
 .bar{height:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);position:relative;overflow:hidden}
 .bar i{position:absolute;inset:0;transform-origin:left;background:var(--blood);transition:transform .15s}
-.bar.st{height:4px}.bar.st i{background:#9fb6c8}
+.bar.st{height:8px;border-color:rgba(255,210,60,.45);background:rgba(60,45,0,.45);margin-top:4px}.bar.st i{background:linear-gradient(#ffe45a,#e8a810);box-shadow:0 0 6px rgba(255,200,40,.6)}
+.bar.st.tired i{background:linear-gradient(#ff8a3a,#c04a10)}
 .ammo{font-family:var(--display);font-size:28px;line-height:1;display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums;margin-top:3px}
 .ammo .sep,.ammo #ammoRes{color:var(--dim);font-size:18px}
 .ammo small{font-family:var(--body);font-size:10px;color:var(--dim);letter-spacing:.1em;margin-left:4px}
@@ -2586,8 +2587,7 @@ function updateZombies(dt) {
     // car interaction
     const cx = z.pos.x - car.pos.x, cz = z.pos.z - car.pos.z, cd = Math.hypot(cx, cz);
     if (cd < 2.3) {
-      if (Math.abs(car.speed) > 6 && z.boss) { blood(new V3(z.pos.x, 1.5, z.pos.z), 14); sfx.thud(); z.hp -= 5; car.speed *= -0.35; shake = 0.45; if (z.hp <= 0) killZombie(z, '로드킬'); continue; }
-      if (Math.abs(car.speed) > 6) { blood(new V3(z.pos.x, 1, z.pos.z), 12); sfx.thud(); car.speed *= 0.82; z.hp = 0; killZombie(z, '로드킬'); shake = 0.2; continue; }
+      if (Math.abs(car.speed) > 6 && !(z.stun > 0)) { sfx.thud(); car.speed *= z.boss ? -0.35 : 0.7; shake = z.boss ? 0.45 : 0.2; z.stun = 1.2; }
       if (cd > 0.01) { z.pos.x += cx / cd * (2.3 - cd); z.pos.z += cz / cd * (2.3 - cd); }
     }
     const want = Math.atan2(vx, vz);
@@ -2625,8 +2625,7 @@ function updateZombies(dt) {
     if (dist < reach && z.atk <= 0 && player.act !== 'roll' && !(z.stun > 0) && (!player.inCar || Math.abs(car.speed) < 3)) {
       z.atk = player.inCar ? 1.5 : z.dog ? 1.15 : z.pup ? 0.75 : z.boss ? 1.7 : 1.1;
       if (z.h.rec) { fadeTo(z.h.rec, 'Punch_Right', 0.1, true); z.h.rec.actions.Punch_Right.timeScale = 1.6; z.punchT = 0.55; }
-      if (player.inCar) { playS('punch', 0.35, 0.8); shake = Math.max(shake, 0.08); continue; }
-      const dmg = z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : rand(9, 14);
+      const dmg = player.inCar ? 5 : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : rand(9, 14);
       if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
       player.hp -= dmg; sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
       if (player.hp <= 0) return gameOver();
@@ -2777,7 +2776,7 @@ function updateFx(dt) {
   const pr = $('prompt');
   if (!isTouch && act) { pr.hidden = false; if (pr.textContent !== act.hint) pr.textContent = act.hint; } else pr.hidden = true;
   if (!player.inCar && AC && engGain) engGain.gain.value = 0;
-  $('stFill').style.transform = `scaleX(${player.st / 100})`;
+  $('stFill').style.transform = `scaleX(${player.st / 100})`; $('stFill').parentNode.classList.toggle('tired', !!player.tired);
   { const ohp = $('ohp'), show = state.mode === 'play' && !player.fp && !player.inCar;
     ohp.hidden = !show; if (show) { const v = tmp.set(player.pos.x, 2.05, player.pos.z).project(camera); ohp.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px)`; } }
   crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play'; state.aimOn = false; laser.visible = laserDot.visible = false;
