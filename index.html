@@ -4448,7 +4448,8 @@ function revive() {
   Object.assign(player, { hp: 100, st: 100, act: null, actT: 0, combo: 0, queued: false, hurtCd: 0 });
   if (player.ammo + player.reserve < 8) player.reserve += 8;
   // safe restart (person, 12/5): outdoors, move to the nearby spot farthest from zombies; then push the rest back, stun them and give 4s of invulnerability
-  const fixed = player.inCar || player.floor > 0 || (state.stage === 5 && S5.inT) || (state.stage === 6 && player.pos.z < -60);
+  // v97 (person, 12/5): revive right where you fell (no relocation)
+  const fixed = true || player.inCar || player.floor > 0 || (state.stage === 5 && S5.inT) || (state.stage === 6 && player.pos.z < -60);
   if (!fixed) { const minZ = p => { let m = 1e9; for (const z of zombies) if (!z.dead && !z.sleep) m = Math.min(m, z.pos.distanceTo(p)); return m; };
     let best = null, bs = minZ(player.pos);
     const cands = state.stage === 7 ? S7.stations.map(st => new V3(st.x + 1.5, 0, st.z + 1.5)) : [];
@@ -4457,10 +4458,10 @@ function revive() {
     if (best) { player.pos.set(best.x, 0, best.z); collide(player.pos, 0.45); cam.pv = null; } }
   for (const z of zombies) { if (z.dead) continue; const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, d = Math.hypot(dx, dz), R = z.boss ? 18 : 14;
     if (d < R) { const k = R / Math.max(d, 0.01); z.pos.x = player.pos.x + dx * k; z.pos.z = player.pos.z + dz * k; collide(z.pos, 0.4); } if (d < 30) { z.stun = 3; z.atk = Math.max(z.atk, 1.5); } }
-  player.invT = 4; if (state.stage === 7) { S7.filter = 100; clearClouds(); }
+  player.invT = 5; if (state.stage === 7) { S7.filter = 100; clearClouds(); }
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('hurt').style.opacity = 0;
   if (AC && AC.state === 'suspended') AC.resume();
-  state.mode = 'play'; updateHud(true); toast('다시 일어났다 · 안전한 곳 · 4초 무적', 2000, '#6cff9a');
+  state.mode = 'play'; updateHud(true); toast('다시 일어났다 · 5초 무적', 2000, '#6cff9a');
 }
 function win() {
   state.mode = 'over';
