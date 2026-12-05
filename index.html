@@ -1013,7 +1013,7 @@ const BELL = [69, 72, 74, 76, 79, 81, 84, 70];
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function startMusic() {
   if (!AC || music.started) return; music.started = true;
-  music.bus = AC.createGain(); music.bus.gain.value = music.on ? 0.55 : 0;
+  music.bus = AC.createGain(); music.bus.gain.value = music.on ? MUSIC_VOL : 0;
   const verb = makeVerb(), wet = AC.createGain(); wet.gain.value = 0.55;
   music.bus.connect(master); music.bus.connect(verb); verb.connect(wet); wet.connect(master);
   music.tension = AC.createGain(); music.tension.gain.value = 0; music.tension.connect(music.bus);
@@ -1026,7 +1026,25 @@ function startMusic() {
     o.connect(lp).connect(g).connect(music.tension); o.start();
   }
   music.nextChord = music.nextBell = music.nextPulse = AC.currentTime + 0.2;
+  loadTracks();
   setInterval(musicTick, 200);
+}
+// ---------- recorded BGM (CC0 tracks from OpenGameArt, crossfaded by situation) ----------
+const MUSIC_VOL = 0.9;
+const TRACKS = { explore: 0.75, indoor: 0.8, chase: 0.8, title: 0.7 };
+const trk = {}; let trkCur = null;
+function loadTracks() {
+  for (const n of Object.keys(TRACKS)) fetch('music/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))).then(buf => {
+    const g = AC.createGain(); g.gain.value = 0; g.connect(music.bus);
+    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(g); src.start(AC.currentTime + 0.05, Math.random() * buf.duration * 0.5);
+    trk[n] = g;
+  }).catch(() => {});
+}
+function wantTrack() {
+  if (state.mode === 'title') return null;
+  if (state.mode === 'over') return 'title';
+  if (music.intensity > 0.35 || (state.bossSpawned && !state.bossDead) || (APT.dogSpawned && !APT.dogDead)) return 'chase';
+  return state.stage === 2 && player.floor > 0 ? 'indoor' : 'explore';
 }
 function pad(notes, t, dur) {
   for (const n of notes) for (const det of [-6, 5]) {
@@ -1056,6 +1074,10 @@ function musicTick() {
   const target = state.mode === 'play' ? clamp(chasing / 5, 0, 1) : 0;
   music.intensity += (target - music.intensity) * 0.08;
   music.tension.gain.setTargetAtTime(music.intensity * 0.9, now, 0.5);
+  const want = wantTrack(), haveRec = Object.keys(trk).length > 0;
+  if (want !== trkCur) trkCur = want;
+  for (const n in trk) trk[n].gain.setTargetAtTime(n === trkCur ? TRACKS[n] : 0, now, n === 'chase' ? 0.6 : 1.4);
+  if (haveRec && trk[trkCur]) { music.nextChord = Math.max(music.nextChord, ahead); music.nextBell = Math.max(music.nextBell, ahead); }
   while (music.nextChord < ahead) { const dur = 8; pad(CHORDS[music.chord % CHORDS.length], music.nextChord, dur); music.chord++; music.nextChord += dur; }
   while (music.nextBell < ahead) { if (Math.random() < 0.7) bell(BELL[Math.floor(Math.random() * BELL.length)], music.nextBell, 0.7 + Math.random() * 0.3); music.nextBell += 1.5 + Math.random() * 3.5 * (1 - music.intensity * 0.6); }
   const bpmGap = 0.75 - music.intensity * 0.3;
@@ -1064,7 +1086,7 @@ function musicTick() {
 function toggleMusic() {
   music.on = !music.on;
   try { localStorage.setItem('cz-music', music.on ? '1' : '0'); } catch (_) {}
-  if (music.bus) music.bus.gain.setTargetAtTime(music.on ? 0.55 : 0, AC.currentTime, 0.3);
+  if (music.bus) music.bus.gain.setTargetAtTime(music.on ? MUSIC_VOL : 0, AC.currentTime, 0.3);
   $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
 }
 const sfx = {
@@ -2680,6 +2702,7 @@ addEventListener('keydown', e => { if (e.code === 'KeyP' || (e.code === 'Escape'
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 reset(); state.mode = 'title';
 requestAnimationFrame(frame);
+window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
 window.__game = { vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver };
 })();
 </script>
