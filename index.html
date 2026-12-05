@@ -1630,7 +1630,7 @@ function callTrain() {
 function spawnTunnelBoss() {
   S3.bossSpawned = true; const ox = fx0(22);
   ZFORCE_COP = true; const z = spawnZombie(new V3(ox + 58.6, 0, -2.6)); ZFORCE_COP = false;
-  z.floor = 22; z.boss = true; z.s3boss = true; z.hp = z.maxHp = 30; z.speed = 3.1; z.alert = 999; z.h.g.scale.setScalar(2.0);
+  z.floor = 22; z.boss = true; z.s3boss = true; z.hp = z.maxHp = 30; z.speed = 1.9; z.alert = 999; z.h.g.scale.setScalar(2.0);
   z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(new THREE.Color(0.7, 0.45, 0.45)); if (o.material.emissive) o.material.emissive.setRGB(0.12, 0, 0); } });
   const A = z.h.rec && z.h.rec.actions;
   if (A && A.Crawl) { A.Walk = A.Run = A.Crawl; A.Punch_Right = A.Biting || A.Crawl; A.HitRecieve = null; z.h.rec.cur = null; fadeTo(z.h.rec, 'Walk', 0); }
