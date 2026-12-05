@@ -2727,7 +2727,7 @@ function updateStage7(dt) {
   for (const st of S7.stations) { st.gs.material.opacity = 0.55 + Math.sin(state.t * 3) * 0.2; st.ring.material.opacity = 0.5 + Math.sin(state.t * 3) * 0.25; }
   if (S7.gate > 0 && S7.gate < 1) { S7.gate = Math.min(1, S7.gate + dt / 2); S7.gateM.position.x = LX + 11.5 * S7.gate; }
   if (S7.bossT > 0 && !S7.bossSpawned) { S7.bossT -= dt; if (S7.bossT <= 0) spawnExperiment(); }
-  const bz = S7.boss; if (bz && !bz.dead && S7.bossSpawned) { bz.gasT -= dt; if (bz.gasT <= 0) { bz.gasT = rand(5.5, 7); gasCloud(bz.pos, 5.2, 7); playS('snarl', 0.8, 0.4, 0, 0.6); if (!S7.bossGasMsg) { S7.bossGasMsg = 1; toast('실험체가 독가스를 내뿜는다! 녹색 구름 밖으로', 2200, '#a0ff60'); } } }
+  const bz = S7.boss; if (bz && !bz.dead && S7.bossSpawned) { bz.gasT -= dt; if (bz.gasT <= 0) { bz.gasT = rand(8.5, 9.5); gasCloud(bz.pos, 4.2, 7); playS('snarl', 0.8, 0.4, 0, 0.6); if (!S7.bossGasMsg) { S7.bossGasMsg = 1; toast('실험체가 독가스를 내뿜는다! 녹색 구름 밖으로', 2200, '#a0ff60'); } } }
   // gas clouds
   S7.inCloud = false;
   for (let i = S7.clouds.length - 1; i >= 0; i--) { const c = S7.clouds[i]; c.t += dt; const k = c.t < 0.6 ? c.t / 0.6 : Math.max(0, (c.life - c.t) / 1.5);
@@ -2739,7 +2739,7 @@ function updateStage7(dt) {
   if (S7.inSafe) { S7.filter = Math.min(100, S7.filter + 35 * dt); if (!wasSafe) { toast('정화 구역 · 필터 충전 중', 1100, '#5ab8ff'); if (AC) tone('sine', 520, 780, 0.06, 0.3); } }
   else S7.filter = Math.max(0, S7.filter - dt * (100 / 70) - (S7.inCloud ? 14 * dt : 0));
   S7.dmgT -= dt;
-  if (S7.dmgT <= 0 && (S7.filter <= 0 || S7.inCloud) && state.mode === 'play' && !(player.invT > 0)) { S7.dmgT = 1; const d = (S7.filter <= 0 ? 5 : 0) + (S7.inCloud ? 4 : 0); player.hp -= d; hurtFlash(0.35); sfx.hurt(); updateHud(); if (player.hp <= 0) return gameOver(); }
+  if (S7.dmgT <= 0 && (S7.filter <= 0 || S7.inCloud) && state.mode === 'play' && !(player.invT > 0)) { S7.dmgT = 1; const d = (S7.filter <= 0 ? 5 : 0) + (S7.inCloud ? 3 : 0); player.hp -= d; hurtFlash(0.35); sfx.hurt(); updateHud(); if (player.hp <= 0) return gameOver(); }
   S7.warnT -= dt; if (S7.filter < 25 && !S7.inSafe && S7.warnT <= 0) { S7.warnT = 6; toast(S7.filter <= 0 ? '필터가 다 됐다! 숨이 막힌다 · 정화 구역으로!' : '방독면 필터가 얼마 안 남았다', 1800, '#a0ff60'); if (AC) for (let i = 0; i < 3; i++) setTimeout(() => tone('square', 980, 980, 0.05, 0.08), i * 160); }
   $('gasFill').style.transform = `scaleX(${S7.filter / 100})`; $('gasBar').classList.toggle('low', S7.filter < 25);
   $('gasFx').style.opacity = Math.min(0.9, (S7.filter < 30 ? (30 - S7.filter) / 30 * 0.75 : 0) + (S7.inCloud ? 0.45 : 0));
