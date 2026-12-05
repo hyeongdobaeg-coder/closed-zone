@@ -921,10 +921,10 @@ function zombieVisualReal() {
   m.scale.multiplyScalar((girl ? rand(1.62, 1.72) : rand(1.74, 1.86)) / Math.max(0.01, top));
   const g = new THREE.Group(); g.add(m);
   const rec = makeRec(m, w.animations), A = rec.actions;
-  // per-zombie variety: two walks, two runs, six attacks, two hit reactions, two deaths
+  // per-zombie variety: two walks, two runs, seven attacks, two hit reactions, two deaths
   if (A.Walk2 && Math.random() < 0.45) A.Walk = A.Walk2;
   if (A.Run2 && Math.random() < 0.5) A.Run = A.Run2;
-  A.Punch_Right = pick([A.Attack, A.Bite, A.Punch, A.Punch3, A.Punch3, A.Headbutt, A.Kick].filter(Boolean));
+  A.Punch_Right = pick([A.Attack, A.Bite, A.Punch, A.Punch3, A.Punch3, A.Slam, A.Slam, A.Headbutt, A.Kick].filter(Boolean));
   A.HitRecieve = Math.random() < 0.5 ? (A.Hit || null) : (A.Hit2 || A.Hit || null);
   if (Math.random() < 0.5) A.Death = A.Dying;
   fadeTo(rec, 'Walk', 0); A.Walk.time = Math.random() * 3;
