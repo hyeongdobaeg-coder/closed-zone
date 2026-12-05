@@ -3143,7 +3143,7 @@ function updateFx(dt) {
   if (!isTouch && act) { pr.hidden = false; if (pr.textContent !== act.hint) pr.textContent = act.hint; } else pr.hidden = true;
   if (!player.inCar && AC && engGain) engGain.gain.value = 0;
   $('stFill').style.transform = `scaleX(${player.st / 100})`; $('stFill').parentNode.classList.toggle('tired', !!player.tired);
-  { const ohp = $('ohp'), show = state.mode === 'play' && !player.fp && !player.inCar;
+  { const ohp = $('ohp'), show = false;
     ohp.hidden = !show; if (show) { const v = tmp.set(player.pos.x, 2.05, player.pos.z).project(camera); ohp.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px)`; } }
   crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play'; state.aimOn = false; laser.visible = laserDot.visible = false;
   if (!crossEl.hidden) {
