@@ -2324,7 +2324,7 @@ function spawnFarmerBoss() {
 }
 function stage4Clear() {
   if (S4.ride) return; S4.ride = true; state.mode = 'over'; try { localStorage.setItem('cz_s4', '1'); } catch (_) {} saveGame(true, 5);
-  toast('생존자와 함께 헬기에 올랐다 · 이륙!', 2600, '#6cff9a');
+  toast('헬기에 올랐다 · 이륙!', 2600, '#6cff9a');
   S4.lift = 0.01;
   setTimeout(() => { fadeEl.style.opacity = 1; }, 2600);
   setTimeout(() => { fadeEl.style.opacity = 0; S4.lift = 0;
@@ -2361,7 +2361,7 @@ function updateStage4(dt) {
       hg.position.set(LX - 60 * (1 - e), y + 0.05, LZZ - 70 * (1 - e)); hg.rotation.set(0.12 * (1 - e), -0.6 * (1 - e) + 0.3 * Math.sin(state.t * 0.5) * (S4.dn > 0 ? 0 : 0.2), 0);
       S4.heliLight.intensity = 3.2; if (S4.heliBeam) { S4.heliBeam.visible = y > 1; S4.heliBeam.position.set(hg.position.x, hg.position.y + 0.4, hg.position.z + 1.4); S4.heliBeam.lookAt(hg.position.x, 0, hg.position.z + 4); }
       if (AC && Math.random() < dt * 10) tone('sine', 58, 42, 0.1, 0.09);
-      if (S4.dn >= 4) { S4.arrived = true; if (S4.heliBeam) S4.heliBeam.visible = false; toast('헬기 착륙! 생존자와 함께 탑승하라', 2600, '#6cff9a'); updateHud(true); }
+      if (S4.dn >= 4) { S4.arrived = true; if (S4.heliBeam) S4.heliBeam.visible = false; toast('헬기 착륙! 탑승하라', 2600, '#6cff9a'); updateHud(true); }
     }
   }
   if (hg.visible) { S4.rotor.rotation.y += dt * 28; S4.trotor.rotation.x += dt * 40; S4.heliBlink.visible = Math.sin(state.t * 8) > 0;
@@ -2882,7 +2882,7 @@ function boardBoat() {
   if (S6.ride) return; S6.ride = 0.01; state.mode = 'over'; try { localStorage.setItem('cz_s6', '1'); } catch (_) {} saveGame(true, 7);
   P.g.visible = false; APT.surv.g.visible = false; cam.yaw = Math.PI; cam.pitch = 0.18;
   playS('gear', 0.8, 0.5); if (AC) { tone('sawtooth', 50, 80, 0.2, 1.5); for (let i = 0; i < 10; i++) setTimeout(() => tone('square', 60, 55, 0.05, 0.2), 400 + i * 300); }
-  toast('엔진이 걸렸다 · 생존자와 함께 바다로!', 2600, '#6cff9a');
+  toast('엔진이 걸렸다 · 바다로!', 2600, '#6cff9a');
   setTimeout(() => { fadeEl.style.opacity = 1; }, 3600);
   setTimeout(() => { fadeEl.style.opacity = 0; S6.ride = 0;
     showScreen(`<div class="stamp" style="color:#5ad0ff;border-color:#5ad0ff">스테이지 6 클리어</div><h1>바다 <em>탈출</em></h1><p class="sub">갯마을 3호가 어둠 속 바다를 가른다. 새벽 무렵 수평선 위로 작은 섬과 하얀 건물이 보인다. 무전기에서 잡음 섞인 목소리가 흘러나온다. "…백신 연구소… 생존자는…"</p>
@@ -3264,7 +3264,7 @@ function spawnDog() {
 }
 function stage2Clear() {
   state.mode = 'over'; saveGame(true, 3);
-  showScreen(`<div class="stamp" style="color:#6cff9a;border-color:#6cff9a">스테이지 2 클리어</div><h1>생존자 <em>구조</em></h1><p class="sub">${APT.target.num}호의 생존자와 함께 좀비견을 쓰러뜨리고 아파트를 빠져나왔다. 이제 둘이다.</p>
+  showScreen(`<div class="stamp" style="color:#6cff9a;border-color:#6cff9a">스테이지 2 클리어</div><h1>생존자 <em>구조</em></h1><p class="sub">${APT.target.num}호의 생존자와 함께 좀비견을 쓰러뜨리고 아파트를 빠져나왔다. 생존자는 대피소로 보냈다. 다시 혼자다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
     <button class="go" id="nextBtn" type="button">다음 스테이지 ▶ 지하철</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 2 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
   $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(3)));
@@ -3307,7 +3307,7 @@ function currentAction() {
     if (!S3.power && Math.hypot(lx - 8.6, lz - 4.2) < 1.6) return { label: '전원', hint: 'E 역무실 비상 전원 켜기', fn: () => powerStation() };
     if (!S3.power && Math.abs(lx - 22) < 1.6 && lz < 0.6) return { label: '잠김', hint: '개찰구가 잠겨 있다 · 역무실 비상 전원 필요', fn: () => toast('개찰구가 잠겨 있다 · 역무실 비상 전원을 켜라', 1600, '#ff8a5a') };
     if (!S3.called && Math.hypot(lx - 57.5, lz + 5.3) < 1.7) return { label: '호출', hint: 'E 열차 호출하기', fn: callTrain };
-    if (S3.arrived && lx > 24 && lx < 58 && lz > -1.4) return { label: '탑승', hint: 'E 생존자와 열차 타기', fn: boardTrain };
+    if (S3.arrived && lx > 24 && lx < 58 && lz > -1.4) return { label: '탑승', hint: 'E 열차 타기', fn: boardTrain };
   }
   if (player.floor >= 20) {
     const lx = player.pos.x - fx0(player.floor);
@@ -3333,7 +3333,7 @@ function currentAction() {
   }
   if (state.stage === 6) {
     const lx = player.pos.x - PX, lz = player.pos.z;
-    if (S6.bossDead && lz < -93 && Math.abs(lx) < 6.5) return { label: '탑승', hint: 'E 생존자와 보트 타기', fn: boardBoat };
+    if (S6.bossDead && lz < -93 && Math.abs(lx) < 6.5) return { label: '탑승', hint: 'E 보트 타기', fn: boardBoat };
     return null;
   }
   if (state.stage === 5) {
@@ -3343,7 +3343,7 @@ function currentAction() {
   }
   if (state.stage === 4) {
     const lx = player.pos.x - VX, lz = player.pos.z;
-    if (S4.arrived && Math.hypot(lx - LZX, lz - LZZ) < 7) return { label: '탑승', hint: 'E 생존자와 헬기 타기', fn: stage4Clear };
+    if (S4.arrived && Math.hypot(lx - LZX, lz - LZZ) < 7) return { label: '탑승', hint: 'E 헬기 타기', fn: stage4Clear };
     if (S4.cleared && !S4.radio && Math.hypot(lx, lz + 61.6) < 2.1) return { label: '무전', hint: 'E 무전기로 구조 요청', fn: callHeli };
     if (!S4.fixed && player.pos.distanceTo(car.pos) < 3.6) return { label: '수리', hint: `E 경운기 고치기 (부품 ${S4.parts}/3)`, fn: fixTractor };
     if (S4.fixed && player.pos.distanceTo(car.pos) < 3.6) return { label: '탑승', hint: 'E 경운기 타기', fn: toggleCar };
@@ -3363,7 +3363,8 @@ function updateApt(dt) {
   if (state.stage === 5) updateStage5(dt);
   if (state.stage === 6) updateStage6(dt);
   if (state.stage === 7) updateStage7(dt);
-  if (APT.rescued && (inside || state.stage >= 3)) survFollow(dt);
+  if (APT.rescued && inside && state.stage === 2) survFollow(dt);
+  else if (state.stage >= 3 && APT.surv.g.visible) APT.surv.g.visible = false;
   else if (APT.surv.real && APT.surv.g.visible) APT.surv.rec.mixer.update(dt);
   if (!inside) return;
   updateStation(dt);
@@ -3844,7 +3845,7 @@ function updateHud(force) {
   if (state.stage === 6) { $('objText').textContent = !S6.horde && S6.key ? `부두 입구 좀비 떼 ${S6.left ?? ''} · 빨간 드럼통을 쏴라` : !S6.key ? '갯마을항 관리소 일대에서 보트 열쇠 찾기' + (S6.horde ? '' : ` · 부두 좀비 떼 ${S6.left ?? ''}`) : !S6.bossDead ? (S6.bossSpawned ? '거대 익사체를 쓰러뜨려라 · 드럼통을 노려라' : '부두 문이 열린다…') : '부두 끝 보트에 타라'; return; }
   if (state.stage === 5) { $('objText').textContent = !S5.fuel ? '솔재 휴게소에서 기름통 찾기' : !S5.gen ? '휴게소 뒤 비상 발전기에 기름 넣기' : !S5.bossDead ? (S5.bossSpawned ? '좀비 곰을 쓰러뜨려라' : '숲에서 무언가 다가온다…') : !S5.inT ? '셔터가 열렸다 · 솔재터널로' : player.lightOff ? '어둠 속을 조용히 · 터널 출구까지' : '손전등을 끄고(L) 조용히 터널을 빠져나가라'; return; }
   if (state.stage === 4) { $('objText').textContent = S4.parts < 3 ? `경운기 부품 찾기 ${S4.parts}/3` : !S4.fixed ? '창고 앞 경운기를 고쳐라' : !S4.cleared ? (player.inCar ? '마을회관 입구의 트럭을 경운기로 밀어라' : '경운기를 타고 마을회관으로') : !S4.radio ? '마을회관 무전기로 구조 요청' : !S4.arrived ? (!S4.lz ? (S4.bossDead ? '동쪽 끝 공터로 가라' : '경운기를 타고 동쪽 끝 공터로 · 거대 농부가 쫓아온다!') : S4.bossDead ? '헬기가 내려온다!' : '거대 농부를 쓰러뜨려라 · 헬기가 기다린다') : '헬기에 탑승하라'; return; }
-  if (state.stage === 3) { $('objText').textContent = player.floor !== 22 ? '생존자와 함께 지하철 새벽역으로' : !S3.power ? '역무실 비상 전원을 켜라' : !S3.key ? '운행 키를 찾아라' : !S3.called ? '승강장 끝 열차 호출기를 눌러라' : !S3.arrived ? (S3.bossDead ? '열차가 들어온다!' : S3.bossSpawned ? '터널 괴물을 쓰러뜨려라 · 열차가 멈춰 있다' : `${Math.max(0, Math.ceil(S3.t))}초 버텨라!`) : '열차에 탑승하라'; return; }
+  if (state.stage === 3) { $('objText').textContent = player.floor !== 22 ? '지하철 새벽역으로' : !S3.power ? '역무실 비상 전원을 켜라' : !S3.key ? '운행 키를 찾아라' : !S3.called ? '승강장 끝 열차 호출기를 눌러라' : !S3.arrived ? (S3.bossDead ? '열차가 들어온다!' : S3.bossSpawned ? '터널 괴물을 쓰러뜨려라 · 열차가 멈춰 있다' : `${Math.max(0, Math.ceil(S3.t))}초 버텨라!`) : '열차에 탑승하라'; return; }
   if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : aptObjective(t); return; }
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
   $('objText').textContent = h.b >= 3 ? '배터리 3/3 · 광장 무전탑으로!' : `배터리 ${h.b}/3 · 광장 무전탑으로 가져가기`;
@@ -4487,7 +4488,7 @@ function start(n) {
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
   state.mode = 'play';
-  toast(n === 7 ? '해솔섬 · 독가스 지대 · 연구소 출입 카드 3장을 찾아라' : n === 6 ? '갯마을항 · 바다로 나갈 보트 열쇠를 찾아라' : n === 5 ? '솔재 휴게소 · 헬기가 추락했다 · 휴게소에서 기름통을 찾아라' : n === 4 ? '들녘마을 · 경운기 부품 3개를 찾아라' : n === 3 ? '생존자와 함께 지하철 새벽역으로 가라' : n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
+  toast(n === 7 ? '해솔섬 · 독가스 지대 · 연구소 출입 카드 3장을 찾아라' : n === 6 ? '갯마을항 · 바다로 나갈 보트 열쇠를 찾아라' : n === 5 ? '솔재 휴게소 · 헬기가 추락했다 · 휴게소에서 기름통을 찾아라' : n === 4 ? '들녘마을 · 경운기 부품 3개를 찾아라' : n === 3 ? '지하철 새벽역으로 가라' : n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
   if (isTouch) { try { const el = document.documentElement; el.requestFullscreen && el.requestFullscreen().catch(() => {}); } catch (_) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }
 }
 // in-app browsers (KakaoTalk etc.) can't go fullscreen: offer to reopen in the real browser
