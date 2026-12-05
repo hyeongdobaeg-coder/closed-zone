@@ -1742,7 +1742,7 @@ APT.sites = [];
 const fadeEl = $('fade');
 function fadeThen(fn) { fadeEl.style.opacity = 1; setTimeout(() => { fn(); setTimeout(() => { fadeEl.style.opacity = 0; }, 120); }, 380); }
 function setInside(on) {
-  player.fp = on; P.g.visible = !on; rain.visible = !on; $('minimap').style.visibility = on ? 'hidden' : '';
+  player.fp = on; P.g.visible = !on; rain.visible = !on;
   if (rainGain) rainGain.gain.value = on ? 0.1 : 0.5;
   cam.pv = null; cam.pitch = 0.28; player.vel.set(0, 0, 0); player.act = null; player.target = null;
   updateHud(true);
@@ -2433,7 +2433,17 @@ function goalSite() {
   if (!APT.target) return null; const m = APT.m, find = k => APT.sites.find(q => q.kind === k);
   return APT.rescued ? APT.tsite : !m.power ? APT.tsite : !m.hasKey ? find('kara') : !m.hasKit ? find('bar') : APT.tsite;
 }
+function stationGoal() {
+  const ox = fx0(22);
+  if (S3.bossSpawned && !S3.bossDead && S3.boss && !S3.boss.dead) return { x: S3.boss.pos.x, z: S3.boss.pos.z, label: '터널 괴물', boss: true };
+  if (!S3.power) return { x: ox + 7.5, z: 2.6, label: '역무실' };
+  if (!S3.key) { const k = pickups.find(q => q.type === 'tkey'); if (k) return { x: k.pos.x, z: k.pos.z, label: '운행 키' }; }
+  if (!S3.called) return { x: ox + 57.5, z: -5.2, label: '열차 호출기' };
+  if (S3.arrived && S3.train) return { x: S3.train.position.x, z: S3.train.position.z - 1.6, label: '열차' };
+  return null;
+}
 function currentGoal() {
+  if (state.mode === 'play' && state.stage === 3 && player.floor === 22) return stationGoal();
   if (state.mode !== 'play' || player.fp || player.floor > 0) return null;
   const px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
   if (state.stage === 3) return APT.sub ? { x: APT.sub.x, z: APT.sub.z, label: '지하철역' } : null;
@@ -2445,20 +2455,29 @@ function currentGoal() {
   return best ? { x: best.pos.x, z: best.pos.z, label: '배터리' } : { x: tower.position.x, z: tower.position.z, label: '무전탑' };
 }
 function drawMinimap() {
-  const S = 236, c = S / 2, s = 1.7, yaw = cam.yaw, px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
+  const S = 236, c = S / 2, inside = player.fp && !player.inCar, s = inside ? 5.2 : 1.7, yaw = cam.yaw, px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
   const a = -Math.cos(yaw), b = -Math.sin(yaw), cc = Math.sin(yaw), d = -Math.cos(yaw);
   mm.setTransform(1, 0, 0, 1, 0, 0); mm.clearRect(0, 0, S, S);
   mm.save(); mm.beginPath(); mm.arc(c, c, c - 1, 0, 7); mm.clip();
   mm.fillStyle = '#0a0d11'; mm.fillRect(0, 0, S, S);
   mm.setTransform(s * a, s * b, s * cc, s * d, c - s * (a * px + cc * pz), c - s * (b * px + d * pz));
-  mm.globalAlpha = 0.9; mm.drawImage(mapImg, -110, -110, 220, 220); mm.globalAlpha = 1;
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r, 0, 7); mm.fill(); };
+  if (inside) {
+    /* indoor: walls/obstacles near the player as grey blocks */
+    mm.fillStyle = 'rgba(70,78,88,0.55)'; mm.fillRect(px - 26, pz - 26, 52, 52);
+    mm.fillStyle = '#c8ccd2';
+    for (const q of colliders) if (q.maxX > px - 26 && q.minX < px + 26 && q.maxZ > pz - 26 && q.minZ < pz + 26) mm.fillRect(q.minX, q.minZ, Math.max(0.55, q.maxX - q.minX), Math.max(0.55, q.maxZ - q.minZ));
+    for (const p of pickups) if (Math.hypot(p.pos.x - px, p.pos.z - pz) < 30) dot(p.pos.x, p.pos.z, p.type === 'tkey' || p.type === 'key' || p.type === 'kit' ? 0.9 : 0.55, p.type === 'tkey' || p.type === 'key' ? '#ffc840' : p.type === 'kit' ? '#ffffff' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
+    for (const z of zombies) if (!z.dead && Math.hypot(z.pos.x - px, z.pos.z - pz) < 30) dot(z.pos.x, z.pos.z, z.s3boss || z.dog ? 1.1 : 0.55, '#ff3a30');
+  } else {
+  mm.globalAlpha = 0.9; mm.drawImage(mapImg, -110, -110, 220, 220); mm.globalAlpha = 1;
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb');
   for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' ? 3.4 : 1.5, p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
   if (!player.inCar) { dot(car.pos.x, car.pos.z, 4.2, '#14110c'); dot(car.pos.x, car.pos.z, 3.4, '#ffb040'); }
   if (state.stage === 3 && APT.sub) dot(APT.sub.x, APT.sub.z, 4.2, '#40c8ff');
   if (state.stage === 2) for (const st of APT.sites) if (st.kind !== 'sub') dot(st.x, st.z, st === APT.tsite ? 4 : 3, st.kind === 'apt' ? (st === APT.tsite ? '#6cff9a' : '#3a8a5a') : st.kind === 'bar' ? '#ffa040' : '#ff50d0');
   for (const z of zombies) if (!z.dead && (z.alert > 0 || Math.hypot(z.pos.x - px, z.pos.z - pz) < 26)) dot(z.pos.x, z.pos.z, 1.5, '#d0302a');
+  }
   mm.restore(); mm.setTransform(1, 0, 0, 1, 0, 0);
   // far battery arrows on ring
   { // north mark on the rim
