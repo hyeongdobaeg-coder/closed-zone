@@ -2955,7 +2955,7 @@ function spawnBear() {
   const m = h.g.children[0]; m.scale.x *= 1.55; m.scale.y *= 1.05; m.scale.z *= 0.9;
   m.traverse(o => { if (o.isSkinnedMesh) { o.material.color.setHex(0x26190f); o.material.roughness = 0.95; if (o.material.emissive) o.material.emissive.setRGB(0.04, 0.01, 0); } });
   h.g.position.set(MX + 76, 0, -46); collide(h.g.position, 1.2); scene.add(h.g);
-  const z = { h, pos: h.g.position, hp: 30, maxHp: 30, speed: 4.0, lungeT: 3, alert: 999, wdir: 0, wt: 0, phase: 0, atk: 1.0, dead: false, deadT: 0, groan: 2, face: -Math.PI / 2, punchT: 0, boss: true, dog: true, s5boss: true };
+  const z = { h, pos: h.g.position, hp: 30, maxHp: 30, speed: 3.0, lungeT: 3, alert: 999, wdir: 0, wt: 0, phase: 0, atk: 1.0, dead: false, deadT: 0, groan: 2, face: -Math.PI / 2, punchT: 0, boss: true, dog: true, s5boss: true };
   zombies.push(z); S5.boss = z; state.boss = z;
   for (const e of [0, 0.3, 0.7]) playS('snarl', 1, 0.38 + e * 0.15, e, 0.6); playS('groan', 1, 0.25, 0.5, 0.8); shake = 0.8;
   toast('숲에서 거대한 좀비 곰이 뛰쳐나온다!', 2800, '#ff5a4a');
@@ -4112,7 +4112,7 @@ function updateZombies(dt) {
     if (z.dog && z.boss) { z.lungeT -= dt; if (z.lungeT <= 0 && dist > 2.5 && dist < 10 && !(z.stun > 0)) { z.lungeT = rand(2.6, 4); z.lunge = 0.55; playS('snarl', 1, 0.6, 0, 0.5); shake = Math.max(shake, 0.25); } if (z.lunge > 0) z.lunge -= dt; }
     if (chasing && z.scream && !z.screamed && dist < 22) { z.screamed = true; z.stun = 1.3; if (z.h.rec.actions.Scream) { fadeTo(z.h.rec, 'Scream', 0.1, true); z.h.rec.actions.Scream.timeScale = 1.2; z.punchT = 1.3; }
       playS('snarl', 1, 1.35, 0, 0.5); playS('snarl', 0.8, 1.6, 0.25, 0.6); shake = Math.max(shake, 0.2); let n = 0; for (const o of zombies) if (!o.dead && !o.sleep && o !== z && o.pos.distanceTo(z.pos) < 38) { o.alert = Math.max(o.alert, 12); o.hold = false; n++; } if (n) toast('비명 좀비가 무리를 불렀다!', 1400, '#ff5a4a'); }
-    if (chasing) { vx = dx / dist; vz = dz / dist; sp = z.speed * (dist < 2.5 ? 0.6 : 1) * (z.lunge > 0 ? 2.3 : 1); if (dist < sense) z.alert = Math.max(z.alert, 3); }
+    if (chasing) { vx = dx / dist; vz = dz / dist; sp = z.speed * (dist < 2.5 ? 0.6 : 1) * (z.lunge > 0 ? (z.s5boss ? 1.8 : 2.3) : 1); if (dist < sense) z.alert = Math.max(z.alert, 3); }
     if (chasing && z.floor === 22) { const w = stationWaypoint(z.pos, tgt); if (w) { const wx = w[0] - z.pos.x, wz = w[1] - z.pos.z, wd = Math.hypot(wx, wz) || 1; vx = wx / wd; vz = wz / wd; }
       /* a big chaser that has barely moved for 2.5s gets put back in the gate gap on the player's side */
       if (z.boss && dist > 3.5) { z.stkT = (z.stkT || 0) + dt; if (!z.stkP) z.stkP = z.pos.clone();
@@ -4174,7 +4174,7 @@ function updateZombies(dt) {
     if (dist < reach && z.atk <= 0 && player.act !== 'roll' && !(player.floor > 0 && wallBetween(z.pos, player.pos)) && !(z.stun > 0) && (!player.inCar || Math.abs(car.speed) < 3)) {
       z.atk = player.inCar ? 1.5 : z.tank ? 1.6 : z.dog ? 1.15 : z.pup ? 0.75 : z.boss ? 1.7 : 1.1;
       if (z.h.rec) { fadeTo(z.h.rec, 'Punch_Right', 0.1, true); z.h.rec.actions.Punch_Right.timeScale = 1.6; z.punchT = 0.55; }
-      const dmg = player.inCar ? (z.s4boss ? 10 : 5) : z.s5boss ? 20 : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : z.tank ? rand(16, 20) : z.crawl ? rand(6, 9) : rand(9, 14);
+      const dmg = player.inCar ? (z.s4boss ? 10 : 5) : z.s5boss ? 15 : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : z.tank ? rand(16, 20) : z.crawl ? rand(6, 9) : rand(9, 14);
       if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
       player.hp -= dmg; sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
       if (player.hp <= 0) return gameOver();
