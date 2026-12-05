@@ -1306,6 +1306,47 @@ async function loadZExtra() {
     const g = await new Promise(res => loader.parse(buf.buffer, '', res, () => res(null))); if (g) MODELS[n] = g; } catch (_) {} }
   window.__zx = ZX_NAMES.filter(n => MODELS[n]);
 }
+// realistic rescue helicopter (CGTrader "Police Helecopter" by Code-Shadow-man, royalty-free) swapped into S4.heli after load
+function realHeli(hg, g) {
+  const m = g.scene; m.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new V3()), c = bb.getCenter(new V3());
+  const k = 11 / Math.max(0.01, sz.z); m.scale.multiplyScalar(k); m.position.set(-c.x * k, -bb.min.y * k + 0.05, -c.z * k + 0.6);
+  const old = []; for (const o of hg.children) if (o.isMesh && o !== S4.heliBlink) old.push(o); for (const o of [S4.rotor, S4.trotor]) if (o) old.push(o);
+  for (const o of old) o.visible = false;
+  hg.add(m); hg.updateMatrixWorld(true);
+  const pivot = (name, axis) => { let mesh = null; m.traverse(o => { if (!mesh && o.isMesh && o.name.replace(/[_ ]+/g, ' ').toLowerCase().includes(name)) mesh = o; });
+    if (!mesh) { m.traverse(o => { if (!mesh && o.name.replace(/[_ ]+/g, ' ').toLowerCase().includes(name)) o.traverse(q => { if (!mesh && q.isMesh) mesh = q; }); }); }
+    if (!mesh) return null; const p = mesh.geometry.attributes.position, cen = new V3(), v = new V3(); for (let i = 0; i < p.count; i++) cen.add(v.fromBufferAttribute(p, i)); cen.divideScalar(p.count); mesh.localToWorld(cen);
+    const pv = new THREE.Group(); pv.position.copy(hg.worldToLocal(cen)); hg.add(pv); pv.updateMatrixWorld(true); pv.attach(mesh); pv.userData.axis = axis; return pv; };
+  const mr = pivot('main rotor', 'y'), tr = pivot('tail rotor', 'x');
+  if (mr) S4.rotor = mr; if (tr) S4.trotor = tr;
+  m.traverse(o => { if (o.isMesh) { o.castShadow = !isTouch; if (o.material) { o.material.envMap = ENV; o.material.envMapIntensity = 0.6; } } });
+  hg.userData.real = true;
+}
+// realistic work boat (CGTrader "Motor Boat" RSPM-5.5 by ensureAlways, royalty-free) swapped into S6.boat after load
+function loadBoatModel() {
+  if (!THREE.GLTFLoader || !S6.boat) return; fetch('models/boat.json').then(r => r.json()).then(j => {
+    const bin = atob(j.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    new THREE.GLTFLoader().parse(buf.buffer, '', g => {
+      const bg = S6.boat, m = g.scene; m.rotation.y = Math.PI / 2; m.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new V3()), c = bb.getCenter(new V3()), k = 9.2 / Math.max(0.01, sz.z);
+      m.scale.multiplyScalar(k); m.position.set(-c.x * k, -bb.min.y * k - 0.85, -c.z * k);
+      for (const o of bg.children) if (o.isMesh && o !== S6.boatNm) o.visible = false;
+      if (S6.boatNm) { S6.boatNm.position.set(sz.x * k / 2 + 0.03, 0.55, 0.6); S6.boatNm.scale.setScalar(0.8); }
+      m.traverse(o => { if (o.isMesh) { o.castShadow = !isTouch; if (o.material) { o.material.envMap = ENV; o.material.envMapIntensity = 0.5; } } });
+      bg.add(m); window.__boatReal = true; }, () => {});
+  }).catch(() => {});
+}
+function loadHeliModel() {
+  if (!THREE.GLTFLoader || !S4.heli) return; fetch('models/heli.json').then(r => r.json()).then(j => {
+    const bin = atob(j.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    new THREE.GLTFLoader().parse(buf.buffer, '', g => {
+      const crash = S5.crashHeli; let cm = null; if (crash) { cm = g.scene.clone(true); cm.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.35); } }); }
+      realHeli(S4.heli, g);
+      if (crash && cm) { crash.traverse(o => { if (o.isMesh) o.visible = false; }); const bb = new THREE.Box3().setFromObject(cm), sz = bb.getSize(new V3()), c = bb.getCenter(new V3()), k = 11 / Math.max(0.01, sz.z);
+        cm.scale.multiplyScalar(k); cm.position.set(-c.x * k, -bb.min.y * k + 0.05, -c.z * k + 0.6); cm.traverse(o => { if (o.isMesh) { o.visible = true; if (/rotor/i.test(o.name) || /rotor/i.test(o.parent && o.parent.name)) o.rotation.z += 0.5; } }); crash.add(cm); }
+      window.__heliReal = true; }, () => {});
+  }).catch(() => {});
+}
 const ZH = { zgirl: [1.62, 1.72], zpump: [1.95, 2.1], zmut: [2.0, 2.0] };
 function zPickModel() {
   if (ZFORCE_MODEL) { for (const n of [].concat(ZFORCE_MODEL)) if (MODELS[n]) return n; return 'zcop'; }
@@ -2406,7 +2447,7 @@ function buildMountain() {
   for (let i = 0; i < 58; i++) { let x, z; if (i < 34) { x = rand(-78, -11); z = rand(-56, 82); } else if (i < 48) { x = rand(12, 78); z = rand(36, 82); } else { x = rand(76, 79); z = rand(-56, 34); }
     if (Math.hypot(x - 2, z - 76) < 10) continue; tree(W(x), z); }
   // the crashed rescue helicopter on the highway, burning
-  { const hw = S4.heli.clone(); hw.traverse(o => { if (o.isLight) { o.intensity = 0; o.visible = false; } }); hw.visible = true; hw.position.set(W(-1.5), 0.5, 63); hw.rotation.set(0.22, 2.3, 0.55); scene.add(hw); addCol(W(-1.5), 63, 5.5, 7);
+  { const hw = S4.heli.clone(); S5.crashHeli = hw; hw.traverse(o => { if (o.isLight) { o.intensity = 0; o.visible = false; } }); hw.visible = true; hw.position.set(W(-1.5), 0.5, 63); hw.rotation.set(0.22, 2.3, 0.55); scene.add(hw); addCol(W(-1.5), 63, 5.5, 7);
     const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 9.5, 4), aptMats.dark); sm.position.set(W(3), 0.3, 59); sm.rotation.set(Math.PI / 2, 0, 0.4); scene.add(sm);
     S5.fireS = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: new THREE.Color(3, 1.2, 0.3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); S5.fireS.position.set(W(-0.5), 1.4, 62); S5.fireS.scale.setScalar(3); scene.add(S5.fireS);
     decal(W(-1), 62, 12, 0xff6a20, 0.5);
@@ -2493,7 +2534,7 @@ function buildPort() {
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3, 6), steel); mast.position.set(0, 3.8, 1.8);
     const lt = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 3, 0.6) })); lt.position.set(0, 5.3, 1.8);
     const nm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.4), textPlate('갯마을 3호', 260, 44, '#e8e8e0', '#1e4a8a', 32)); nm.position.set(1.72, 0.5, 0); nm.rotation.y = Math.PI / 2;
-    bg.add(hull, bow, band, cabin, gl, mast, lt, nm); bg.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(bg); S6.boat = bg; }
+    bg.add(hull, bow, band, cabin, gl, mast, lt, nm); S6.boatNm = nm; bg.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(bg); S6.boat = bg; }
   S6.boomL = new THREE.PointLight(0xff8a30, 0, 26, 1.6); scene.add(S6.boomL);
   S6.boomS = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: new THREE.Color(4, 1.8, 0.4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); scene.add(S6.boomS);
   for (const [x, z] of [[0, -52], [-40, 40]]) { const l = new THREE.PointLight(0xffc080, 0, 30, 1.6); l.position.set(W(x), 6, z); l.visible = false; scene.add(l); S6.lights.push(l); }
@@ -4240,7 +4281,7 @@ function start(n) {
 }
 $('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) stageAd(() => start(2)); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
-  loadModels().then(() => { setupHero(); setupSurv(); setTimeout(loadProps, 50); setTimeout(loadZExtra, 600); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
+  loadModels().then(() => { setupHero(); setupSurv(); setTimeout(loadProps, 50); setTimeout(loadZExtra, 600); setTimeout(loadHeliModel, 300); setTimeout(loadBoatModel, 900); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
     /* night look (person, 12/5): sunset sky env disabled */ }); }
 
 // ---------- loop ----------
@@ -4295,7 +4336,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
