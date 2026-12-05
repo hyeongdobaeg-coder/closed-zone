@@ -946,6 +946,7 @@ const drops = []; for (let i = 0; i < RAIN; i++) drops.push([rand(-25, 25), rand
 let AC = null, master, noiseBuf, engOsc, engGain;
 function initAudio() {
   try {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} // iPhone: play even when the silent switch is on
     AC = new (window.AudioContext || window.webkitAudioContext)();
     master = AC.createGain(); master.gain.value = 0.7; master.connect(AC.destination);
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
