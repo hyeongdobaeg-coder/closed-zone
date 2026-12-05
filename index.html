@@ -856,7 +856,7 @@ function loadModels() {
     const bin = atob(j.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     return new Promise(res => loader.parse(buf.buffer, '', g => res(g), () => res(null)));
   }).catch(() => null);
-  return Promise.all([one('hero'), one('walker'), one('dog'), one('pistol'), one('shotgun'), one('zcop'), one('zgirl')]).then(([h, w, d, gp, gs, zc, zg]) => { MODELS.hero = h; MODELS.walker = w; MODELS.zcop = zc; MODELS.zgirl = zg; MODELS.dog = d; MODELS.pistol = gp; MODELS.shotgun = gs; }).catch(() => {});
+  return Promise.all([one('hero'), one('walker'), one('dog'), one('pistol'), one('shotgun'), one('zcop'), one('zgirl'), one('surv')]).then(([h, w, d, gp, gs, zc, zg, sv]) => { MODELS.surv = sv; MODELS.hero = h; MODELS.walker = w; MODELS.zcop = zc; MODELS.zgirl = zg; MODELS.dog = d; MODELS.pistol = gp; MODELS.shotgun = gs; }).catch(() => {});
 }
 const SWORD_COL = { Metal: [0xc8ccd2, 0.22, 0.95], Metal_Dark: [0x2a2c30, 0.4, 0.8], Brown2: [0x2a1a12, 0.7, 0] };
 const HERO_COL = { White: 0xe6c25a, DarkBrown: 0x5c1620, LightBrown: 0x2a1a14, Black: 0x121316, Gold: 0x6a5a40, Brown: 0x1a1210, Skin: 0xe0b49a };
@@ -1673,8 +1673,26 @@ function tryDoor(d) {
   d.open = true; APT.tOpen = true; saveGame(); d.room.visible = true; colliders.splice(colliders.indexOf(d.col), 1); playS('gear', 0.6, 1.2);
   toast('문이 열렸다', 1200, '#6cff9a'); updateHud(true);
 }
+// realistic survivor (person's Mixamo upload: Sitting Laughing + hero walk/idle), replaces the box rig when loaded
+function setupSurv() {
+  if (!MODELS.surv || APT.surv.real) return;
+  const old = APT.surv, m = THREE.SkeletonUtils.clone(MODELS.surv.scene);
+  m.traverse(o => { if (o.isMesh) { o.castShadow = !isTouch; o.frustumCulled = false; } });
+  m.updateMatrixWorld(true); let top = 0; const bv = new V3(); m.traverse(o => { if (o.isBone) { o.getWorldPosition(bv); top = Math.max(top, bv.y); } });
+  const k = 1.66 / Math.max(0.01, top); m.scale.multiplyScalar(k);
+  const g = new THREE.Group(); g.add(m); g.position.copy(old.g.position); g.rotation.copy(old.g.rotation); g.visible = old.g.visible;
+  // a low crate to sit on (the clip sits on a chair-height seat)
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1, 0.5), S(0x5a4632, 0.85)); seat.castShadow = !isTouch; seat.receiveShadow = true; g.add(seat);
+  scene.remove(old.g); scene.add(g);
+  const rec = makeRec(m, MODELS.surv.animations);
+  APT.surv = { g, rec, seat, real: true, k }; survPose(!APT.rescued);
+  // fit the seat under the hips of the sitting pose
+  rec.mixer.update(0.5); g.updateMatrixWorld(true); const hp = new V3(0, 0.45, 0); m.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) { o.getWorldPosition(hp); g.worldToLocal(hp); } });
+  const sh = Math.max(0.25, hp.y - 0.12); seat.scale.y = sh; seat.position.set(hp.x, sh / 2, hp.z - 0.06);
+}
 function survPose(sit) {
-  const s = APT.surv; s.hips.position.y = sit ? 0.42 : 0.93; s.hips.rotation.x = 0;
+  const s = APT.surv;
+  if (s.real) { fadeTo(s.rec, sit ? 'Sit' : 'Idle', 0.35); s.seat.visible = sit; return; } s.hips.position.y = sit ? 0.42 : 0.93; s.hips.rotation.x = 0;
   for (const l of [s.legL, s.legR]) l.rotation.x = sit ? -1.35 : 0; for (const k of [s.kneeL, s.kneeR]) k.rotation.x = sit ? 1.55 : 0;
   s.armL.rotation.set(sit ? -0.55 : 0, 0, sit ? 0.12 : -0.06); s.armR.rotation.set(sit ? -0.55 : 0, 0, sit ? -0.12 : 0.06);
   s.elbowL.rotation.x = s.elbowR.rotation.x = sit ? -1.35 : -0.25; s.head.rotation.x = sit ? 0.3 : 0.05;
@@ -1779,10 +1797,12 @@ function updateApt(dt) {
     const s = APT.surv, sp = s.g.position, dx = player.pos.x - sp.x, dz = player.pos.z - sp.z, d = Math.hypot(dx, dz);
     const mv = d > 1.7 ? Math.min(d - 1.7, (d > 4 ? 5 : 3.4) * dt) : 0;
     if (mv > 0) { sp.x += dx / d * mv; sp.z += dz / d * mv; collide(sp, 0.3); s.g.rotation.y = Math.atan2(dx, dz); }
-    s.ph = (s.ph || 0) + mv * 3.2; const sw = mv > 0 ? Math.sin(s.ph) * 0.5 : 0;
+    if (s.real) { fadeTo(s.rec, mv > 0 ? 'Walk' : 'Idle', 0.25); s.rec.actions.Walk.timeScale = d > 4 ? 1.35 : 1; }
+    else { s.ph = (s.ph || 0) + mv * 3.2; const sw = mv > 0 ? Math.sin(s.ph) * 0.5 : 0;
     s.legL.rotation.x = -sw; s.legR.rotation.x = sw; s.kneeL.rotation.x = Math.max(0, -sw) * 0.8; s.kneeR.rotation.x = Math.max(0, sw) * 0.8;
-    s.armL.rotation.x = sw * 0.6; s.armR.rotation.x = -sw * 0.6;
+    s.armL.rotation.x = sw * 0.6; s.armR.rotation.x = -sw * 0.6; }
   }
+  if (APT.surv.real && APT.surv.g.visible) APT.surv.rec.mixer.update(dt);
   const near = APT.fixtures.filter(x => x.f === player.floor && !x.dead).map(x => [x, Math.hypot(x.x - player.pos.x, x.z - player.pos.z)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
   near.forEach(([x], i) => {
     let on = 1; if (x.flick) { on = Math.sin(state.t * 11 + x.seed) > -0.6 || Math.random() < 0.3 ? 1 : 0.05; x.m.material.color.setScalar(on > 0.5 ? 2.2 : 0.1); }
@@ -2727,7 +2747,7 @@ function start(n) {
 }
 $('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) start(2); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
-  loadModels().then(() => { setupHero(); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false; }); }
+  loadModels().then(() => { setupHero(); setupSurv(); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false; }); }
 
 // ---------- loop ----------
 let last = performance.now(), mmT = 0;
