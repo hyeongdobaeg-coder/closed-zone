@@ -1873,7 +1873,7 @@ function stage2Clear() {
   showScreen(`<div class="stamp" style="color:#6cff9a;border-color:#6cff9a">스테이지 2 클리어</div><h1>생존자 <em>구조</em></h1><p class="sub">${APT.target.num}호의 생존자와 함께 좀비견을 쓰러뜨리고 아파트를 빠져나왔다. 이제 둘이다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
     <button class="go" id="nextBtn" type="button">다음 스테이지 ▶ 지하철</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 2 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-  $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => start(3));
+  $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(3)));
 }
 function setupStage3() {
   for (const p of pickups.filter(p => p.type === 'bat')) removePickup(p);
@@ -2826,6 +2826,19 @@ function showAd(done) {
   }
   testAd(done);
 }
+// interstitial between stages (skipped with the ad-free pass). On the real domain AdSense decides whether an ad fits
+// (frequency caps); if none starts within 3s the game just goes on. Elsewhere the 5s test screen shows.
+function stageAd(done) {
+  if (hasPass()) return done();
+  for (const id of ['nextBtn', 'st2Btn']) { const b = $(id); if (b) b.disabled = true; }
+  if (AD_CLIENT && window.adBreak) {
+    let started = false, finished = false; const finish = () => { if (finished) return; finished = true; done(); };
+    setTimeout(() => { if (!started) finish(); }, 3000);
+    adBreak({ type: 'next', name: 'stage-next', beforeAd: () => { started = true; if (AC) AC.suspend(); }, afterAd: () => { if (AC) AC.resume(); }, adBreakDone: () => finish() });
+    return;
+  }
+  testAd(done);
+}
 function testAd(done) {
   const box = document.createElement('div'); box.id = 'adbox';
   box.innerHTML = '<div><div class="adframe">광고 자리 (테스트)<br>실제 광고는 광고 계정 연결 후 나와요</div><div class="cnt" id="adcnt">5</div></div>';
@@ -2835,7 +2848,7 @@ function testAd(done) {
 function buyPass() {
   const box = document.createElement('div'); box.id = 'adbox';
   box.innerHTML = `<div class="card"><div class="stamp">광고 제거 패스</div><h1 style="font-size:clamp(30px,6vw,48px)">${PASS_PRICE.toLocaleString('ko-KR')}<em>원</em></h1>
-    <p class="sub">죽었을 때 광고 없이 바로 이어할 수 있어요.<br>결제는 지금 연결 준비 중이에요.</p>
+    <p class="sub">죽었을 때와 다음 스테이지로 넘어갈 때 광고 없이 바로 진행돼요.<br>결제는 지금 연결 준비 중이에요.</p>
     <button class="go2" id="passClose" type="button">닫기</button></div>`;
   document.body.appendChild(box);
   document.getElementById('passClose').addEventListener('click', () => box.remove());
@@ -2857,7 +2870,7 @@ function win() {
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
     <button class="go" id="nextBtn" type="button">다음 스테이지 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">한 판 더</button></div>`);
   try { localStorage.setItem('cz_s1', '1'); } catch (_) {} refreshSt2();
-  saveGame(true); $('nextBtn').addEventListener('click', () => start(2));
+  saveGame(true); $('nextBtn').addEventListener('click', () => stageAd(() => start(2)));
 }
 // ---------- save / continue (localStorage, per device) ----------
 let SAVE_RESTORE = null;
@@ -2912,7 +2925,7 @@ function start(n) {
   } else if (inApp && ios) { hint.hidden = false; hint.textContent = '오른쪽 아래 ⋯ 메뉴에서 "Safari로 열기"를 누르면 더 크게 플레이할 수 있어요.'; }
   else if (ios && !standalone && /lastsurvivor\.kr$/.test(location.hostname)) { hint.hidden = false; hint.textContent = '전체화면 팁: Safari 공유 버튼 → "홈 화면에 추가" 후 아이콘으로 실행하면 주소창 없이 플레이돼요.'; }
 }
-$('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) start(2); }); refreshSt2();
+$('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) stageAd(() => start(2)); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
   loadModels().then(() => { setupHero(); setupSurv(); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false; }); }
 
