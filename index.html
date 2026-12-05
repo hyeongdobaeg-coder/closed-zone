@@ -285,7 +285,7 @@ const Q = { low: QUALITY === 'low', med: QUALITY === 'medium', high: QUALITY ===
 function qMaxPr() { return QUALITY === 'low' ? 1 : QUALITY === 'medium' ? (isTouch ? 1.25 : 1.5) : (isTouch ? 1.5 : 2); }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, qMaxPr()));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = QUALITY === 'high' ? 1.05 : 0.98;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.5;
 renderer.shadowMap.enabled = QUALITY !== 'low';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
@@ -485,10 +485,10 @@ addEventListener('resize', fitSoon); addEventListener('orientationchange', fitSo
 document.addEventListener('fullscreenchange', fitSoon); document.addEventListener('webkitfullscreenchange', fitSoon);
 if (window.visualViewport) visualViewport.addEventListener('resize', fitSoon);
 
-const amb = new THREE.AmbientLight(0x2a231c, 0.28); scene.add(amb);
-const hemi = new THREE.HemisphereLight(0xe0b48a, 0x1a140f, 0.42); scene.add(hemi);
-const moon = new THREE.DirectionalLight(0xffd2a4, QUALITY === 'low' ? 0.7 : 1.15); moon.position.set(-48, 28, 22); scene.add(moon);
-const flash = new THREE.SpotLight(0xffe3c0, 1.7, 36, 0.45, 0.55, 1.2); scene.add(flash, flash.target);
+const amb = new THREE.AmbientLight(0x3c4660, 0.6); scene.add(amb);
+const hemi = new THREE.HemisphereLight(0x52607e, 0x0c0c0c, 0.35); scene.add(hemi);
+const moon = new THREE.DirectionalLight(0x8090b8, 0.32); moon.position.set(-30, 60, 20); scene.add(moon);
+const flash = new THREE.SpotLight(0xfff0cc, 2.6, 36, 0.45, 0.55, 1.2); scene.add(flash, flash.target);
 flash.castShadow = true; flash.shadow.mapSize.set(isTouch ? 512 : 1024, isTouch ? 512 : 1024); flash.shadow.camera.near = 0.4; flash.shadow.camera.far = 36; flash.shadow.bias = -0.0008;
 if (QUALITY !== 'low') {
   moon.castShadow = true;
@@ -2783,7 +2783,7 @@ function reset() {
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
   setPower(false); bossBar.hidden = true;
-  scene.fog.color.setHex(QUALITY === 'low' ? FOG : 0x3a2c24); if (scene.background && scene.background.setHex) scene.background.setHex(QUALITY === 'low' ? FOG : 0x2c2018); scene.fog.density = QUALITY === 'high' ? 0.014 : QUALITY === 'medium' ? 0.018 : 0.028; moon.intensity = 0.32; setTractor(false); if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
+  scene.fog.color.setHex(FOG); if (scene.background && scene.background.setHex) scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
   Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: 0, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
   Object.assign(player, { facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
@@ -3686,7 +3686,7 @@ function start(n) {
 $('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) stageAd(() => start(2)); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
   loadModels().then(() => { setupHero(); setupSurv(); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
-    setTimeout(() => { try { loadPhotorealEnv(); } catch (e) { console.warn(e); } }, 200); }); }
+    /* night look (person, 12/5): sunset sky env disabled */ }); }
 
 // ---------- loop ----------
 let last = performance.now(), mmT = 0;
