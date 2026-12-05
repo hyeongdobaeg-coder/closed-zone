@@ -2860,7 +2860,7 @@ function gameOver() {
     ${state.revived >= MAX_REVIVE ? '<p class="sub" style="font-size:12px">이어하기를 모두 사용했어요</p>' : `<button class="go" id="reviveBtn" type="button">${hasPass() ? '▶ 이어하기' : '▶ 광고 보고 이어하기'} (${MAX_REVIVE - state.revived}/${MAX_REVIVE})</button>`}
     <div class="btnrow"><button class="go2" id="againBtn" type="button">처음부터 다시</button></div>
     ${hasPass() ? '<p class="sub" style="font-size:12px">광고 제거 패스 사용 중</p>' : `<button class="passlink" id="passBtn" type="button">광고 없이 이어하기: 광고 제거 패스 ${PASS_PRICE.toLocaleString('ko-KR')}원</button>`}`);
-  const rb = $('reviveBtn'); if (rb) rb.addEventListener('click', () => hasPass() ? revive() : showAd(revive));
+  const rb = $('reviveBtn'); if (rb) rb.addEventListener('click', () => { if (rb.disabled) return; rb.disabled = true; if (hasPass()) return revive(); rb.textContent = '광고 불러오는 중…'; showAd(revive); });
   const pb = $('passBtn'); if (pb) pb.addEventListener('click', buyPass);
 }
 // ---------- revive / ads / pass ----------
@@ -2875,8 +2875,8 @@ if (AD_CLIENT) { if (!document.querySelector('script[src*="adsbygoogle"]')) { co
 function showAd(done) {
   if (AD_CLIENT && window.adBreak) {
     let given = false, started = false, finished = false;
-    const finish = () => { if (finished) return; finished = true; if (given) done(); else testAd(done); };
-    setTimeout(() => { if (!started) finish(); }, 4000);
+    const finish = () => { if (finished) return; finished = true; done(); };
+    setTimeout(() => { if (!started) finish(); }, 2500);
     adBreak({ type: 'reward', name: 'revive',
       beforeAd: () => { started = true; if (AC) AC.suspend(); },
       afterAd: () => { if (AC) AC.resume(); },
@@ -2903,9 +2903,9 @@ function stageAd(done) {
 }
 function testAd(done) {
   const box = document.createElement('div'); box.id = 'adbox';
-  box.innerHTML = '<div><div class="adframe">광고 자리 (테스트)<br>실제 광고는 광고 계정 연결 후 나와요</div><div class="cnt" id="adcnt">5</div></div>';
+  box.innerHTML = '<div><div class="adframe">광고 자리 (테스트)<br>실제 광고는 광고 계정 연결 후 나와요</div><div class="cnt" id="adcnt">3</div></div>';
   document.body.appendChild(box);
-  let n = 5; const iv = setInterval(() => { n--; const c = document.getElementById('adcnt'); if (c) c.textContent = n; if (n <= 0) { clearInterval(iv); box.remove(); done(); } }, 1000);
+  let n = 3; const iv = setInterval(() => { n--; const c = document.getElementById('adcnt'); if (c) c.textContent = n; if (n <= 0) { clearInterval(iv); box.remove(); done(); } }, 1000);
 }
 function buyPass() {
   const box = document.createElement('div'); box.id = 'adbox';
