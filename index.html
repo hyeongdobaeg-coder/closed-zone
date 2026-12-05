@@ -878,6 +878,17 @@ function loadModels() {
 }
 const SWORD_COL = { Metal: [0xc8ccd2, 0.22, 0.95], Metal_Dark: [0x2a2c30, 0.4, 0.8], Brown2: [0x2a1a12, 0.7, 0] };
 const HERO_COL = { White: 0xe6c25a, DarkBrown: 0x5c1620, LightBrown: 0x2a1a14, Black: 0x121316, Gold: 0x6a5a40, Brown: 0x1a1210, Skin: 0xe0b49a };
+function shapeHero(m) {
+  const B = n => m.getObjectByName('mixamorig' + n) || m.getObjectByName('mixamorig:' + n);
+  const S = { Hips: [1.1, 1, 1.08], Spine: [1 / 1.1 * 0.96, 1, 1 / 1.08 * 0.98], Spine1: [1.0, 1, 1.02], Spine2: [1.07, 1, 1.08],
+    Neck: [1 / 1.07 * 1.05, 1, 1 / 1.08 * 1.05], LeftShoulder: [1.06, 1, 1.06], RightShoulder: [1.06, 1, 1.06],
+    LeftUpLeg: [1 / 1.1 * 1.26, 1, 1 / 1.08 * 1.24], RightUpLeg: [1 / 1.1 * 1.26, 1, 1 / 1.08 * 1.24],
+    LeftLeg: [1.15 / 1.26, 1, 1.15 / 1.24], RightLeg: [1.15 / 1.26, 1, 1.15 / 1.24],
+    LeftFoot: [1 / 1.15, 1, 1 / 1.15], RightFoot: [1 / 1.15, 1, 1 / 1.15],
+    LeftArm: [1.12 / 1.06, 1, 1.12 / 1.06], RightArm: [1.12 / 1.06, 1, 1.12 / 1.06], LeftForeArm: [1.08 / 1.12, 1, 1.08 / 1.12], RightForeArm: [1.08 / 1.12, 1, 1.08 / 1.12],
+    LeftHand: [1 / 1.08, 1, 1 / 1.08], RightHand: [1 / 1.08, 1, 1 / 1.08], Head: [0.97, 0.97, 0.97] };
+  for (const k in S) { const b = B(k); if (b) b.scale.set(S[k][0], S[k][1], S[k][2]); }
+};
 function setupHero() {
   const g = MODELS.hero; if (!g || P.model) return;
   const m = g.scene;
@@ -886,6 +897,17 @@ function setupHero() {
   const bone = n => m.getObjectByName('mixamorig' + n) || m.getObjectByName('mixamorig:' + n);
   m.updateMatrixWorld(true);
   const top = bone('HeadTop_End'), tv = new V3(); if (top) { top.getWorldPosition(tv); if (tv.y > 0.1) m.scale.setScalar(1.74 / tv.y); }
+  shapeHero(m); m.updateMatrixWorld(true);
+  /* katana in a sheath across the back + shoulder harness (photo look) */
+  { const sp = bone('Spine2'); if (sp) { const ws = new V3(); sp.getWorldScale(ws); const k = 1 / ws.x, bk = new THREE.Group(), blk = S(0x141416, 0.55, 0.2), red = S(0x8a1018, 0.5, 0.1), st = S(0xb8bcc2, 0.25, 0.9);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.78, 8), blk); sh.position.y = -0.05;
+    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 8), red); hilt.position.y = 0.48;
+    const tsu = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 12), st); tsu.position.y = 0.34;
+    bk.add(sh, hilt, tsu); bk.rotation.z = 0.75; bk.position.set(0, 0.02, -0.12); bk.scale.setScalar(1);
+    const g2 = new THREE.Group(); g2.add(bk);
+    for (const sx of [-1, 1]) { const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.42, 0.012), blk); strap.position.set(sx * 0.075, 0.0, 0.105); strap.rotation.z = sx * 0.08; g2.add(strap);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.42, 0.012), blk); back.position.set(sx * 0.07, 0.0, -0.1); g2.add(back); }
+    g2.scale.setScalar(k); g2.traverse(o => { if (o.isMesh) o.castShadow = true; }); sp.add(g2); P.back = g2; P.backSword = bk; } }
   P.hips.visible = false; P.g.add(m); P.model = m;
   P.rec = makeRec(m, g.animations); fadeTo(P.rec, 'Idle_Gun', 0);
   m.updateMatrixWorld(true);
@@ -2509,7 +2531,7 @@ function findTarget() {
 
 function applyWeapon() {
   const sword = player.weapon === 'sword';
-  const shotg = player.weapon === 'shotgun'; if (P.sword) P.sword.visible = sword; if (P.mgun) P.mgun.visible = !sword && !shotg; if (P.sgun) P.sgun.visible = shotg;
+  const shotg = player.weapon === 'shotgun'; if (P.sword) P.sword.visible = sword; if (P.backSword) { P.backSword.children[1].visible = P.backSword.children[2].visible = !sword; } if (P.mgun) P.mgun.visible = !sword && !shotg; if (P.sgun) P.sgun.visible = shotg;
   $('btnSwap').textContent = player.weapon === 'gun' ? (player.hasSG ? '샷건' : '검') : shotg ? '검' : '총';
   $('btnFire').textContent = sword ? '베기' : '사격';
   if (P.rec) P.rec.cur = null;
