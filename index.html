@@ -928,8 +928,9 @@ const Z_PAL = [
 ];
 let ZMATS = null;
 // realistic Mixamo zombie (Copzombie + Scary Zombie Pack anims, converted to glTF/webp)
+let ZFORCE_COP = false;
 function zombieVisualReal() {
-  const girl = MODELS.zgirl && Math.random() < 0.4, w = girl ? MODELS.zgirl : MODELS.zcop, m = THREE.SkeletonUtils.clone(w.scene);
+  const girl = !ZFORCE_COP && MODELS.zgirl && Math.random() < 0.4, w = girl ? MODELS.zgirl : MODELS.zcop, m = THREE.SkeletonUtils.clone(w.scene);
   m.traverse(o => { if (o.isMesh) { o.castShadow = !isTouch; o.frustumCulled = false; } });
   m.updateMatrixWorld(true); let top = 0; const bv = new V3(); m.traverse(o => { if (o.isBone) { o.getWorldPosition(bv); top = Math.max(top, bv.y); } });
   m.scale.multiplyScalar((girl ? rand(1.62, 1.72) : rand(1.74, 1.86)) / Math.max(0.01, top));
@@ -1115,7 +1116,7 @@ function loadTracks() {
 }
 function wantTrack() {
   if (state.mode === 'over' || state.mode === 'title') return 'title';
-  if (music.intensity > 0.35 || (state.bossSpawned && !state.bossDead) || (APT.dogSpawned && !APT.dogDead)) return 'chase';
+  if (music.intensity > 0.35 || (state.bossSpawned && !state.bossDead) || (APT.dogSpawned && !APT.dogDead) || (S3.bossSpawned && !S3.bossDead)) return 'chase';
   return state.stage >= 2 && player.floor > 0 ? 'indoor' : 'explore';
 }
 function pad(notes, t, dur) {
@@ -1471,6 +1472,7 @@ function buildShops() {
   const karaWall = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x4a3a6a, roughness: 0.9 });
   const plane = (ox, L, D, mat, y, up) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(L + 2, D), mat); m.rotation.x = up ? -Math.PI / 2 : Math.PI / 2; m.position.set(ox + L / 2, y, 0); m.receiveShadow = true; scene.add(m); };
   const fx = (f, x, z, r) => { const dead = r < 0.15, m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.5), dead ? aptMats.lampOff : aptMats.lampOn.clone()); m.position.set(x, H - 0.03, z); scene.add(m); APT.fixtures.push({ f, x, z, m, dead, flick: !dead && r < 0.45, seed: r * 50 }); };
+  const exitDoor = (ox, z) => aBox(0.18, 2.15, 1.6, aptMats.steel, ox - 0.12, 1.08, z, true);
   const exitSign = (ox) => { const ex = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.22), aptMats.exit); ex.rotation.y = Math.PI / 2; ex.position.set(ox + 0.12, 2.5, 0); scene.add(ex); };
   // ---- 호프 술집 ----
   { const f = 20, ox = fx0(f), L = SHOP[f].L;
@@ -1479,7 +1481,7 @@ function buildShops() {
     wallZ(ox, -5, 5, [[0, 1.6]], barWall); wallZ(ox + L, -5, 5, [], barWall);
     wallX(5, ox, ox + L, [], barWall); wallX(-5, ox, ox + L, [[ox + 16.5, 1.45]], barWall);
     wallX(-8.6, ox + 14.4, ox + 18.6, [], barWall); wallZ(ox + 14.4, -8.6, -5, [], barWall); wallZ(ox + 18.6, -8.6, -5, [], barWall);
-    exitSign(ox);
+    exitSign(ox); exitDoor(ox, 0);
     // counter, back shelf, bottles, stools
     aBox(10, 1.05, 0.7, aptMats.wood, ox + 9, 0.52, 3.3, true); aBox(10.2, 0.06, 0.85, aptMats.steel, ox + 9, 1.08, 3.3, false);
     aBox(10, 0.06, 0.3, aptMats.wood, ox + 9, 1.4, 4.78, false); aBox(10, 0.06, 0.3, aptMats.wood, ox + 9, 1.9, 4.78, false);
@@ -1511,7 +1513,7 @@ function buildShops() {
     plane(ox, L, 14, new THREE.MeshStandardMaterial({ color: 0x1a1422, roughness: 0.95 }), H, false);
     wallZ(ox, -3.5, 3.5, [[0, 1.6]], karaWall); wallX(3.5, ox, ox + 5, [], karaWall); wallX(-3.5, ox, ox + 5, [], karaWall);
     wallZ(ox + 5, -rd, -cw, [], karaWall); wallZ(ox + 5, cw, rd, [], karaWall);
-    exitSign(ox);
+    exitSign(ox); exitDoor(ox, 0);
     aBox(2.4, 1.0, 0.6, aptMats.dark, ox + 2.6, 0.5, 2.7, true);
     { const n = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), neonMat('별빛 노래방', 384, 96, 50, '#ff45d0')); n.position.set(ox + 2.6, 2.3, 3.38); n.rotation.y = Math.PI; scene.add(n); }
     SHOP[f].rooms = [];
@@ -1549,7 +1551,8 @@ function buildStation() {
   const wallM = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0xa8b0b8, roughness: 0.85 });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(L, z1 - z0), new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.45, metalness: 0.05, envMap: ENV, envMapIntensity: 0.3 })); fl.rotation.x = -Math.PI / 2; fl.position.set(ox + L / 2, 0, (z0 + z1) / 2); fl.receiveShadow = true; scene.add(fl);
   const ce = new THREE.Mesh(new THREE.PlaneGeometry(L, z1 - z0), new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.9 })); ce.rotation.x = Math.PI / 2; ce.position.set(ox + L / 2, H, (z0 + z1) / 2); scene.add(ce);
-  wallZ(ox, z0, z1, [[-2, 1.6]], wallM); wallX(z1, ox, ox + 22, [], wallM); wallX(z0, ox, ox + L, [], wallM);
+  wallZ(ox, z0, z1, [[-2, 1.6]], wallM); aBox(0.18, 2.15, 1.6, aptMats.steel, ox - 0.12, 1.08, -2, true);
+  { const ex = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.22), aptMats.exit); ex.rotation.y = Math.PI / 2; ex.position.set(ox + 0.12, 2.5, -2); scene.add(ex); } wallX(z1, ox, ox + 22, [], wallM); wallX(z0, ox, ox + L, [], wallM);
   wallZ(ox + L, z0, z1, [[2.6, 3.8]], wallM);
   // concourse / platform divider with the ticket gates
   wallZ(ox + 22, z0, z1, [[-3.4, 3.4]], wallM);
@@ -1603,7 +1606,7 @@ function buildStation() {
 }
 buildStation();
 function resetStation() {
-  Object.assign(S3, { power: false, key: false, called: false, t: 60, arrived: false, spawnT: 0, ride: false });
+  Object.assign(S3, { power: false, key: false, called: false, t: 60, arrived: false, spawnT: 0, ride: false, bossSpawned: false, bossDead: false, boss: null });
   if (!S3.gateCol) S3.gateCol = addCol(S3.gateBox[0], (S3.gateBox[1] + S3.gateBox[2]) / 2 - 0.9, 0.6, 3.4 + 0.6); else if (!colliders.includes(S3.gateCol)) colliders.push(S3.gateCol);
   S3.gate.visible = true; S3.panelLamp.material.color.setRGB(2.4, 0.2, 0.1); S3.callLamp.material.color.setRGB(0.3, 0.3, 0.3);
   S3.train.position.x = S3.trainX0; S3.train.visible = false; S3.headLight.intensity = 0;
@@ -1623,6 +1626,18 @@ function callTrain() {
   playS('gear', 0.6, 1.3); if (AC) { tone('square', 880, 880, 0.08, 0.25); setTimeout(() => tone('square', 660, 660, 0.08, 0.25), 300); }
   for (const z of zombies) if (!z.dead && z.floor === 22) z.alert = 999;
   toast('열차를 불렀다 · 도착까지 60초 버텨라!', 2800, '#ffd040'); music.intensity = 1; updateHud(true);
+}
+function spawnTunnelBoss() {
+  S3.bossSpawned = true; const ox = fx0(22);
+  ZFORCE_COP = true; const z = spawnZombie(new V3(ox + 58.6, 0, -2.6)); ZFORCE_COP = false;
+  z.floor = 22; z.boss = true; z.s3boss = true; z.hp = z.maxHp = 30; z.speed = 3.1; z.alert = 999; z.h.g.scale.setScalar(2.0);
+  z.h.g.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.multiply(new THREE.Color(0.7, 0.45, 0.45)); if (o.material.emissive) o.material.emissive.setRGB(0.12, 0, 0); } });
+  const A = z.h.rec && z.h.rec.actions;
+  if (A && A.Crawl) { A.Walk = A.Run = A.Crawl; A.Punch_Right = A.Biting || A.Crawl; A.HitRecieve = null; z.h.rec.cur = null; fadeTo(z.h.rec, 'Walk', 0); }
+  S3.boss = z; state.boss = z;
+  for (const e of [0, 0.3, 0.7]) playS('snarl', 1, 0.45 + e * 0.2, e, 0.6); playS('groan', 1, 0.3, 0.4, 0.8); shake = 0.7; APT.blackout = 1.2;
+  toast('터널에서 거대한 무언가가 기어 나온다!', 2800, '#ff5a4a');
+  $('bossName').textContent = '터널 괴물'; bossBar.hidden = false; updateBoss(); updateHud(true);
 }
 function boardTrain() {
   if (S3.ride) return; S3.ride = true; state.mode = 'over'; playS('gear', 0.6, 0.6);
@@ -1646,6 +1661,8 @@ function updateStation(dt) {
       const spots = [[58.5, -1.2], [58.5, -4.2], [23.5, -4.8], [23.5, -1.6]]; const sp = spots[Math.floor(Math.random() * spots.length)];
       const p = new V3(ox + sp[0], 0, sp[1]); if (p.distanceTo(player.pos) > 5) { const z = spawnZombie(p); z.floor = 22; z.alert = 999; z.speed *= 0.95; }
     }
+    if (!S3.bossSpawned && S3.t <= 34) spawnTunnelBoss();
+    if (S3.bossSpawned && !S3.bossDead && S3.t < 9) S3.t = 9; // the train waits in the tunnel until the beast is dead
     if (S3.t < 9) { S3.train.visible = true; const k = Math.max(0, S3.t) / 9, e = k * k; S3.train.position.x = S3.trainX1 + (S3.trainX0 - S3.trainX1) * e; S3.headLight.intensity = 2.2;
       shake = Math.max(shake, 0.06 * (1 - k)); if (Math.random() < dt * 2) playS('gear', 0.25 * (1 - k), 0.5); }
     if (S3.t <= 0) { S3.arrived = true; S3.train.position.x = S3.trainX1; if (AC) { tone('sine', 520, 520, 0.2, 0.5); setTimeout(() => tone('sine', 390, 390, 0.2, 0.6), 500); }
@@ -2359,7 +2376,8 @@ function muzzleFlash() {
 }
 function killZombie(z, label) {
   z.dead = true; z.deadT = 0; state.kills++;
-  if (z.dog) { APT.dogDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 0.8, z.pos.z), 24); shake = 0.4; setTimeout(() => toast('좀비견 처치! 출구로 탈출하라', 2400, '#6cff9a'), 50); updateHud(true); }
+  if (z.s3boss) { S3.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 0.8, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('터널 괴물 처치! 열차가 다시 들어온다', 2600, '#6cff9a'), 50); updateHud(true); }
+  else if (z.dog) { APT.dogDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 0.8, z.pos.z), 24); shake = 0.4; setTimeout(() => toast('좀비견 처치! 출구로 탈출하라', 2400, '#6cff9a'), 50); updateHud(true); }
   else if (z.boss) { state.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('보스 처치! 무전탑에 배터리를 넣어라', 2600, '#6cff9a'), 50); }
   if (label) toast(label, 700, '#e0a84a');
   if (Math.random() < 0.18) { const p = z.pos.clone(); collide(p, 0.4); addPickup(player.hasSG && Math.random() < 0.4 ? 'shells' : 'ammo', p); }
@@ -2406,7 +2424,7 @@ function updateHud(force) {
   const sw = player.weapon === 'sword';
   $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= (player.weapon === 'shotgun' ? 1 : 2)); $('ammoBox').classList.toggle('sw', sw);
   $('killText').textContent = h.k;
-  if (state.stage === 3) { $('objText').textContent = player.floor !== 22 ? '생존자와 함께 지하철 새벽역으로' : !S3.power ? '역무실 비상 전원을 켜라' : !S3.key ? '운행 키를 찾아라' : !S3.called ? '승강장 끝 열차 호출기를 눌러라' : !S3.arrived ? `열차 도착까지 ${Math.max(0, Math.ceil(S3.t))}초 · 버텨라!` : '열차에 탑승하라'; return; }
+  if (state.stage === 3) { $('objText').textContent = player.floor !== 22 ? '생존자와 함께 지하철 새벽역으로' : !S3.power ? '역무실 비상 전원을 켜라' : !S3.key ? '운행 키를 찾아라' : !S3.called ? '승강장 끝 열차 호출기를 눌러라' : !S3.arrived ? (S3.bossSpawned && !S3.bossDead ? '터널 괴물을 쓰러뜨려라 · 열차가 멈춰 있다' : `열차 도착까지 ${Math.max(0, Math.ceil(S3.t))}초 · 버텨라!`) : '열차에 탑승하라'; return; }
   if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : aptObjective(t); return; }
   if (h.b >= 3 && state.bossSpawned) { $('objText').textContent = state.bossDead ? '보스 처치 · 무전탑에 배터리 넣기' : '거대 좀비를 쓰러뜨려라'; return; }
   $('objText').textContent = h.b >= 3 ? '배터리 3/3 · 광장 무전탑으로!' : `배터리 ${h.b}/3 · 광장 무전탑으로 가져가기`;
@@ -3023,7 +3041,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { S3, setupStage3, start, spawnDog, setInside, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver };
+window.__game = { S3, setupStage3, start, spawnDog, setInside, killZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver };
 })();
 </script>
 
