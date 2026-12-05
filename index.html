@@ -92,6 +92,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #pauseOv .sens input{width:150px;accent-color:#d83a2e}
 #pauseOv p{font-size:12px;opacity:.65;margin:4px 0 0;max-width:360px}
 #btnMusic{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 124px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.15);padding:4px 0;cursor:pointer}
+#btnLight{width:58px;height:58px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 198px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 82px);border-color:#ffd040;color:#ffd040}
 #btnSwap{width:54px;height:54px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 112px);bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + 74px)}
 #btnCar{width:64px;height:64px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 14px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 100px);border-color:var(--amber);color:var(--amber)}
 .screen{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;
@@ -204,6 +205,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   <div class="tb" id="btnCar" hidden>탑승</div>
   <div class="tb" id="btnSwap">검</div>
   <div class="tb" id="btnRoll">구르기</div>
+  <div class="tb" id="btnLight" hidden>손전등</div>
 </div>
 
 <div class="screen" id="screen">
@@ -1040,13 +1042,15 @@ function collide(p, r) {
       if (m === l) p.x = c.minX - r; else if (m === rr) p.x = c.maxX + r; else if (m === t) p.z = c.minZ - r; else p.z = c.maxZ + r;
     }
   }
-  if (p.x < -400) { p.x = clamp(p.x, VX - VH, VX + VH); p.z = clamp(p.z, -VH, VH); }
+  if (p.x < -1100) { p.x = clamp(p.x, -1480, -1320); p.z = clamp(p.z, -224, 86); }
+  else if (p.x < -400) { p.x = clamp(p.x, VX - VH, VX + VH); p.z = clamp(p.z, -VH, VH); }
   else if (p.x < 300) { p.x = clamp(p.x, -LIM, LIM); p.z = clamp(p.z, -LIM, LIM); }
   return hit;
 }
-function freeAt(x, z, r) { for (const c of colliders) if (x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) return false; return x < -400 ? Math.abs(x - VX) < VH && Math.abs(z) < VH : Math.abs(x) < LIM && Math.abs(z) < LIM; }
+function freeAt(x, z, r) { for (const c of colliders) if (x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) return false; return x < -1100 ? Math.abs(x + 1400) < 80 && z > -224 && z < 86 : x < -400 ? Math.abs(x - VX) < VH && Math.abs(z) < VH : Math.abs(x) < LIM && Math.abs(z) < LIM; }
 function roadPoint() {
   if (state.stage === 4) return villagePoint();
+  if (state.stage === 5) return mountainPoint();
   for (let n = 0; n < 40; n++) {
     const r = ROADS[Math.floor(Math.random() * 6)] + rand(-4.5, 4.5), t = rand(-103, 103);
     const [x, z] = Math.random() < 0.5 ? [r, t] : [t, r];
@@ -1203,10 +1207,12 @@ function addPickup(type, pos) {
     for (const [x, z] of [[-0.09, 0], [0.09, 0], [0, 0.11], [0, -0.11]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.26, 12), red); c.position.set(x, 0, z); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.07, 12), brassPick); h.position.set(x, -0.15, z); g.add(c, h); } g.scale.setScalar(1.5); }
   else if (type === 'part') { const bx = new THREE.MeshStandardMaterial({ color: 0xe0701a, roughness: 0.4, metalness: 0.5, emissive: 0x3a1400 }), dk = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.8, roughness: 0.3 });
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.26), bx), hd = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 12, Math.PI), dk); hd.position.y = 0.13; const gr = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.04, 6, 10), dk); gr.position.set(0, 0, 0.14); g.add(b, hd, gr); g.scale.setScalar(1.5); }
+  else if (type === 'fuel') { const rd = new THREE.MeshStandardMaterial({ color: 0xc8241a, roughness: 0.35, metalness: 0.3, emissive: 0x3a0400 }), bk = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.18), rd), hd = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.06), bk); hd.position.y = 0.27; const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 8), bk); sp.position.set(0.13, 0.28, 0); sp.rotation.z = -0.5; g.add(b, hd, sp); g.scale.setScalar(1.5); }
   else g.add(new THREE.Mesh(batGeo, batMat));
   g.position.copy(pos); g.position.y = 0.6; scene.add(g);
-  const col = type === 'part' ? 0xff9a30 : type === 'key' || type === 'tkey' ? 0xffc840 : type === 'kit' ? 0xffffff : type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
-  const big = type === 'bat' || type === 'shotgun' || type === 'part'; const d = decal(pos.x, pos.z, big ? 7 : 3.2, col, big ? 0.8 : 0.5);
+  const col = type === 'fuel' ? 0xff4a20 : type === 'part' ? 0xff9a30 : type === 'key' || type === 'tkey' ? 0xffc840 : type === 'kit' ? 0xffffff : type === 'ammo' ? 0xe0c060 : type === 'med' ? 0xff6060 : type === 'shotgun' ? 0xff7a20 : type === 'shells' ? 0xff4030 : 0x3aa0ff;
+  const big = type === 'bat' || type === 'shotgun' || type === 'part' || type === 'fuel'; const d = decal(pos.x, pos.z, big ? 7 : 3.2, col, big ? 0.8 : 0.5);
   pickups.push({ type, g, d, pos: pos.clone(), t: Math.random() * 6 });
 }
 function removePickup(p) { scene.remove(p.g, p.d); pickups.splice(pickups.indexOf(p), 1); }
@@ -1480,8 +1486,8 @@ function loadTracks() {
 }
 function wantTrack() {
   if (state.mode === 'over' || state.mode === 'title') return 'title';
-  if (music.intensity > 0.35 || (state.bossSpawned && !state.bossDead) || (APT.dogSpawned && !APT.dogDead) || (S3.bossSpawned && !S3.bossDead) || (S4.bossSpawned && !S4.bossDead)) return 'chase';
-  return state.stage >= 2 && player.floor > 0 ? 'indoor' : 'explore';
+  if (music.intensity > 0.35 || (state.bossSpawned && !state.bossDead) || (APT.dogSpawned && !APT.dogDead) || (S3.bossSpawned && !S3.bossDead) || (S4.bossSpawned && !S4.bossDead) || (S5.bossSpawned && !S5.bossDead)) return 'chase';
+  return state.stage >= 2 && (player.floor > 0 || (state.stage === 5 && S5.inT)) ? 'indoor' : 'explore';
 }
 function pad(notes, t, dur) {
   for (const n of notes) for (const det of [-6, 5]) {
@@ -1566,6 +1572,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' || e.code === 'ControlLeft') roll();
   if (e.code === 'KeyM') toggleMusic();
   if (e.code === 'KeyE') doAction();
+  if (e.code === 'KeyL') toggleLight();
   if (!$('elev').hidden) { const n = +e.key; if (n >= 1 && n <= APT.floors) rideTo(n); if (e.code === 'Escape') closeElev(); }
   if (e.code === 'Space') e.preventDefault();
 });
@@ -1633,6 +1640,7 @@ holdBtn('btnFire', () => input.touchFire = true, () => input.touchFire = false);
 holdBtn('btnReload', () => startReload());
 holdBtn('btnSwap', () => swapWeapon());
 holdBtn('btnRoll', () => roll());
+holdBtn('btnLight', () => toggleLight());
 $('btnMusic').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); toggleMusic(); });
 holdBtn('btnCar', () => doAction());
 document.addEventListener('contextmenu', e => e.preventDefault());
@@ -2237,15 +2245,15 @@ function spawnFarmerBoss() {
   $('bossName').textContent = '거대 농부'; bossBar.hidden = false; updateBoss(); updateHud(true);
 }
 function stage4Clear() {
-  if (S4.ride) return; S4.ride = true; state.mode = 'over'; try { localStorage.setItem('cz_s4', '1'); } catch (_) {}
+  if (S4.ride) return; S4.ride = true; state.mode = 'over'; try { localStorage.setItem('cz_s4', '1'); } catch (_) {} saveGame(true, 5);
   toast('생존자와 함께 헬기에 올랐다 · 이륙!', 2600, '#6cff9a');
   S4.lift = 0.01;
   setTimeout(() => { fadeEl.style.opacity = 1; }, 2600);
   setTimeout(() => { fadeEl.style.opacity = 0; S4.lift = 0;
     showScreen(`<div class="stamp" style="color:#ffb040;border-color:#ffb040">스테이지 4 클리어</div><h1>마을 <em>탈출</em></h1><p class="sub">거대 농부가 쓰러지고 구조 헬기가 들녘마을을 떠났다. 그런데 조종사가 연료 경고등을 두드리며 말한다. "산 너머 휴게소까지가 한계야."</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
-      <button class="go" id="nextBtn" type="button" disabled>스테이지 5 · 산속 휴게소 (준비 중)</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 4 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); }, 3600);
+      <button class="go" id="nextBtn" type="button">다음 스테이지 ▶ 산속 휴게소</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 4 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
+    $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(5))); }, 3600);
 }
 function updateStage4(dt) {
   const hg = S4.heli; updateHud();
@@ -2283,6 +2291,202 @@ function updateStage4(dt) {
 }
 function updateStage4Lift(dt) { if (!S4.lift) return; S4.lift += dt; const h = S4.heli; h.position.y += dt * (2 + S4.lift * 6); h.rotation.x = -0.1; S4.rotor.rotation.y += dt * 30; }
 buildVillage();
+// ---------- stage 5: mountain rest stop 솔재 휴게소 + dark tunnel full of sleeping zombies (far west of the village) ----------
+const MX = -1400, MZT = -62, MZE = -228; // area centre x, tunnel mouth z, tunnel exit z
+const S5 = { fuel: false, gen: false, bossSpawned: false, bossDead: false, boss: null, open: 0, inT: false, ride: false, woke: 0, told: false, dark: 0, bearT: 0, shutter: null, fireL: null, fireS: null, lotL: null, lit: [], elights: [] };
+const M5 = { fuelSpots: [[30, 25], [63, -4], [19, -44], [55, 16], [38, -27], [70, 8]], gen: [66, -24], wrecks: [[-3.4, -92], [3.2, -112], [-2.6, -134], [3.4, -156], [-3.4, -178], [2.4, -200]] };
+function drawMountain(g, s, mini) {
+  const P = (x, z) => [(x + 170) * s, (z + 240) * s];
+  const R2 = (x0, z0, x1, z1, col) => { const [a, b] = P(x0, z0); g.fillStyle = col; g.fillRect(a, b, (x1 - x0) * s, (z1 - z0) * s); };
+  g.fillStyle = mini ? '#121812' : '#1a2016'; g.fillRect(0, 0, 340 * s, 340 * s);
+  if (!mini) for (let i = 0; i < 9000; i++) { const v = Math.random(); g.fillStyle = v < 0.5 ? `rgba(60,80,40,${Math.random() * 0.25})` : `rgba(14,16,10,${Math.random() * 0.35})`; g.fillRect(Math.random() * 340 * s, Math.random() * 340 * s, 2 + Math.random() * 3, 2 + Math.random() * 3); }
+  R2(-90, MZE - 12, 90, MZT, mini ? '#090b09' : '#121410');
+  R2(-7, MZE, 7, MZT, mini ? '#3a3a38' : '#1e1f20');
+  R2(-7, MZT, 7, 90, mini ? '#4a4a48' : '#2c2d2e');
+  R2(7, -50, 74, 32, mini ? '#3e3e3c' : '#2a2b2c');
+  if (!mini) {
+    g.fillStyle = 'rgba(220,180,40,.7)'; for (let z = MZE; z < 88; z += 6) { const [a, b] = P(-0.12, z); g.fillRect(a, b, 0.24 * s, 3 * s); }
+    g.fillStyle = 'rgba(230,230,220,.55)'; for (const sx of [-6.4, 6.2]) { const [a, b] = P(sx, MZE); g.fillRect(a, b, 0.2 * s, (88 - MZE) * s); }
+    for (let x = 14; x < 70; x += 3) { const [a, b] = P(x, -26); g.fillRect(a, b, 0.12 * s, 5 * s); const [c, d] = P(x, -6); g.fillRect(c, d, 0.12 * s, 5 * s); }
+    g.fillStyle = 'rgba(40,30,20,.45)'; for (let i = 0; i < 60; i++) { const [a, b] = P(rand(8, 72), rand(-48, 30)); g.beginPath(); g.ellipse(a, b, rand(2, 6) * s, rand(1, 3) * s, rand(0, 3), 0, 7); g.fill(); }
+  }
+  if (mini) { g.fillStyle = '#b0a890'; R2(31, -43, 61, -33, '#b0a890'); R2(22, 13, 38, 23, '#7a8a90'); R2(64.9, -24.7, 67.1, -23.3, '#60c070'); }
+}
+const mMapImg = document.createElement('canvas'); mMapImg.width = mMapImg.height = 340;
+function buildMountain() {
+  const W = x => MX + x;
+  { const c = document.createElement('canvas'); c.width = c.height = 1024; drawMountain(c.getContext('2d'), 1024 / 340, false);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 })); gnd.rotation.x = -Math.PI / 2; gnd.position.set(MX, 0, -70); gnd.receiveShadow = true; scene.add(gnd);
+    const out = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ color: 0x10140e, roughness: 1 })); out.rotation.x = -Math.PI / 2; out.position.set(MX, -0.03, -70); scene.add(out); }
+  const rock = new THREE.MeshStandardMaterial({ color: 0x2a2c28, roughness: 1, flatShading: true });
+  const conc = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x8a8a84, roughness: 0.95 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.4, metalness: 0.8, envMap: ENV, envMapIntensity: 0.6 });
+  // mountains all around; the tunnel goes straight through the big one in the north
+  for (const [x, z, r, h] of [[-46, -120, 62, 58], [46, -124, 60, 64], [0, -176, 74, 76], [-34, -222, 48, 46], [36, -224, 50, 50], [-128, 10, 60, 66], [-120, -62, 54, 50], [-116, 72, 56, 44], [126, -22, 62, 70], [124, 62, 58, 48], [10, 140, 70, 40], [-70, 130, 50, 36], [90, 128, 50, 40]]) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9, 3), new THREE.MeshStandardMaterial({ color: 0x161c15, roughness: 1, flatShading: true })); m.position.set(W(x), h / 2 - 2, z); m.rotation.y = Math.random() * 3; scene.add(m); }
+  // landslide rocks behind the crash (south edge)
+  for (let i = 0; i < 14; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1.4, 3.2)), rock); r.position.set(W(rand(-12, 12)), rand(0.4, 1.6), 86 + rand(-1.5, 2.5)); r.rotation.set(rand(0, 3), rand(0, 3), 0); r.castShadow = true; scene.add(r); }
+  addCol(W(0), 87, 40, 4);
+  // cliff face with the tunnel portal
+  aBox(73, 16, 2.4, rock, W(-43.5), 8, MZT - 1.2, true); aBox(73, 16, 2.4, rock, W(43.5), 8, MZT - 1.2, true);
+  aBox(16, 9, 2.4, rock, W(0), 11.5, MZT - 1.2, false);
+  aBox(16.4, 0.9, 0.8, conc, W(0), 7.3, MZT + 0.1, false); for (const sx of [-1, 1]) aBox(0.9, 7, 0.8, conc, W(sx * 7.6), 3.5, MZT + 0.1, false);
+  { const pl = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.9), textPlate('솔재터널  SOLJAE TUNNEL', 560, 90, '#1c4a2c', '#ffffff', 40)); pl.position.set(W(0), 8.2, MZT + 0.55); scene.add(pl); }
+  // tunnel tube: walls, ceiling, emergency lights, exit glow
+  { const len = MZT - MZE, cz = (MZT + MZE) / 2, tw = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x6a6a64, roughness: 0.9 });
+    for (const sx of [-1, 1]) aBox(1, 7, len, tw, W(sx * 7.5), 3.5, cz, true);
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, len), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 1 })); ceil.position.set(W(0), 7.1, cz); scene.add(ceil);
+    for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.35), new THREE.MeshStandardMaterial({ color: 0xc8b040, roughness: 0.6 })); st.position.set(W(sx * 6.99), 0.9, cz); st.rotation.y = -sx * Math.PI / 2; scene.add(st); }
+    const elM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.1, 0.2) });
+    for (let z = MZT - 14, k = 0; z > MZE + 6; z -= 18, k++) { const sx = k % 2 ? 1 : -1, b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.5), elM.clone()); b.position.set(W(sx * 6.9), 2.6, z); scene.add(b);
+      const d = decal(W(sx * 5.2), z, 7, 0xff7a20, 0.32); S5.elights.push({ b, d, seed: Math.random() * 50, bad: Math.random() < 0.35 }); }
+    for (let z = MZT - 40; z > MZE + 10; z -= 44) { const ex = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), textPlate('비상구 →', 200, 70, '#0a6a2a', '#e8ffe8', 34)); ex.material.emissive.setRGB(1.3, 1.3, 1.3); ex.material.emissiveMap = ex.material.map; ex.position.set(W(-6.98), 2.2, z); ex.rotation.y = Math.PI / 2; scene.add(ex); }
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.95, 1.35), fog: false })); glow.position.set(W(0), 3.5, MZE - 0.4); scene.add(glow);
+    decal(W(0), MZE + 3, 16, 0x9ac0ff, 0.45);
+    for (const [x, z] of M5.wrecks) wreck(W(x), z, false);
+    for (const z of [-104, -147, -190]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 8), new THREE.MeshStandardMaterial({ color: 0xff5a1a, roughness: 0.5 })); c.position.set(W(rand(-4, 4)), 0.35, z); scene.add(c); } }
+  // the emergency shutter (opens once the rest stop's power is back and the beast is down)
+  S5.shutter = aBox(14, 6.8, 0.4, new THREE.MeshStandardMaterial({ map: canvasTex(256, 128, (g2, cw, ch) => { g2.fillStyle = '#6a6e72'; g2.fillRect(0, 0, cw, ch); g2.fillStyle = '#4a4e52'; for (let y = 0; y < ch; y += 8) g2.fillRect(0, y, cw, 3); g2.fillStyle = '#d8b020'; for (let x = -40; x < cw; x += 40) { g2.beginPath(); g2.moveTo(x, ch); g2.lineTo(x + 20, ch); g2.lineTo(x + 40, ch - 18); g2.lineTo(x + 20, ch - 18); g2.fill(); } }), roughness: 0.6, metalness: 0.6 }), W(0), 3.4, MZT + 0.4, true);
+  // guard rails: west side whole way, east side with the rest stop entrance gap
+  { const rail = (z0, z1, x) => { aBox(0.25, 0.75, z1 - z0, steel, W(x), 0.55, (z0 + z1) / 2, true); };
+    rail(MZT + 1, 84, -7.6); rail(MZT + 1, -52, 7.6); rail(34, 84, 7.6); }
+  // rest stop building
+  { const x = 46, z = -38, w = 30, d = 10, h = 4.5, wallM = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0xd8d0c0, roughness: 0.9 });
+    aBox(w, h, d, wallM, W(x), h / 2, z, true); aBox(w + 1.6, 0.5, d + 3, new THREE.MeshStandardMaterial({ color: 0x8a2a20, roughness: 0.6 }), W(x), h + 0.25, z + 1.2, false);
+    S5.winM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.06, 0.07, 0.08) });
+    for (let k = -12; k <= 12; k += 4) { if (Math.abs(k) < 2) continue; const wn = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.2), S5.winM); wn.position.set(W(x + k), 1.8, z + d / 2 + 0.02); scene.add(wn); }
+    const dr = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.6), aptMats.dark); dr.position.set(W(x), 1.3, z + d / 2 + 0.03); scene.add(dr);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), textPlate('솔재 휴게소', 480, 88, '#1a2a4a', '#ffe8a0', 52)); pl.position.set(W(x), 3.75, z + d / 2 + 0.06); scene.add(pl); S5.sign = pl;
+    for (const [bx, bz] of [[36, -30], [56, -30]]) { aBox(2.2, 0.45, 0.6, aptMats.wood, W(bx), 0.45, bz, true); }
+    aBox(1.2, 1.9, 0.8, new THREE.MeshStandardMaterial({ color: 0xb02a20, roughness: 0.4, emissive: 0x200000 }), W(33), 0.95, -32.4, true); }
+  // gas station canopy + pumps
+  { const cx = 30, cz = 18; for (const [px, pz] of [[-7, -4], [7, -4], [-7, 4], [7, 4]]) aBox(0.4, 5, 0.4, steel, W(cx + px), 2.5, cz + pz, true);
+    aBox(17, 0.6, 10, new THREE.MeshStandardMaterial({ color: 0xe8e8e0, roughness: 0.5 }), W(cx), 5.2, cz, false);
+    S5.canM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.08, 0.08, 0.08) }); const cl = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), S5.canM); cl.rotation.x = Math.PI / 2; cl.position.set(W(cx), 4.88, cz); scene.add(cl);
+    for (const px of [-4, 4]) { aBox(1.0, 1.7, 0.7, new THREE.MeshStandardMaterial({ color: 0x2a6ac0, roughness: 0.4 }), W(cx + px), 0.85, cz, true); aBox(1.3, 0.25, 1.0, conc, W(cx + px), 0.12, cz, false); } }
+  // generator behind the building
+  { const [gx, gz] = M5.gen; aBox(2.2, 1.5, 1.4, new THREE.MeshStandardMaterial({ color: 0x2f5a34, roughness: 0.6, metalness: 0.4 }), W(gx), 0.75, gz, true);
+    const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.2, 8), steel); ex.position.set(W(gx + 0.7), 2.0, gz - 0.3); scene.add(ex);
+    S5.genLamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.3, 0.1) })); S5.genLamp.position.set(W(gx - 0.6), 1.56, gz + 0.71); scene.add(S5.genLamp);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), textPlate('비상 발전기', 200, 50, '#e8d020', '#111111', 30)); pl.position.set(W(gx), 1.15, gz + 0.72); scene.add(pl); }
+  // lamp posts + parked wrecks in the lot
+  S5.lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.1, 0.1) });
+  for (const [x, z] of [[16, -16], [44, -16], [70, -16], [16, 8], [70, 8]]) { aBox(0.25, 7, 0.25, steel, W(x), 3.5, z, true); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.5), S5.lampM); hd.position.set(W(x), 7, z); scene.add(hd); S5.lit.push(decal(W(x), z, 13, 0xffc880, 0)); }
+  for (const [x, z, r] of [[22, -12, false], [40, -10, false], [54, 4, true], [62, -12, false], [26, 0, true]]) wreck(W(x), z, r);
+  // forest
+  for (let i = 0; i < 58; i++) { let x, z; if (i < 34) { x = rand(-78, -11); z = rand(-56, 82); } else if (i < 48) { x = rand(12, 78); z = rand(36, 82); } else { x = rand(76, 79); z = rand(-56, 34); }
+    if (Math.hypot(x - 2, z - 76) < 10) continue; tree(W(x), z); }
+  // the crashed rescue helicopter on the highway, burning
+  { const hw = S4.heli.clone(); hw.traverse(o => { if (o.isLight) { o.intensity = 0; o.visible = false; } }); hw.visible = true; hw.position.set(W(-1.5), 0.5, 63); hw.rotation.set(0.22, 2.3, 0.55); scene.add(hw); addCol(W(-1.5), 63, 5.5, 7);
+    const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 9.5, 4), aptMats.dark); sm.position.set(W(3), 0.3, 59); sm.rotation.set(Math.PI / 2, 0, 0.4); scene.add(sm);
+    S5.fireS = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: new THREE.Color(3, 1.2, 0.3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); S5.fireS.position.set(W(-0.5), 1.4, 62); S5.fireS.scale.setScalar(3); scene.add(S5.fireS);
+    decal(W(-1), 62, 12, 0xff6a20, 0.5);
+    S5.fireL = new THREE.PointLight(0xff7a30, 0, 22, 2); S5.fireL.position.set(W(-0.5), 2.2, 61); S5.fireL.visible = false; scene.add(S5.fireL); }
+  S5.lotL = new THREE.PointLight(0xffd9a0, 0, 46, 1.6); S5.lotL.position.set(W(44), 8, -8); S5.lotL.visible = false; scene.add(S5.lotL);
+  drawMountain(mMapImg.getContext('2d'), 1, true);
+}
+buildMountain();
+function setRestLights(on) {
+  S5.lotL.intensity = on ? 3.4 : 0; S5.lampM.color.setRGB(on ? 3 : 0.1, on ? 2.6 : 0.1, on ? 1.9 : 0.1); for (const d of S5.lit) d.material.opacity = on ? 0.4 : 0;
+  S5.winM.color.setRGB(on ? 1.6 : 0.06, on ? 1.2 : 0.07, on ? 0.6 : 0.08); S5.canM.color.setRGB(on ? 2.6 : 0.08, on ? 2.6 : 0.08, on ? 2.4 : 0.08);
+  S5.genLamp.material.color.setRGB(on ? 0.3 : 2.4, on ? 2.4 : 0.3, on ? 0.6 : 0.1);
+}
+function mountainPoint() {
+  for (let n = 0; n < 50; n++) { let x, z; if (Math.random() < 0.4) { x = rand(-5.5, 5.5); z = rand(-55, 80); } else { x = rand(12, 74); z = rand(-48, 30); }
+    if (freeAt(MX + x, z, 0.8)) return new V3(MX + x, 0, z); }
+  return new V3(MX + 40, 0, 0);
+}
+function setShutter(open) {
+  const sh = S5.shutter, c = sh.userData.col;
+  if (open) { if (colliders.includes(c)) colliders.splice(colliders.indexOf(c), 1); if (solidMeshes.includes(sh)) solidMeshes.splice(solidMeshes.indexOf(sh), 1); }
+  else { if (!colliders.includes(c)) colliders.push(c); if (!solidMeshes.includes(sh)) solidMeshes.push(sh); sh.position.y = 3.4; }
+}
+function setupStage5() {
+  for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
+  while (pickups.length) removePickup(pickups[0]);
+  Object.assign(S5, { fuel: false, gen: false, bossSpawned: false, bossDead: false, boss: null, open: 0, inT: false, ride: false, woke: 0, told: false, dark: 0, bearT: 0 });
+  const RS = SAVE_RESTORE && SAVE_RESTORE.stage === 5 ? SAVE_RESTORE.s5 : null;
+  if (RS) { S5.gen = !!RS.gen; S5.fuel = S5.gen || !!RS.fuel; S5.bossDead = S5.gen && !!RS.bossDead; S5.bossSpawned = S5.bossDead; if (S5.gen && !S5.bossDead) S5.bearT = 2.5; }
+  setShutter(S5.bossDead); if (S5.bossDead) { S5.open = 1; S5.shutter.position.y = 10; }
+  setRestLights(S5.gen); S5.fireL.visible = S5.lotL.visible = true;
+  if (!S5.fuel) { const [x, z] = pick(M5.fuelSpots); const p = new V3(MX + x, 0, z); collide(p, 0.5); addPickup('fuel', p); }
+  for (let k = 0; k < 6; k++) addPickup('ammo', mountainPoint());
+  for (let k = 0; k < 4; k++) addPickup(Math.random() < 0.5 ? 'shells' : 'med', mountainPoint());
+  player.hasSG = true; if (!player.stash.shotgun) player.stash.shotgun = { ammo: 5, reserve: 15 };
+  if (S5.gen) { player.pos.set(MX + 36, 0, -2); cam.yaw = Math.PI; } else { player.pos.set(MX + 2.5, 0, 77); cam.yaw = Math.PI; }
+  collide(player.pos, 0.45); player.facing = cam.yaw; cam.pitch = 0.22;
+  APT.rescued = true; survPose(false); APT.surv.g.visible = false;
+  for (let k = 0; k < 14; k++) { let p, n = 0; do p = mountainPoint(); while (p.distanceTo(player.pos) < 28 && ++n < 60); spawnZombie(p); }
+  // sleepers standing in the dark tunnel
+  for (let k = 0; k < 18; k++) { const zz = MZT - 12 - k * 8.4 + rand(-2, 2); let p = null; for (let n = 0; n < 12 && !p; n++) { const q = new V3(MX + rand(-5.4, 5.4), 0, zz); if (freeAt(q.x, q.z, 0.7)) p = q; } if (!p) continue;
+    const z = spawnZombie(p); z.sleep = true; z.lit = 0; z.face = rand(0, 6.28); z.h.g.rotation.y = z.face; z.speed = rand(2.6, 3.4);
+    if (z.h.rec && z.h.rec.actions.Idle) { z.h.rec.cur = null; fadeTo(z.h.rec, 'Idle', 0); z.h.rec.actions.Idle.timeScale = rand(0.25, 0.4); z.h.rec.actions.Idle.time = Math.random() * 3; } }
+  scene.fog.color.setHex(0x0c1014); if (scene.background && scene.background.setHex) scene.background.setHex(0x0c1014); scene.fog.density = 0.03;
+}
+function startGen() {
+  if (S5.gen) return; S5.gen = true; S5.bearT = 2.8; saveGame(); setRestLights(true); music.intensity = 1;
+  playS('gear', 0.8, 0.6); if (AC) { tone('sawtooth', 35, 70, 0.22, 1.4); setTimeout(() => tone('square', 48, 60, 0.1, 1.0), 600); } shake = 0.25;
+  toast('발전기 가동! 휴게소에 불이 들어왔다… 숲에서 뭔가 울부짖는다', 3000, '#ffd040'); updateHud(true);
+}
+function spawnBear() {
+  S5.bossSpawned = true;
+  const h = dogRig(2.5); if (!h) { S5.bossDead = true; S5.open = 0.001; setShutter(true); return; }
+  const m = h.g.children[0]; m.scale.x *= 1.55; m.scale.y *= 1.05; m.scale.z *= 0.9;
+  m.traverse(o => { if (o.isSkinnedMesh) { o.material.color.setHex(0x26190f); o.material.roughness = 0.95; if (o.material.emissive) o.material.emissive.setRGB(0.04, 0.01, 0); } });
+  h.g.position.set(MX + 76, 0, -46); collide(h.g.position, 1.2); scene.add(h.g);
+  const z = { h, pos: h.g.position, hp: 30, maxHp: 30, speed: 4.0, lungeT: 3, alert: 999, wdir: 0, wt: 0, phase: 0, atk: 1.0, dead: false, deadT: 0, groan: 2, face: -Math.PI / 2, punchT: 0, boss: true, dog: true, s5boss: true };
+  zombies.push(z); S5.boss = z; state.boss = z;
+  for (const e of [0, 0.3, 0.7]) playS('snarl', 1, 0.38 + e * 0.15, e, 0.6); playS('groan', 1, 0.25, 0.5, 0.8); shake = 0.8;
+  toast('숲에서 거대한 좀비 곰이 뛰쳐나온다!', 2800, '#ff5a4a');
+  $('bossName').textContent = '좀비 곰'; bossBar.hidden = false; updateBoss(); updateHud(true);
+}
+// sleepers wake up when lit by the flashlight for a moment, when the player runs/rolls close or walks right past them, or on any noise (alert)
+function sleepTick(z, dt, d) {
+  let why = z.alert > 0 ? 1 : 0;
+  if (d < (player.running ? 7.5 : player.act === 'roll' ? 4.5 : 1.5)) why = 2;
+  const lightOn = !player.lightOff && !player.inCar;
+  if (lightOn && d < 16 && Math.abs(angDiff(player.facing, Math.atan2(z.pos.x - player.pos.x, z.pos.z - player.pos.z))) < 0.3 + 0.6 / Math.max(d, 1)) { z.lit += dt; if (z.lit > 1.1) why = 3; }
+  else z.lit = Math.max(0, z.lit - dt * 0.5);
+  if (z.lit > 0.4 && !z.twitch) { z.twitch = true; playS('groan', 0.45, 0.85); }
+  if (z.lit < 0.1) z.twitch = false;
+  if (why) wakeSleeper(z, why);
+}
+function wakeSleeper(z, why) {
+  z.sleep = false; z.alert = 12; z.stun = 0.8; S5.woke++;
+  if (z.h.rec && z.h.rec.actions.Scream) { fadeTo(z.h.rec, 'Scream', 0.1, true); z.h.rec.actions.Scream.timeScale = 1.6; z.punchT = 0.8; }
+  playS('snarl', 0.9, rand(0.85, 1.15));
+  if (why >= 2) { for (const o of zombies) if (o.sleep && !o.dead && o.pos.distanceTo(z.pos) < 9) o.alert = 0.3;
+    toast(why === 3 ? '손전등 빛에 좀비가 깨어났다!' : '발소리에 좀비가 깨어났다!', 1400, '#ff5a4a'); }
+}
+function toggleLight() {
+  if (state.mode !== 'play' || state.stage !== 5) return;
+  player.lightOff = !player.lightOff; if (AC) tone('square', 1800, 1800, 0.04, 0.04);
+  const b = $('btnLight'); b.classList.toggle('on', player.lightOff); b.textContent = player.lightOff ? '켜기' : '손전등';
+  toast(player.lightOff ? '손전등 끔 · 어둠 속을 조용히' : '손전등 켬', 900); updateHud(true);
+}
+function stage5Clear() {
+  if (S5.ride) return; S5.ride = true; state.mode = 'over'; try { localStorage.setItem('cz_s5', '1'); } catch (_) {}
+  toast('터널 끝에서 새벽빛이 쏟아진다', 2400, '#9ad0ff'); fadeEl.style.opacity = 1;
+  setTimeout(() => { fadeEl.style.opacity = 0;
+    showScreen(`<div class="stamp" style="color:#9ad0ff;border-color:#9ad0ff">스테이지 5 클리어</div><h1>터널 <em>돌파</em></h1><p class="sub">잠든 좀비들 사이를 빠져나오자 산 아래로 바다 냄새가 실려 온다. 멀리 항구 도시의 크레인이 보인다. 배만 구하면 이 땅을 떠날 수 있다.</p>
+      <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S5.woke}<small>깨운 좀비</small></span></div>
+      <button class="go" id="nextBtn" type="button" disabled>스테이지 6 · 항구 도시 (준비 중)</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 5 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
+    $('homeBtn').addEventListener('click', () => start(1)); }, 2600);
+}
+function updateStage5(dt) {
+  if (S5.fireL) { S5.fireL.intensity = 2.4 + Math.random() * 1.4; S5.fireS.scale.setScalar(2.6 + Math.random() * 0.8); }
+  if (S5.bearT > 0 && !S5.bossSpawned) { S5.bearT -= dt; if (S5.bearT <= 0) spawnBear(); }
+  if (S5.open > 0 && S5.open < 1) { S5.open = Math.min(1, S5.open + dt / 3); S5.shutter.position.y = 3.4 + 6.6 * S5.open; if (Math.random() < dt * 6) shake = Math.max(shake, 0.06); if (AC && Math.random() < dt * 5) tone('square', 90, 80, 0.03, 0.08); }
+  if (S5.gen && AC && Math.random() < dt * 3 && Math.hypot(player.pos.x - MX - M5.gen[0], player.pos.z - M5.gen[1]) < 18) tone('sawtooth', 42, 40, 0.04, 0.2);
+  const inT = player.pos.z < MZT - 0.5;
+  if (inT && !S5.told) { S5.told = true; toast('잠든 좀비들… 빛을 비추거나 뛰면 깨어난다 · 손전등을 끄고(L) 검으로 조용히 처치하라', 4600, '#ffd040'); }
+  if (inT !== S5.inT) { S5.inT = inT; updateHud(true); }
+  S5.dark += ((inT ? 1 : 0) - S5.dark) * Math.min(1, dt * 1.5);
+  amb.intensity = 0.6 * (1 - S5.dark * 0.86); hemi.intensity = 0.35 * (1 - S5.dark * 0.9); moon.intensity = 0.32 * (1 - S5.dark * 0.92);
+  for (const e of S5.elights) { const on = e.bad ? (Math.sin(state.t * 13 + e.seed) > 0.2 || Math.random() < 0.1 ? 1 : 0.08) : 1; e.b.material.color.setRGB(2.6 * on, 1.1 * on, 0.2 * on); e.d.material.opacity = 0.32 * on; }
+  if (!S5.ride && player.pos.z < MZE + 9) stage5Clear();
+}
 
 function shopSpot(f, avoid) {
   const ox = fx0(f), rs = SHOP[f].rects; let p = new V3(ox + 3, 0, 0);
@@ -2601,6 +2805,11 @@ function currentAction() {
     for (const d of APT.doors) if (d.f === player.floor && !d.open && Math.hypot(player.pos.x - d.x, player.pos.z - d.z) < 1.5) return { label: '문 열기', hint: `E ${d.num}호 문 열기`, fn: () => tryDoor(d) };
     return null;
   }
+  if (state.stage === 5) {
+    const lx = player.pos.x - MX, lz = player.pos.z;
+    if (!S5.gen && Math.hypot(lx - M5.gen[0], lz - M5.gen[1]) < 2.6) return S5.fuel ? { label: '발전기', hint: 'E 발전기에 기름 넣고 시동', fn: startGen } : { label: '발전기', hint: '기름이 없다 · 기름통을 찾아라', fn: () => toast('기름통이 필요하다', 1400, '#ff8a5a') };
+    return null;
+  }
   if (state.stage === 4) {
     const lx = player.pos.x - VX, lz = player.pos.z;
     if (S4.arrived && Math.hypot(lx - LZX, lz - LZZ) < 7) return { label: '탑승', hint: 'E 생존자와 헬기 타기', fn: stage4Clear };
@@ -2620,6 +2829,7 @@ function updateApt(dt) {
   { const gs = goalSite(); for (const st of APT.sites) st.glow.material.opacity = inside ? 0 : state.stage === 2 && st.kind !== 'sub' ? (st === gs ? 0.5 + Math.sin(state.t * 3) * 0.18 : 0.14) : state.stage === 3 && st.kind === 'sub' ? 0.5 + Math.sin(state.t * 3) * 0.18 : 0; }
   for (const d of APT.doors) if (d.open && d.slide < 1) { d.slide = Math.min(1, d.slide + dt * 1.6); d.mesh.position.x = d.x + d.slide * 0.95; }
   if (state.stage === 4) updateStage4(dt);
+  if (state.stage === 5) updateStage5(dt);
   if (APT.rescued && (inside || state.stage >= 3)) survFollow(dt);
   else if (APT.surv.real && APT.surv.g.visible) APT.surv.rec.mixer.update(dt);
   if (!inside) return;
@@ -2783,7 +2993,7 @@ function reset() {
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
   setPower(false); bossBar.hidden = true;
-  scene.fog.color.setHex(FOG); if (scene.background && scene.background.setHex) scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
+  scene.fog.color.setHex(FOG); if (scene.background && scene.background.setHex) scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); amb.intensity = 0.6; amb.color.setHex(0x3c4660); hemi.intensity = 0.35; player.lightOff = false; if (S5.fireL) { S5.fireL.visible = S5.lotL.visible = false; } if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
   Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: 0, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
   Object.assign(player, { facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
@@ -2823,7 +3033,7 @@ function aimRay() {
   const hh = d.x * d.x + d.z * d.z;
   for (const z of zombies) {
     if (z.dead || hh < 1e-6) continue;
-    const sc = z.h.g.scale.y || 1, r = z.dog ? 0.95 : z.pup ? 0.5 : z.boss ? 1.0 : 0.62, top = z.dog ? 1.9 : z.pup ? 0.8 : 1.8 * sc;
+    const sc = z.h.g.scale.y || 1, r = z.dog ? (z.s5boss ? 1.35 : 0.95) : z.pup ? 0.5 : z.boss ? 1.0 : 0.62, top = z.dog ? (z.s5boss ? 2.6 : 1.9) : z.pup ? 0.8 : 1.8 * sc;
     const tc = ((z.pos.x - o.x) * d.x + (z.pos.z - o.z) * d.z) / hh;
     const hx = o.x + d.x * tc - z.pos.x, hz = o.z + d.z * tc - z.pos.z, h2 = hx * hx + hz * hz;
     if (h2 > r * r) continue;
@@ -2928,12 +3138,13 @@ function startAttack(step) {
   setTimeout(() => slashTrail(step), step === 2 ? 180 : 90);
 }
 function meleeDamage(step) {
-  const fx = Math.sin(player.facing), fz = Math.cos(player.facing); let n = 0, killed = 0;
+  const fx = Math.sin(player.facing), fz = Math.cos(player.facing); let n = 0, killed = 0, quiet = 0;
   const range = step === 2 ? 2.6 : 2.8, dmg = step === 2 ? 3 : 2, push = step === 2 ? 9 : 2.5;
   for (const z of zombies) {
     if (z.dead) continue;
     const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, d = Math.hypot(dx, dz);
     if (d > range || (d > 0.4 && (dx * fx + dz * fz) / d < 0.25)) continue;
+    if (z.sleep) { z.sleep = false; z.hp = 0; quiet++; }
     z.hp -= dmg; z.alert = 8; n++; hitFlash(z, step === 2 ? 0.14 : 0.1);
     const hp = new V3(z.pos.x, 1.3, z.pos.z); blood(hp, 10); sparks(hp, step === 2 ? 4 : 6);
     const nx = d > 0.01 ? dx / d : fx, nz = d > 0.01 ? dz / d : fz;
@@ -2945,7 +3156,9 @@ function meleeDamage(step) {
     if (killed) { flashCrit(step === 2 ? 140 : 80); if (step === 2) state.slowMo = Math.max(state.slowMo || 0, 0.55); }
   }
   if (killed >= 2) toast(killed + '마리 동시 처치!', 900, '#e0a84a'); else if (killed && step === 2) toast('피니시!', 600, '#e0a84a');
-  for (const z of zombies) if (!z.dead && z.pos.distanceTo(player.pos) < 14) z.alert = Math.max(z.alert, 3);
+  if (quiet) toast('조용히 처치', 700, '#9ad0ff');
+  const ar = state.stage === 5 && player.pos.z < MZT ? 3.5 : 14;
+  for (const z of zombies) if (!z.dead && z.pos.distanceTo(player.pos) < ar) z.alert = Math.max(z.alert, 3);
 }
 function roll() {
   if (state.mode !== 'play' || player.inCar || player.act === 'roll' || player.rollCd > 0 || player.st < 3) return;
@@ -3016,8 +3229,9 @@ function killZombie(z, label) {
   z.dead = true; z.deadT = 0; state.kills++;
   if (!z.fly) z.fly = new V3((Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2); else z.fly.y = Math.max(z.fly.y, 1.8);
   z.tumble = rand(2.5, 5.5) * (Math.random() < 0.5 ? -1 : 1);
-  if (z.boss || z.s4boss || z.s3boss || z.dog) { state.slowMo = Math.max(state.slowMo || 0, 0.7); flashCrit(180); shake = Math.max(shake, 0.55); }
-  if (z.s4boss) { S4.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 34); shake = 0.6; setTimeout(() => toast('거대 농부 처치! 헬기가 내려온다', 2600, '#6cff9a'), 50); updateHud(true); }
+  if (z.boss || z.s4boss || z.s3boss || z.dog || z.s5boss) { state.slowMo = Math.max(state.slowMo || 0, 0.7); flashCrit(180); shake = Math.max(shake, 0.55); }
+  if (z.s5boss) { S5.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.4, z.pos.z), 34); shake = 0.6; setShutter(true); S5.open = 0.001; saveGame(); setTimeout(() => toast('좀비 곰 처치! 터널 셔터가 올라간다', 2600, '#6cff9a'), 50); updateHud(true); }
+  else if (z.s4boss) { S4.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 34); shake = 0.6; setTimeout(() => toast('거대 농부 처치! 헬기가 내려온다', 2600, '#6cff9a'), 50); updateHud(true); }
   else if (z.s3boss) { S3.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 0.8, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('터널 괴물 처치! 열차가 다시 들어온다', 2600, '#6cff9a'), 50); updateHud(true); }
   else if (z.dog) { APT.dogDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 0.8, z.pos.z), 24); shake = 0.4; setTimeout(() => toast('좀비견 처치! 출구로 탈출하라', 2400, '#6cff9a'), 50); updateHud(true); }
   else if (z.boss) { state.bossDead = true; bossBar.hidden = true; blood(new V3(z.pos.x, 1.6, z.pos.z), 30); shake = 0.5; setTimeout(() => toast('보스 처치! 무전탑에 배터리를 넣어라', 2600, '#6cff9a'), 50); }
@@ -3056,7 +3270,7 @@ function aptObjective(t) {
   return `${fl}${T.dong}동 ${t.num}호 · ${APT.tOpen ? '생존자 구조' : '문 열고 생존자 구조'}`;
 }
 function updateHud(force) {
-  const h = { s4: state.stage === 4 ? [S4.parts, S4.fixed, S4.cleared, S4.radio, S4.lz, S4.arrived, S4.bossDead, player.inCar] + '' : '', mp: APT.m.power, mk: APT.m.hasKey, mt: APT.m.hasKit, rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
+  const h = { s5: state.stage === 5 ? [S5.fuel, S5.gen, S5.bossSpawned, S5.bossDead, S5.inT, player.lightOff] + '' : '', s4: state.stage === 4 ? [S4.parts, S4.fixed, S4.cleared, S4.radio, S4.lz, S4.arrived, S4.bossDead, player.inCar] + '' : '', mp: APT.m.power, mk: APT.m.hasKey, mt: APT.m.hasKit, rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
   $('hpFill').style.transform = `scaleX(${h.hp / 100})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
   $('ohpFill').style.background = h.hp < 35 ? '#ff2a1a' : h.hp < 65 ? '#e8a03c' : '#5ad86a';
@@ -3066,6 +3280,7 @@ function updateHud(force) {
   const sw = player.weapon === 'sword';
   $('ammoNow').textContent = sw ? '검' : h.a; $('ammoRes').textContent = h.r; $('ammoBox').classList.toggle('low', !sw && h.a <= (player.weapon === 'shotgun' ? 1 : 2)); $('ammoBox').classList.toggle('sw', sw);
   $('killText').textContent = h.k;
+  if (state.stage === 5) { $('objText').textContent = !S5.fuel ? '솔재 휴게소에서 기름통 찾기' : !S5.gen ? '휴게소 뒤 비상 발전기에 기름 넣기' : !S5.bossDead ? (S5.bossSpawned ? '좀비 곰을 쓰러뜨려라' : '숲에서 무언가 다가온다…') : !S5.inT ? '셔터가 열렸다 · 솔재터널로' : player.lightOff ? '어둠 속을 조용히 · 터널 출구까지' : '손전등을 끄고(L) 조용히 터널을 빠져나가라'; return; }
   if (state.stage === 4) { $('objText').textContent = S4.parts < 3 ? `경운기 부품 찾기 ${S4.parts}/3` : !S4.fixed ? '창고 앞 경운기를 고쳐라' : !S4.cleared ? (player.inCar ? '마을회관 입구의 트럭을 경운기로 밀어라' : '경운기를 타고 마을회관으로') : !S4.radio ? '마을회관 무전기로 구조 요청' : !S4.arrived ? (!S4.lz ? (S4.bossDead ? '동쪽 끝 공터로 가라' : '경운기를 타고 동쪽 끝 공터로 · 거대 농부가 쫓아온다!') : S4.bossDead ? '헬기가 내려온다!' : '거대 농부를 쓰러뜨려라 · 헬기가 기다린다') : '헬기에 탑승하라'; return; }
   if (state.stage === 3) { $('objText').textContent = player.floor !== 22 ? '생존자와 함께 지하철 새벽역으로' : !S3.power ? '역무실 비상 전원을 켜라' : !S3.key ? '운행 키를 찾아라' : !S3.called ? '승강장 끝 열차 호출기를 눌러라' : !S3.arrived ? (S3.bossDead ? '열차가 들어온다!' : S3.bossSpawned ? '터널 괴물을 쓰러뜨려라 · 열차가 멈춰 있다' : `${Math.max(0, Math.ceil(S3.t))}초 버텨라!`) : '열차에 탑승하라'; return; }
   if (state.stage === 2) { const t = APT.target; $('objText').textContent = !t ? '' : APT.rescued ? (APT.dogSpawned && !APT.dogDead ? '좀비견을 처치하라' : APT.dogDead ? '1층 출구로 탈출' : '생존자와 함께 1층으로 · 탈출') : aptObjective(t); return; }
@@ -3089,6 +3304,13 @@ function currentGoal() {
   if (state.mode === 'play' && state.stage === 3 && player.floor === 22) return stationGoal();
   if (state.mode !== 'play' || player.fp || player.floor > 0) return null;
   const px = player.inCar ? car.pos.x : player.pos.x, pz = player.inCar ? car.pos.z : player.pos.z;
+  if (state.stage === 5) {
+    if (S5.bossSpawned && !S5.bossDead && S5.boss) return { x: S5.boss.pos.x, z: S5.boss.pos.z, label: '좀비 곰', boss: true };
+    if (!S5.fuel) { const q = pickups.find(q => q.type === 'fuel'); if (q) return { x: q.pos.x, z: q.pos.z, label: '기름통' }; }
+    if (!S5.gen) return { x: MX + M5.gen[0], z: M5.gen[1], label: '발전기' };
+    if (!S5.bossDead) return null;
+    return S5.inT ? { x: MX, z: MZE + 4, label: '출구' } : { x: MX, z: MZT + 1, label: '터널' };
+  }
   if (state.stage === 4) {
     if (S4.bossSpawned && !S4.bossDead && S4.boss && (S4.lz || !S4.radio)) return { x: S4.boss.pos.x, z: S4.boss.pos.z, label: '거대 농부', boss: true };
     if (S4.radio) return { x: VX + LZX, z: LZZ, label: S4.lz ? '헬기' : '공터' };
@@ -3122,14 +3344,15 @@ function drawMinimap() {
     for (const p of pickups) if (Math.hypot(p.pos.x - px, p.pos.z - pz) < 30) dot(p.pos.x, p.pos.z, p.type === 'tkey' || p.type === 'key' || p.type === 'kit' ? 0.9 : 0.55, p.type === 'tkey' || p.type === 'key' ? '#ffc840' : p.type === 'kit' ? '#ffffff' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
     for (const z of zombies) if (!z.dead && Math.hypot(z.pos.x - px, z.pos.z - pz) < 30) dot(z.pos.x, z.pos.z, z.s3boss || z.dog ? 1.1 : 0.55, '#ff3a30');
   } else {
-  if (state.stage === 4) { mm.globalAlpha = 0.95; mm.drawImage(vMapImg, VX - 100, -100, 200, 200); mm.globalAlpha = 1; }
+  if (state.stage === 5) { mm.globalAlpha = 0.95; mm.drawImage(mMapImg, MX - 170, -240, 340, 340); mm.globalAlpha = 1; }
+  else if (state.stage === 4) { mm.globalAlpha = 0.95; mm.drawImage(vMapImg, VX - 100, -100, 200, 200); mm.globalAlpha = 1; }
   else { mm.globalAlpha = 0.9; mm.drawImage(mapImg, -110, -110, 220, 220); mm.globalAlpha = 1;
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb'); }
-  for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' || p.type === 'part' ? 3.4 : 1.5, p.type === 'part' ? '#ff9a30' : p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
+  for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' || p.type === 'part' || p.type === 'fuel' ? 3.4 : 1.5, p.type === 'fuel' ? '#ff4a20' : p.type === 'part' ? '#ff9a30' : p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'shells' ? '#ff7070' : '#d8c060');
   if (!player.inCar) { dot(car.pos.x, car.pos.z, 4.2, '#14110c'); dot(car.pos.x, car.pos.z, 3.4, '#ffb040'); }
   if (state.stage === 3 && APT.sub) dot(APT.sub.x, APT.sub.z, 4.2, '#40c8ff');
   if (state.stage === 2) for (const st of APT.sites) if (st.kind !== 'sub') dot(st.x, st.z, st === APT.tsite ? 4 : 3, st.kind === 'apt' ? (st === APT.tsite ? '#6cff9a' : '#3a8a5a') : st.kind === 'bar' ? '#ffa040' : '#ff50d0');
-  for (const z of zombies) if (!z.dead && (z.alert > 0 || Math.hypot(z.pos.x - px, z.pos.z - pz) < 26)) dot(z.pos.x, z.pos.z, 1.5, '#d0302a');
+  for (const z of zombies) if (!z.dead && (z.alert > 0 || Math.hypot(z.pos.x - px, z.pos.z - pz) < 26)) dot(z.pos.x, z.pos.z, z.s5boss ? 2.6 : 1.5, z.sleep ? '#8a6a62' : '#d0302a');
   }
   mm.restore(); mm.setTransform(1, 0, 0, 1, 0, 0);
   // far battery arrows on ring
@@ -3304,6 +3527,7 @@ function updateZombies(dt) {
     }
     if ((z.floor || -1) !== player.floor) continue;
     const dx = tgt.x - z.pos.x, dz = tgt.z - z.pos.z, dist = Math.hypot(dx, dz);
+    if (z.sleep) { sleepTick(z, dt, dist); if (z.sleep) { z.lod = (z.lod || 0) + dt; if (z.h.rec && z.lod > 0.08) { z.h.rec.mixer.update(z.lod); z.lod = 0; } continue; } }
     z.alert = Math.max(0, z.alert - dt); if (z.stun > 0) z.stun -= dt; if (z.boss && z.stun > 0.2) z.stun = 0.2;
     let vx, vz, sp;
     const chasing = dist < sense || z.alert > 0;
@@ -3366,11 +3590,11 @@ function updateZombies(dt) {
       if (!player.inCar || chasing) sfx.groan(hv, pan); }
     // attack
     z.atk -= dt;
-    const reach = player.inCar ? 2.6 : z.dog ? 2.3 : z.pup ? 1.2 : z.boss ? 2.3 : 1.3;
+    const reach = player.inCar ? 2.6 : z.s5boss ? 3.0 : z.dog ? 2.3 : z.pup ? 1.2 : z.boss ? 2.3 : 1.3;
     if (dist < reach && z.atk <= 0 && player.act !== 'roll' && !(player.floor > 0 && wallBetween(z.pos, player.pos)) && !(z.stun > 0) && (!player.inCar || Math.abs(car.speed) < 3)) {
       z.atk = player.inCar ? 1.5 : z.dog ? 1.15 : z.pup ? 0.75 : z.boss ? 1.7 : 1.1;
       if (z.h.rec) { fadeTo(z.h.rec, 'Punch_Right', 0.1, true); z.h.rec.actions.Punch_Right.timeScale = 1.6; z.punchT = 0.55; }
-      const dmg = player.inCar ? (z.s4boss ? 10 : 5) : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : rand(9, 14);
+      const dmg = player.inCar ? (z.s4boss ? 10 : 5) : z.s5boss ? 20 : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : rand(9, 14);
       if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
       player.hp -= dmg; sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
       if (player.hp <= 0) return gameOver();
@@ -3379,9 +3603,9 @@ function updateZombies(dt) {
 }
 
 function spawnLogic(dt) {
-  if (player.floor > 0) return;
+  if (player.floor > 0 || (state.stage === 5 && player.pos.z < -58)) return;
   state.spawnT -= dt;
-  const alive = zombies.filter(z => !z.dead).length, max = Math.min(16 + Math.floor(state.t / 18), state.stage === 4 ? 26 : 42);
+  const alive = zombies.filter(z => !z.dead && !z.sleep).length, max = Math.min(16 + Math.floor(state.t / 18), state.stage >= 4 ? 24 : 42);
   if (state.spawnT <= 0 && alive < max) {
     state.spawnT = 1.1;
     for (let n = 0; n < 10; n++) { const p = roadPoint(), d = p.distanceTo(player.pos); if (d > 32 && d < 62) { spawnZombie(p); break; } }
@@ -3399,6 +3623,7 @@ function updatePickups(dt) {
     p.g.rotation.y += dt * 1.6; p.g.position.y = 0.6 + Math.sin(p.t * 2.5) * 0.12;
     if (p.pos.distanceTo(player.pos) > r) continue;
     if (p.type === 'ammo') { const pst = player.weapon === 'gun' ? null : player.stash.gun; const res = pst ? pst.reserve : player.reserve; if (res >= 64) continue; const n = 6 + Math.floor(Math.random() * 5); if (pst) pst.reserve = Math.min(64, pst.reserve + n); else player.reserve = Math.min(64, player.reserve + n); toast(`탄약 +${n}`, 900, '#e0c060'); sfx.pick(); hudPop('ammoBox'); }
+    else if (p.type === 'fuel') { S5.fuel = true; saveGame(); sfx.bat(); toast('기름통 획득! 휴게소 뒤 비상 발전기로', 2400, '#ff7040'); for (const z of zombies) if (!z.dead && !z.sleep && z.pos.distanceTo(p.pos) < 30) z.alert = 10; updateHud(true); }
     else if (p.type === 'part') { S4.parts++; saveGame(); sfx.bat(); toast(`${p.name || '부품'} 획득! 경운기 부품 ${S4.parts}/3` + (S4.parts >= 3 ? ' · 창고 앞 경운기로' : ''), 2400, '#ff9a30'); for (const z of zombies) if (!z.dead && z.pos.distanceTo(p.pos) < 35) z.alert = 10; updateHud(true); }
     else if (p.type === 'tkey') { S3.key = true; saveGame(); sfx.bat(); toast(S3.power ? '운행 키 획득! 승강장 끝 열차 호출기로' : '운행 키 획득! 먼저 역무실 비상 전원을 켜라', 2600, '#ffc840'); updateHud(true); }
     else if (p.type === 'key') { APT.m.hasKey = true; saveGame(); sfx.bat(); toast(`마스터키 획득! ${APT.target.num}호로 가자`, 2400, '#ffc840'); }
@@ -3489,11 +3714,12 @@ function updateFx(dt) {
     carLamp.intensity = 0; carBeamL.visible = carBeamR.visible = false;
     const fa = player.facing; const fx = Math.sin(fa), fz = Math.cos(fa);
     const flick = Math.random() < 0.004 ? 0.2 : 1;
-    flash.intensity = (player.fp ? 1.3 : 2.6) * flick;
+    const lightOn = !(player.lightOff && state.stage === 5);
+    flash.intensity = lightOn ? (player.fp ? 1.3 : 2.6) * flick : 0;
     flash.position.set(player.pos.x + fx * 0.45, 1.35, player.pos.z + fz * 0.45);
     flash.target.position.set(player.pos.x + fx * 10, 0.2, player.pos.z + fz * 10);
     if (player.fp) { const q = (cam.pitch - 0.28) * 1.25; flash.position.set(player.pos.x + fx * 0.15, 1.5, player.pos.z + fz * 0.15); flash.target.position.set(player.pos.x + fx * 10 * Math.cos(q), 1.5 - Math.sin(q) * 10, player.pos.z + fz * 10 * Math.cos(q)); }
-    flashBeam.visible = !player.fp; flashBeam.material.opacity = 0.06 * flick;
+    flashBeam.visible = lightOn && !player.fp; flashBeam.material.opacity = 0.06 * flick;
     flashBeam.position.copy(flash.position); flashBeam.lookAt(flash.target.position);
   }
   if (moon.castShadow) { moon.position.set(player.pos.x - 30, 60, player.pos.z + 20); moon.target.position.copy(player.pos); }
@@ -3635,7 +3861,10 @@ function loadSave() { try { const v = JSON.parse(localStorage.getItem('cz_save')
 function saveGame(fresh, nextStage) {
   if (state.stage < 2 && !fresh) return;
   const sv = { stage: nextStage || (state.stage < 2 ? 2 : state.stage), t: Date.now() };
-  if (!fresh && sv.stage === 4) {
+  if (!fresh && sv.stage === 5) {
+    const st = Object.assign({}, player.stash); if (player.weapon !== 'sword') st[player.weapon] = { ammo: player.ammo, reserve: player.reserve };
+    Object.assign(sv, { s5: { fuel: S5.fuel, gen: S5.gen, bossDead: S5.bossDead }, hasSG: player.hasSG, stash: st, hp: Math.max(40, Math.round(player.hp)), kills: state.kills });
+  } else if (!fresh && sv.stage === 4) {
     const st = Object.assign({}, player.stash); if (player.weapon !== 'sword') st[player.weapon] = { ammo: player.ammo, reserve: player.reserve };
     Object.assign(sv, { s4: { parts: S4.parts, fixed: S4.fixed, cleared: S4.cleared }, hasSG: player.hasSG, stash: st, hp: Math.max(40, Math.round(player.hp)), kills: state.kills });
   } else if (!fresh && sv.stage === 3) {
@@ -3648,28 +3877,28 @@ function saveGame(fresh, nextStage) {
   try { localStorage.setItem('cz_save', JSON.stringify(sv)); } catch (_) {}
   refreshCont();
 }
-function saveLabel(sv) { if (sv.stage === 4) return '이어하기 · 스테이지 4' + (sv.s4 ? ` (미션 ${sv.s4.cleared ? 3 : sv.s4.fixed ? 2 : 1}/3)` : ''); if (sv.stage === 3) return '이어하기 · 스테이지 3' + (sv.s3 ? ` (미션 ${Math.min(3, 1 + (sv.s3.power ? 1 : 0) + (sv.s3.key ? 1 : 0))}/3)` : ''); if (!sv.m) return '이어하기 · 스테이지 2'; const n = (sv.m.power ? 1 : 0) + (sv.m.hasKey ? 1 : 0) + (sv.m.hasKit ? 1 : 0); return `이어하기 · 스테이지 2 (미션 ${Math.min(3, n + 1)}/3)`; }
+function saveLabel(sv) { if (sv.stage === 5) return '이어하기 · 스테이지 5' + (sv.s5 ? ` (미션 ${sv.s5.bossDead ? 4 : sv.s5.gen ? 3 : sv.s5.fuel ? 2 : 1}/4)` : ''); if (sv.stage === 4) return '이어하기 · 스테이지 4' + (sv.s4 ? ` (미션 ${sv.s4.cleared ? 3 : sv.s4.fixed ? 2 : 1}/3)` : ''); if (sv.stage === 3) return '이어하기 · 스테이지 3' + (sv.s3 ? ` (미션 ${Math.min(3, 1 + (sv.s3.power ? 1 : 0) + (sv.s3.key ? 1 : 0))}/3)` : ''); if (!sv.m) return '이어하기 · 스테이지 2'; const n = (sv.m.power ? 1 : 0) + (sv.m.hasKey ? 1 : 0) + (sv.m.hasKit ? 1 : 0); return `이어하기 · 스테이지 2 (미션 ${Math.min(3, n + 1)}/3)`; }
 function refreshCont() { const sv = loadSave(), b = $('contBtn'); if (!b) return; b.hidden = !sv; if (sv) b.textContent = saveLabel(sv); }
 function continueGame() {
   const sv = loadSave(); if (!sv) return start(1);
   SAVE_RESTORE = sv; start(sv.stage); SAVE_RESTORE = null;
-  if (sv.m || sv.s3 || sv.s4) {
+  if (sv.m || sv.s3 || sv.s4 || sv.s5) {
     if (sv.hasSG) { player.hasSG = true; for (const q of pickups.filter(q => q.type === 'shotgun')) removePickup(q); }
     player.stash = sv.stash || {}; const g = player.stash.gun; if (g) { player.ammo = g.ammo; player.reserve = g.reserve; }
     player.hp = sv.hp || 100; state.kills = sv.kills || 0; updateHud(true);
-    toast(sv.s4 ? '저장된 곳부터 · 들녘마을' : sv.s3 ? '저장된 곳부터 · 지하철 새벽역' : `저장된 곳부터 · ${APT.tsite.name} ${APT.target.num}호`, 2600, '#6cff9a');
+    toast(sv.s5 ? '저장된 곳부터 · 솔재 휴게소' : sv.s4 ? '저장된 곳부터 · 들녘마을' : sv.s3 ? '저장된 곳부터 · 지하철 새벽역' : `저장된 곳부터 · ${APT.tsite.name} ${APT.target.num}호`, 2600, '#6cff9a');
   }
 }
 function start(n) {
   fitSoon();
-  n = n >= 2 && n <= 4 ? n : 1; { const eb = $('extBtn'); if (eb) eb.hidden = true; }
+  n = n >= 2 && n <= 5 ? n : 1; { const bl = $('btnLight'); bl.hidden = n !== 5; bl.classList.remove('on'); bl.textContent = '손전등'; } { const eb = $('extBtn'); if (eb) eb.hidden = true; }
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   startMusic(); $('btnMusic').textContent = music.on ? '음악 켬 (M)' : '음악 끔 (M)';
-  reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); updateHud(true);
+  reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); if (n === 5) setupStage5(); updateHud(true);
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
   state.mode = 'play';
-  toast(n === 4 ? '들녘마을 · 경운기 부품 3개를 찾아라' : n === 3 ? '생존자와 함께 지하철 새벽역으로 가라' : n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
+  toast(n === 5 ? '솔재 휴게소 · 헬기가 추락했다 · 휴게소에서 기름통을 찾아라' : n === 4 ? '들녘마을 · 경운기 부품 3개를 찾아라' : n === 3 ? '생존자와 함께 지하철 새벽역으로 가라' : n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
   if (isTouch) { try { const el = document.documentElement; el.requestFullscreen && el.requestFullscreen().catch(() => {}); } catch (_) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }
 }
 // in-app browsers (KakaoTalk etc.) can't go fullscreen: offer to reopen in the real browser
@@ -3740,7 +3969,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
