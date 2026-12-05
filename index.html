@@ -58,7 +58,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #guide svg{width:20px;height:20px;flex:none;transition:transform .1s linear}#guide svg path{fill:#6cff9a}
 #guide.boss{border-color:rgba(255,70,60,.6)}#guide.boss svg path{fill:#ff4a3a}#guide b{color:#6cff9a;font-variant-numeric:tabular-nums}#guide.boss b{color:#ff6a5a}
 #guide.near{animation:gnear 1s infinite}@keyframes gnear{50%{border-color:#fff}}
-.obj{font-size:12px;color:var(--amber);background:var(--panel);padding:3px 10px;border-radius:2px;white-space:nowrap}
+.obj{font-size:16px;font-weight:700;color:#ff4a3a;text-shadow:0 0 6px rgba(255,40,20,.55),0 1px 2px #000;background:rgba(10,4,4,.62);border:1px solid rgba(255,70,50,.45);padding:4px 12px;border-radius:3px;white-space:normal;max-width:54vw;line-height:1.25;text-align:center}
 #minimap{position:absolute;top:max(10px,env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));width:118px;height:118px;border-radius:50%;
   border:1px solid rgba(255,255,255,.2);background:rgba(5,7,10,.7)}
 #toast{position:absolute;left:50%;top:34%;transform:translateX(-50%);font-family:var(--display);font-size:24px;letter-spacing:.04em;
@@ -2808,7 +2808,15 @@ function barrelOnRay(maxT) {
     const hx = o.x + d.x * tc - b.pos.x, hz = o.z + d.z * tc - b.pos.z, h2 = hx * hx + hz * hz, r = 0.45 + (player.fp ? 0 : Math.min(0.5, tc * 0.025));
     if (h2 > r * r) continue; const t = tc - Math.sqrt(Math.max(0, r * r - h2) / hh), y = o.y + d.y * t;
     if (y < -0.1 || y > 1.6 || t > bt) continue; bt = t; best = b; }
-  return best ? { b: best, t: bt, point: new V3(o.x + d.x * bt, Math.min(1, Math.max(0.3, o.y + d.y * bt)), o.z + d.z * bt) } : null;
+  if (best) return { b: best, t: bt, point: new V3(o.x + d.x * bt, Math.min(1, Math.max(0.3, o.y + d.y * bt)), o.z + d.z * bt) };
+  // aim assist (person, 12/5): aiming NEAR a barrel locks onto it (horizontal cone, line of sight, <=30m)
+  const cone = player.fp ? 0.08 : 0.17, hl = Math.sqrt(hh), dxn = d.x / hl, dzn = d.z / hl; let ba = cone, bb = null;
+  for (const b of S6.barrels) { if (b.dead) continue; const vx = b.pos.x - o.x, vz = b.pos.z - o.z, dist = Math.hypot(vx, vz); if (dist < 1 || dist > 30) continue;
+    const ang = Math.acos(Math.max(-1, Math.min(1, (vx * dxn + vz * dzn) / dist))), lim = cone + Math.min(0.12, 0.5 / dist); if (ang > lim || ang > ba + 0.02) continue;
+    const to = new V3(vx, b.pos.y + 0.1 - o.y, vz), L = to.length(); to.divideScalar(L); raycaster.set(o, to); raycaster.far = L - 0.5;
+    if (raycaster.intersectObjects(solidMeshes.filter(m => !S6.barrels.some(x => x.m === m)), false).length) continue; ba = ang; bb = b; }
+  if (!bb) return null; const tt = Math.hypot(bb.pos.x - o.x, bb.pos.z - o.z) - 0.4;
+  return { b: bb, t: tt, assist: true, point: new V3(bb.pos.x, 0.7, bb.pos.z) };
 }
 function explodeBarrel(b) {
   if (b.dead || state.stage !== 6) return; b.dead = true;
@@ -3740,7 +3748,7 @@ function shoot() {
   const origin = new V3(player.pos.x + f.x * 0.7, 1.45, player.pos.z + f.z * 0.7);
   if (SG) { shotgunBlast(origin); updateHud(); return; }
   const aim = aimRay(), tgt = aim.z; if (!player.fp) aim.point.y = Math.max(aim.point.y, 0.05);
-  { const bb = barrelOnRay(aim.point.distanceTo(aimCaster.ray.origin) + 0.3); if (bb) { tracer(origin, bb.point); crossHit(false); explodeBarrel(bb.b); updateHud(); return; } }
+  { const ad = aim.point.distanceTo(aimCaster.ray.origin), bb = barrelOnRay(ad + 0.3); if (bb && (!bb.assist || !tgt || bb.t < ad + 4)) { tracer(origin, bb.point); crossHit(false); explodeBarrel(bb.b); updateHud(); return; } }
   if (tgt) {
     const end = aim.point; tracer(origin, end);
     const head = aim.head; crossHit(head);
@@ -4176,8 +4184,9 @@ function updateZombies(dt) {
       z.atk = player.inCar ? 1.5 : z.tank ? 1.6 : z.dog ? 1.15 : z.pup ? 0.75 : z.boss ? 1.7 : 1.1;
       if (z.h.rec) { fadeTo(z.h.rec, 'Punch_Right', 0.1, true); z.h.rec.actions.Punch_Right.timeScale = 1.6; z.punchT = 0.55; }
       const dmg = player.inCar ? (z.s4boss ? 10 : 5) : z.s5boss ? 15 : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : z.tank ? rand(16, 20) : z.crawl ? rand(6, 9) : rand(9, 14);
+      const dmgK = state.stage === 6 && !player.inCar ? 0.7 : 1;
       if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
-      player.hp -= dmg; sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
+      player.hp -= Math.round(dmg * dmgK); sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
       if (player.hp <= 0) return gameOver();
     }
   }
@@ -4340,8 +4349,8 @@ function updateFx(dt) {
   crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play'; state.aimOn = false; laser.visible = laserDot.visible = false;
   if (!crossEl.hidden) {
     let x = innerWidth / 2, y = innerHeight / 2, on = false;
-    if (!player.fp) { const a = aimRay(); on = !!a.z; const f = player.facing, gx = player.pos.x + Math.sin(f) * 0.55 + Math.cos(f) * 0.12, gz = player.pos.z + Math.cos(f) * 0.55 - Math.sin(f) * 0.12; laser.position.set(gx, 1.38, gz); const ln = laser.position.distanceTo(a.point); laser.scale.set(1, 1, Math.max(0.01, ln)); laser.lookAt(a.point); laser.visible = laserDot.visible = false; /* laser sight removed (person's choice) */ laserMat.opacity = on ? 0.8 : 0.45 + Math.sin(state.t * 9) * 0.08; laserDot.position.copy(a.point); laserDot.scale.setScalar(on ? 0.6 : 0.42); const v = a.point.project(camera); if (v.z < 1) { x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } }
-    else { on = !!aimRay().z; }
+    if (!player.fp) { const a = aimRay(); on = !!a.z || (state.stage === 6 && !!barrelOnRay(a.point.distanceTo(aimCaster.ray.origin) + 0.3)); const f = player.facing, gx = player.pos.x + Math.sin(f) * 0.55 + Math.cos(f) * 0.12, gz = player.pos.z + Math.cos(f) * 0.55 - Math.sin(f) * 0.12; laser.position.set(gx, 1.38, gz); const ln = laser.position.distanceTo(a.point); laser.scale.set(1, 1, Math.max(0.01, ln)); laser.lookAt(a.point); laser.visible = laserDot.visible = false; /* laser sight removed (person's choice) */ laserMat.opacity = on ? 0.8 : 0.45 + Math.sin(state.t * 9) * 0.08; laserDot.position.copy(a.point); laserDot.scale.setScalar(on ? 0.6 : 0.42); const v = a.point.project(camera); if (v.z < 1) { x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } }
+    else { const a = aimRay(); on = !!a.z || (state.stage === 6 && !!barrelOnRay(a.point.distanceTo(aimCaster.ray.origin) + 0.3)); }
     crossEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; crossEl.classList.toggle('on', on); state.aimOn = on;
   }
   // low hp heartbeat
