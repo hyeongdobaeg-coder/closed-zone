@@ -123,13 +123,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #bossBar .bb{width:min(320px,40vw);height:7px;background:rgba(0,0,0,.55);border:1px solid rgba(255,90,74,.55)}
 #bossBar i{display:block;height:100%;background:#c8322a;transform-origin:left;transition:transform .15s}
 #cross{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:5;will-change:transform}
-#crossDot{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.7)}
+#crossDot{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.7)}
 #cross b{position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);border-radius:1px;transition:transform .12s}
-#cross .cu,#cross .cd{left:-1.5px;width:3px;height:11px}#cross .cl,#cross .cr{top:-1.5px;height:3px;width:11px}
-#cross .cu{top:-20px}#cross .cd{top:9px}#cross .cl{left:-20px}#cross .cr{left:9px}
-#cross .cring{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);box-sizing:border-box;transition:transform .12s,border-color .12s}
+#cross .cu,#cross .cd{left:-1px;width:2px;height:7px}#cross .cl,#cross .cr{top:-1px;height:2px;width:7px}
+#cross .cu{top:-12px}#cross .cd{top:5px}#cross .cl{left:-12px}#cross .cr{left:5px}
+#cross .cring{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);box-sizing:border-box;transition:transform .12s,border-color .12s}
 #cross.on #crossDot,#cross.on b{background:#ff3b2e}#cross.on .cring{border-color:rgba(255,59,46,.85);transform:scale(.72)}
-#cross.on .cu{transform:translateY(5px)}#cross.on .cd{transform:translateY(-5px)}#cross.on .cl{transform:translateX(5px)}#cross.on .cr{transform:translateX(-5px)}
+#cross.on .cu{transform:translateY(3px)}#cross.on .cd{transform:translateY(-3px)}#cross.on .cl{transform:translateX(3px)}#cross.on .cr{transform:translateX(-3px)}
 #cross.hit #crossDot{animation:chit .25s}#cross.head #crossDot{animation:chead .35s}
 @keyframes chit{0%{background:#ff4a3a;transform:scale(1.8)}100%{background:#fff;transform:scale(1)}}
 @keyframes chead{0%{background:#ffd24a;transform:scale(2.4)}100%{background:#fff;transform:scale(1)}}
@@ -2782,7 +2782,7 @@ function updateFx(dt) {
   crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play'; state.aimOn = false; laser.visible = laserDot.visible = false;
   if (!crossEl.hidden) {
     let x = innerWidth / 2, y = innerHeight / 2, on = false;
-    if (!player.fp) { const a = aimRay(); on = !!a.z; const f = player.facing, gx = player.pos.x + Math.sin(f) * 0.55 + Math.cos(f) * 0.12, gz = player.pos.z + Math.cos(f) * 0.55 - Math.sin(f) * 0.12; laser.position.set(gx, 1.38, gz); const ln = laser.position.distanceTo(a.point); laser.scale.set(1, 1, Math.max(0.01, ln)); laser.lookAt(a.point); laser.visible = laserDot.visible = true; laserMat.opacity = on ? 0.8 : 0.45 + Math.sin(state.t * 9) * 0.08; laserDot.position.copy(a.point); laserDot.scale.setScalar(on ? 0.6 : 0.42); const v = a.point.project(camera); if (v.z < 1) { x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } }
+    if (!player.fp) { const a = aimRay(); on = !!a.z; const f = player.facing, gx = player.pos.x + Math.sin(f) * 0.55 + Math.cos(f) * 0.12, gz = player.pos.z + Math.cos(f) * 0.55 - Math.sin(f) * 0.12; laser.position.set(gx, 1.38, gz); const ln = laser.position.distanceTo(a.point); laser.scale.set(1, 1, Math.max(0.01, ln)); laser.lookAt(a.point); laser.visible = laserDot.visible = false; // laser sight removed (person's choice) laserMat.opacity = on ? 0.8 : 0.45 + Math.sin(state.t * 9) * 0.08; laserDot.position.copy(a.point); laserDot.scale.setScalar(on ? 0.6 : 0.42); const v = a.point.project(camera); if (v.z < 1) { x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } }
     else { on = !!aimRay().z; }
     crossEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; crossEl.classList.toggle('on', on); state.aimOn = on;
   }
