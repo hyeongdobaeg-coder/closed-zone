@@ -1216,8 +1216,8 @@ gameEl.addEventListener('pointerdown', e => {
 });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') {
-    if (document.pointerLockElement === renderer.domElement) { cam.yaw -= e.movementX * 0.0019 * lookK(); cam.pitch = clamp(cam.pitch + e.movementY * 0.0015 * lookK(), -0.45, 0.75); look.t = state.t; }
-    else if (mouseDrag) { const dx = e.clientX - mouseDrag.x, dy = e.clientY - mouseDrag.y; mouseDrag.moved += Math.abs(dx) + Math.abs(dy); mouseDrag.x = e.clientX; mouseDrag.y = e.clientY; cam.yaw -= dx * 0.0036 * lookK(); cam.pitch = clamp(cam.pitch + dy * 0.003 * lookK(), -0.45, 0.75); look.t = state.t; }
+    if (document.pointerLockElement === renderer.domElement) { cam.yaw -= e.movementX * 0.0019 * lookK(); cam.pitch = clamp(cam.pitch + e.movementY * 0.0015 * lookK(), -0.8, 0.75); look.t = state.t; }
+    else if (mouseDrag) { const dx = e.clientX - mouseDrag.x, dy = e.clientY - mouseDrag.y; mouseDrag.moved += Math.abs(dx) + Math.abs(dy); mouseDrag.x = e.clientX; mouseDrag.y = e.clientY; cam.yaw -= dx * 0.0036 * lookK(); cam.pitch = clamp(cam.pitch + dy * 0.003 * lookK(), -0.8, 0.75); look.t = state.t; }
     return;
   }
   if (e.pointerId === joy.id) {
@@ -1226,7 +1226,7 @@ addEventListener('pointermove', e => {
     { const m = Math.hypot(dx, dy) / max, dz = 0.12, sc = m < dz ? 0 : (m - dz) / (1 - dz) / (m || 1); joy.x = dx / max * sc; joy.y = -dy / max * sc; } $('joyKnob').style.transform = `translate(${dx}px,${dy}px)`;
   } else if (e.pointerId === look.id) {
     const dx = e.clientX - look.x, dy = e.clientY - look.y; look.x = e.clientX; look.y = e.clientY;
-    cam.yaw -= dx * 0.0045 * lookK(); cam.pitch = clamp(cam.pitch - dy * 0.0032 * lookK(), -0.45, 0.75); look.t = state.t;
+    cam.yaw -= dx * 0.0045 * lookK(); cam.pitch = clamp(cam.pitch - dy * 0.0032 * lookK(), -0.8, 0.75); look.t = state.t;
     { let kx = e.clientX - look.sx, ky = e.clientY - look.sy; const d = Math.hypot(kx, ky); if (d > 40) { kx *= 40 / d; ky *= 40 / d; } $('lookKnob').style.transform = `translate(${kx}px,${ky}px)`; }
   }
 }, { passive: false });
@@ -2517,10 +2517,10 @@ function updatePlayer(dt) {
 
 function updateCar(dt, steer, thr) {
   let s = car.speed;
-  if (thr > 0.1) s += (s < 0 ? 30 : 15) * thr * dt;
+  if (thr > 0.1) s += (s < 0 ? 30 : 10) * thr * dt;
   else if (thr < -0.1) s += (s > 0 ? -30 : -10) * -thr * dt * 1;
   else s -= Math.sign(s) * Math.min(Math.abs(s), 5 * dt);
-  car.speed = s = clamp(s, -8, 24);
+  car.speed = s = clamp(s, -6, 16);
   car.steer += (steer - car.steer) * Math.min(1, dt * 8);
   car.heading -= car.steer * 1.9 * dt * clamp(s / 7, -1, 1);
   const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
@@ -2531,8 +2531,8 @@ function updateCar(dt, steer, thr) {
   const fh = collide(front, 1.05), bh = collide(back, 1.05);
   if (fh || bh) {
     car.pos.set((front.x + back.x) / 2, 0, (front.z + back.z) / 2);
-    if (Math.abs(s) > 6) { sfx.thud(); hurtFlash(0.25); shake = 0.3; }
-    car.speed *= -0.25;
+    if (Math.abs(s) > 9) { sfx.thud(); shake = 0.15; }
+    car.speed *= Math.abs(s) > 9 ? 0.55 : 0.85;
   }
   car.g.position.copy(car.pos); car.g.rotation.y = car.heading;
   for (const w of car.wheels) w.rotation.x += s * dt / 0.37;
@@ -2621,7 +2621,8 @@ function updateZombies(dt) {
     if (dist < reach && z.atk <= 0 && player.act !== 'roll' && !(z.stun > 0) && (!player.inCar || Math.abs(car.speed) < 3)) {
       z.atk = player.inCar ? 1.5 : z.dog ? 1.15 : z.pup ? 0.75 : z.boss ? 1.7 : 1.1;
       if (z.h.rec) { fadeTo(z.h.rec, 'Punch_Right', 0.1, true); z.h.rec.actions.Punch_Right.timeScale = 1.6; z.punchT = 0.55; }
-      const dmg = player.inCar ? 5 : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : rand(9, 14);
+      if (player.inCar) { playS('punch', 0.35, 0.8); shake = Math.max(shake, 0.08); continue; }
+      const dmg = z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : rand(9, 14);
       if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
       player.hp -= dmg; sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
       if (player.hp <= 0) return gameOver();
@@ -2703,7 +2704,8 @@ function updateCamera(dt) {
   camera.position.copy(pivot).addScaledVector(dir, d);
   if (camera.position.y < 0.4) camera.position.y = 0.4;
   shakeCam(dt, 0.4);
-  camera.lookAt(pivot.x + Math.sin(cam.yaw) * 4, pivot.y - (player.inCar ? 0.2 : 1.05), pivot.z + Math.cos(cam.yaw) * 4);
+  const up = Math.max(0, -cam.pitch - 0.1) * 4.2; // looking up: raise the aim point so the sky/rooftops come into view
+  camera.lookAt(pivot.x + Math.sin(cam.yaw) * 4, pivot.y - (player.inCar ? 0.2 : 1.05) + up, pivot.z + Math.cos(cam.yaw) * 4);
 }
 
 function updateFx(dt) {
