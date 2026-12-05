@@ -438,7 +438,15 @@ const [shutTex, shutNrm] = shutterTextures();
 const shutMat = new THREE.MeshStandardMaterial({ map: shutTex, normalMap: shutNrm, roughness: 0.6, metalness: 0.4, envMap: ENV, envMapIntensity: 0.6 });
 const corniceMat = new THREE.MeshStandardMaterial({ color: 0x6a6660, roughness: 0.9 });
 const acMat = new THREE.MeshStandardMaterial({ color: 0x9a9c9e, roughness: 0.5, metalness: 0.5 });
-const wallMats = [0x9a8f86, 0x8a6a58, 0x7a8288, 0x8e7c70, 0x6e6a66].map(col => new THREE.MeshStandardMaterial({ color: col, map: winTex, normalMap: winNrm, normalScale: new THREE.Vector2(1.2, 1.2), emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 1.7, roughness: 0.88, envMap: ENV, envMapIntensity: 0.35 }));
+const wallMats = [0x9a8f86, 0x8a6a58, 0x7a8288, 0x8e7c70, 0x6e6a66].map(col => new THREE.MeshStandardMaterial({ color: col, map: winTex, normalMap: winNrm, normalScale: new THREE.Vector2(1.2, 1.2), emissive: 0xffffff, emissiveMap: winEm, emissiveIntensity: 1.7, roughness: 0.88, envMap: ENV, envMapIntensity: 0.35 }))
+// grime from a photo-scanned dirty concrete (Poly Haven CC0), projected in world space so every wall gets stains
+const WALL_GRIME = (() => { const t = new THREE.TextureLoader().load('tex/wall_d.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+for (const m of wallMats) m.onBeforeCompile = sh => {
+  sh.uniforms.grime = { value: WALL_GRIME };
+  sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = 'uniform sampler2D grime; varying vec3 vWP;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+    '#include <map_fragment>\n  { vec2 gu = vec2(vWP.x + vWP.z, vWP.y) * 0.16; float gg = texture2D(grime, gu).r * 2.0; float streak = texture2D(grime, vec2(gu.x * 0.35, vWP.y * 0.02)).r * 2.0; diffuseColor.rgb *= mix(1.0, gg, 0.55) * mix(1.0, streak, 0.35); }');
+};
 const roofMat = new THREE.MeshStandardMaterial({ color: 0x24272b });
 
 function building(cx, cz, w, d, h) {
@@ -551,7 +559,19 @@ function drawCity(g, s, detail) {
   rg.filter = 'blur(3px)';
   for (let i = 0; i < 260; i++) { rg.fillStyle = 'rgb(18,18,18)'; rg.beginPath(); rg.ellipse(Math.random() * 512, Math.random() * 512, rand(2, 9), rand(1.5, 6), Math.random() * 3, 0, 7); rg.fill(); }
   const rough = new THREE.CanvasTexture(rc);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ map: tex, roughnessMap: rough, roughness: 1, metalness: 0.0, envMap: ENV, envMapIntensity: 1.6 }));
+  const gm = new THREE.MeshStandardMaterial({ map: tex, roughnessMap: rough, roughness: 1, metalness: 0.0, envMap: ENV, envMapIntensity: 1.6 });
+  // photo-scanned asphalt detail (Poly Haven CC0) tiled every ~4m over the painted city layout
+  const tl = new THREE.TextureLoader(), rep = t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+  const dD = rep(tl.load('tex/asph_d.jpg')), dN = rep(tl.load('tex/asph_n.jpg')), dR = rep(tl.load('tex/asph_r.jpg'));
+  gm.normalMap = dN; gm.normalScale = new THREE.Vector2(1.1, 1.1);
+  gm.onBeforeCompile = sh => {
+    sh.uniforms.dDiff = { value: dD }; sh.uniforms.dRough = { value: dR };
+    sh.fragmentShader = 'uniform sampler2D dDiff; uniform sampler2D dRough;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  { float dd = texture2D(dDiff, vUv * 55.0).r * 2.0; diffuseColor.rgb *= mix(1.0, dd, 0.75); }')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * mix(0.75, 1.15, texture2D(dRough, vUv * 55.0).g), 0.04, 1.0);')
+      .replace('texture2D( normalMap, vUv )', 'texture2D( normalMap, vUv * 55.0 )');
+  };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), gm);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   const outer = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ color: 0x0d0f12 }));
   outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; scene.add(outer);
