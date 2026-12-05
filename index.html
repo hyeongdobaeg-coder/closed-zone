@@ -856,7 +856,7 @@ function loadModels() {
     const bin = atob(j.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     return new Promise(res => loader.parse(buf.buffer, '', g => res(g), () => res(null)));
   }).catch(() => null);
-  return Promise.all([one('hero'), one('walker'), one('dog'), one('pistol'), one('shotgun'), one('zcop')]).then(([h, w, d, gp, gs, zc]) => { MODELS.hero = h; MODELS.walker = w; MODELS.zcop = zc; MODELS.dog = d; MODELS.pistol = gp; MODELS.shotgun = gs; }).catch(() => {});
+  return Promise.all([one('hero'), one('walker'), one('dog'), one('pistol'), one('shotgun'), one('zcop'), one('zgirl')]).then(([h, w, d, gp, gs, zc, zg]) => { MODELS.hero = h; MODELS.walker = w; MODELS.zcop = zc; MODELS.zgirl = zg; MODELS.dog = d; MODELS.pistol = gp; MODELS.shotgun = gs; }).catch(() => {});
 }
 const SWORD_COL = { Metal: [0xc8ccd2, 0.22, 0.95], Metal_Dark: [0x2a2c30, 0.4, 0.8], Brown2: [0x2a1a12, 0.7, 0] };
 const HERO_COL = { White: 0xe6c25a, DarkBrown: 0x5c1620, LightBrown: 0x2a1a14, Black: 0x121316, Gold: 0x6a5a40, Brown: 0x1a1210, Skin: 0xe0b49a };
@@ -915,16 +915,20 @@ const Z_PAL = [
 let ZMATS = null;
 // realistic Mixamo zombie (Copzombie + Scary Zombie Pack anims, converted to glTF/webp)
 function zombieVisualReal() {
-  const w = MODELS.zcop, m = THREE.SkeletonUtils.clone(w.scene);
+  const girl = MODELS.zgirl && Math.random() < 0.4, w = girl ? MODELS.zgirl : MODELS.zcop, m = THREE.SkeletonUtils.clone(w.scene);
   m.traverse(o => { if (o.isMesh) { o.castShadow = !isTouch; o.frustumCulled = false; } });
   m.updateMatrixWorld(true); let top = 0; const bv = new V3(); m.traverse(o => { if (o.isBone) { o.getWorldPosition(bv); top = Math.max(top, bv.y); } });
-  m.scale.multiplyScalar(1.8 / Math.max(0.01, top));
+  m.scale.multiplyScalar((girl ? rand(1.62, 1.72) : rand(1.74, 1.86)) / Math.max(0.01, top));
   const g = new THREE.Group(); g.add(m);
   const rec = makeRec(m, w.animations), A = rec.actions;
-  A.Punch_Right = Math.random() < 0.6 ? A.Attack : A.Biting; A.HitRecieve = null;
+  // per-zombie variety: two walks, two runs, six attacks, two hit reactions, two deaths
+  if (A.Walk2 && Math.random() < 0.45) A.Walk = A.Walk2;
+  if (A.Run2 && Math.random() < 0.5) A.Run = A.Run2;
+  A.Punch_Right = pick([A.Attack, A.Bite, A.Punch, A.Punch3, A.Punch3, A.Headbutt, A.Kick].filter(Boolean));
+  A.HitRecieve = Math.random() < 0.5 ? (A.Hit || null) : (A.Hit2 || A.Hit || null);
   if (Math.random() < 0.5) A.Death = A.Dying;
-  fadeTo(rec, 'Walk', 0); A.Walk.time = Math.random() * 4;
-  return { g, rec, armL: null, armR: null, tilt: rand(-0.12, 0.12), real: true };
+  fadeTo(rec, 'Walk', 0); A.Walk.time = Math.random() * 3;
+  return { g, rec, armL: null, armR: null, tilt: rand(-0.12, 0.12), real: true, girl };
 }
 function zombieVisual() {
   if (MODELS.zcop) return zombieVisualReal();
@@ -2094,7 +2098,7 @@ function shoot() {
   if (tgt) {
     const end = aim.point; tracer(origin, end);
     const head = aim.head; crossHit(head);
-    tgt.hp -= head ? 3 : 1; tgt.alert = 8; hitFlash(tgt, head ? 0.12 : 0.08); blood(end, head ? 10 : 5); sfx.hit();
+    tgt.hp -= head ? 3 : 1; tgt.alert = 8; hitFlash(tgt, head ? 0.12 : 0.08); if (tgt.h.real && tgt.hp > 0 && !tgt.boss && tgt.punchT <= 0 && tgt.h.rec.actions.HitRecieve) { tgt.h.rec.cur = null; fadeTo(tgt.h.rec, 'HitRecieve', 0.06, true); tgt.punchT = 0.45; } blood(end, head ? 10 : 5); sfx.hit();
     tmp.set(tgt.pos.x - player.pos.x, 0, tgt.pos.z - player.pos.z).normalize().multiplyScalar(tgt.boss ? 0.04 : 0.35); tgt.pos.add(tmp);
     if (tgt.hp <= 0) killZombie(tgt, head ? '헤드샷' : null);
   } else {
