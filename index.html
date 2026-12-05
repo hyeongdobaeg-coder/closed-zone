@@ -2936,6 +2936,10 @@ function updateZombies(dt) {
       /* a big chaser that has barely moved for 2.5s gets put back in the gate gap on the player's side */
       if (z.boss && dist > 3.5) { z.stkT = (z.stkT || 0) + dt; if (!z.stkP) z.stkP = z.pos.clone();
         if (z.stkT > 2.5) { if (z.pos.distanceTo(z.stkP) < 1.2) { const gx = fx0(22) + 22; z.pos.set(gx + Math.sign(tgt.x - gx || 1) * 1.6, 0, -3.4); collide(z.pos, 0.5); } z.stkT = 0; z.stkP.copy(z.pos); } } }
+    /* bosses that are pinned against an obstacle (tower, wall, car) walk sideways around it for a moment */
+    if (chasing && z.boss && dist > 2.0) { z.mvT = (z.mvT || 0) + dt; if (!z.mvP) z.mvP = z.pos.clone();
+      if (z.mvT > 1.0) { if (z.pos.distanceTo(z.mvP) < z.speed * 0.25 && !(z.stun > 0)) { z.detour = 1.3; z.dside = z.dside ? -z.dside : (Math.random() < 0.5 ? -1 : 1); } z.mvT = 0; z.mvP.copy(z.pos); }
+      if (z.detour > 0) { z.detour -= dt; const c = Math.cos(1.35 * z.dside), s2 = Math.sin(1.35 * z.dside), nx = vx * c - vz * s2, nz = vx * s2 + vz * c; vx = nx; vz = nz; } }
     else { z.wt -= dt; if (z.wt <= 0) { z.wdir = Math.random() * 6.28; z.wt = rand(2, 6); } vx = Math.sin(z.wdir); vz = Math.cos(z.wdir); sp = 0.55; }
     // separation
     for (let j = 0; j < zombies.length; j++) {
