@@ -215,12 +215,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
     <p class="sub">마을은 벽으로 막혔고 무전은 끊겼다. 흩어진 배터리 3개를 찾아 광장의 무전탑을 다시 켜라. 탄약은 늘 모자라다.</p>
     <div class="keys">
       <div><h3>휴대폰 (가로)</h3><b>왼쪽</b> 드래그 이동 · 끝까지 밀면 달리기<br><b>오른쪽</b> 드래그 시점 회전<br><b>사격 / 장전 / 검 / 구르기 / 탑승</b> 버튼<br>검은 누르고 있으면 3단 연속기</div>
-      <div><h3>키보드 · 마우스</h3><b>WASD</b> 이동 · <b>Shift</b> 달리기<br><b>마우스</b> 시점 · <b>클릭/Space</b> 사격<br><b>R</b> 장전 · <b>Q</b> 총/검 · <b>C</b> 구르기<br><b>E</b> 차 타기/내리기 · <b>M</b> 음악</div>
+      <div><h3>키보드 · 마우스</h3><b>WASD</b> 이동 · <b>Shift</b> 달리기<br><b>마우스</b> 시점 · <b>클릭/Space</b> 사격<br><b>R</b> 장전 · <b>Q</b> 총/검 · <b>C</b> 구르기<br><b>E</b> 차 타기/내리기</div>
     </div>
     <button class="go cont" id="contBtn" type="button" hidden disabled>이어하기</button>
     <button class="go" id="startBtn" type="button">생존 시작</button>
     <div id="qRow"><span>화질</span><button type="button" data-q="low">낮음</button><button type="button" data-q="medium">중간</button><button type="button" data-q="high">높음</button></div>
-    <button class="go2" id="st2Btn" type="button" disabled>스테이지 2 · 아파트 바로 하기</button>
+    <button class="go2" id="st2Btn" type="button" hidden disabled>스테이지 2 · 아파트 바로 하기</button>
     <button class="go2 ext" id="extBtn" type="button" hidden>⛶ 전체화면으로 열기 (브라우저)</button>
     <p class="fsHint" id="fsHint" hidden></p>
     <p style="font-size:10px;opacity:.45;margin-top:10px;line-height:1.5">효과음: Oculus Audio Pack (Meta, CC BY 4.0) · Zombies Sound Pack (OpenGameArt, CC0) · 주인공: Mixamo · 실사 텍스처: Poly Haven / ambientCG (CC0)</p>
@@ -4070,7 +4070,7 @@ function win() {
 // ---------- save / continue (localStorage, per device) ----------
 let SAVE_RESTORE = null;
 function s1Cleared() { try { return localStorage.getItem('cz_s1') === '1' || !!localStorage.getItem('cz_save'); } catch (_) { return false; } }
-function refreshSt2() { const b = $('st2Btn'); if (!b) return; const ok = s1Cleared(); b.classList.toggle('locked', !ok); b.textContent = ok ? '스테이지 2 · 아파트 바로 하기' : '🔒 스테이지 2 · 스테이지 1을 깨면 열려요'; if (!ok) b.disabled = true; }
+function refreshSt2() { const b = $('st2Btn'); if (!b) return; b.hidden = true; /* removed from the title (person, 12/5): 이어하기 covers it */ const ok = s1Cleared(); b.classList.toggle('locked', !ok); b.textContent = ok ? '스테이지 2 · 아파트 바로 하기' : '🔒 스테이지 2 · 스테이지 1을 깨면 열려요'; if (!ok) b.disabled = true; }
 function loadSave() { try { const v = JSON.parse(localStorage.getItem('cz_save') || 'null'); return v && v.stage ? v : null; } catch (_) { return null; } }
 function saveGame(fresh, nextStage) {
   if (state.stage < 2 && !fresh) return;
