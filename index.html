@@ -143,6 +143,17 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #cross.hit #crossDot{animation:chit .25s}#cross.head #crossDot{animation:chead .35s}
 @keyframes chit{0%{background:#ff4a3a;transform:scale(1.8)}100%{background:#fff;transform:scale(1)}}
 @keyframes chead{0%{background:#ffd24a;transform:scale(2.4)}100%{background:#fff;transform:scale(1)}}
+#endFx{position:fixed;inset:0;z-index:39;pointer-events:none}
+#endFx .lb{position:absolute;left:0;right:0;height:0;background:#000;transition:height 1.6s ease}
+#endFx .lb.t{top:0}#endFx .lb.b{bottom:0}#endFx.on .lb{height:11vh}
+#endCap{position:absolute;left:0;right:0;bottom:15vh;text-align:center;color:#f4ead8;font-size:clamp(15px,3.2vh,24px);letter-spacing:.04em;text-shadow:0 2px 10px #000,0 0 3px #000;opacity:0;transition:opacity 1.2s ease;padding:0 8vw;line-height:1.5}
+#endCap.show{opacity:1}
+#endCred{position:absolute;inset:0;background:#000;overflow:hidden;pointer-events:none}
+#endCred .roll{position:absolute;left:0;right:0;top:100%;text-align:center;color:#cfc6b4;font-size:clamp(12px,2.6vh,17px);line-height:2.1}
+#endCred .roll h2{font-size:clamp(26px,7vh,52px);color:#fff;margin:0 0 4px;letter-spacing:.06em}
+#endCred .roll h3{font-size:clamp(11px,2.1vh,14px);color:#ffd040;margin:26px 0 2px;letter-spacing:.18em;font-weight:600}
+#endCred .roll .fin{font-size:clamp(20px,5vh,36px);color:#fff;margin-top:60px;letter-spacing:.3em}
+#endSkip{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(11vh + 10px);pointer-events:auto;background:rgba(0,0,0,.45);color:#ddd;border:1px solid rgba(255,255,255,.3);border-radius:18px;padding:7px 14px;font-size:13px;z-index:2}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}
 #elev{position:fixed;inset:0;display:grid;place-items:center;z-index:45;background:rgba(0,0,0,.35)}
 #elev .ep{background:linear-gradient(#7d8288,#4e5257);border:1px solid #9aa0a6;padding:16px 20px;display:grid;gap:12px;justify-items:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
@@ -241,6 +252,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   </div>
 </div>
 <div id="fade"></div>
+<div id="endFx" hidden><div class="lb t"></div><div class="lb b"></div><div id="endCap"></div><div id="endCred" hidden><div class="roll" id="endRoll"></div></div><button id="endSkip" type="button">건너뛰기 ▶</button></div>
 <div id="elev" hidden><div class="ep"><div class="et">엘리베이터 · 층 선택</div><div id="elevBtns"></div><button class="go2" id="elevX" type="button">닫기</button></div></div>
 <div id="rotate"><div><b>가로로 돌려주세요</b>휴대폰을 눕히면 게임이 더 넓게 보여요.</div></div>
 
@@ -2949,14 +2961,83 @@ function startPhase3() {
   toast('모체가 날뛴다! 구조 헬기 도착 · 헬기가 지원 사격한다 · 초록 산성액을 피하라', 3400, '#ffd040'); updateHud(true);
 }
 function stage10Clear() {
-  if (S10.ride) return; S10.ride = 1; state.mode = 'over'; try { localStorage.setItem('cz_s10', '1'); } catch (_) {}
-  playS('gear', 0.8, 0.6); toast('헬기 탑승!', 1600, '#6cff9a'); player.pos.set(FX10, 0, 0); P.g.visible = false;
-  setTimeout(() => { fadeEl.style.opacity = 1; }, 2600);
-  setTimeout(() => { fadeEl.style.opacity = 0; S10.ride = 0;
-    showScreen(`<div class="stamp" style="color:#ffd040;border-color:#ffd040">엔딩</div><h1>최후의 <em>생존자</em></h1><p class="sub">헬기가 불타는 도시 위로 떠오른다. 백신 자료는 본토로 전송됐고, 모체는 옥상과 함께 무너졌다. 무전기에서 처음으로 다른 생존자들의 목소리가 들린다. "…살아 있는 사람, 응답하라."</p>
+  if (S10.ride || S10.end) return; S10.ride = 1; state.mode = 'over'; try { localStorage.setItem('cz_s10', '1'); } catch (_) {}
+  playS('gear', 0.8, 0.6); player.pos.set(FX10, 0, 0); P.g.visible = false;
+  for (const z of zombies) { const g = z.h && z.h.g; if (g) g.visible = false; }
+  clearAcid(); S10.ring.material.opacity = 0;
+  $('hud').hidden = true; $('touch').hidden = true; if (AC && engGain) engGain.gain.value = 0;
+  // ending cutscene (person, 12/6): heli lifts off, flies over the burning city into the dawn, captions, credits
+  S10.end = { t: 0, cap: -1, p0: S4.heli.position.clone(), fog0: scene.fog.color.clone(), dens0: scene.fog.density, amb0: amb.intensity, cred: false, done: false, notes: 0 };
+  camera.far = 700; camera.updateProjectionMatrix();
+  if (!S10.sun) { const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: new THREE.Color(3.2, 1.6, 0.7), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: new THREE.Color(1.4, 0.55, 0.3), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.35 })); halo.scale.setScalar(3.2); sun.add(halo);
+    sun.scale.setScalar(90); scene.add(sun); S10.sun = sun; }
+  S10.sun.position.set(FX10 + 40, -95, -520); S10.sun.visible = true;
+  const fx = $('endFx'); fx.hidden = false; fx.classList.remove('on'); $('endCred').hidden = true; $('endCap').className = ''; $('endCap').textContent = '';
+  requestAnimationFrame(() => fx.classList.add('on'));
+  $('endSkip').onclick = e => { e.stopPropagation(); endingFinish(); };
+  // slow farewell melody on the music bus
+  if (AC && music.bus) { const t0 = AC.currentTime + 0.5; pad([45, 52, 57, 60], t0, 7); pad([41, 48, 53, 57], t0 + 7, 7); pad([43, 50, 55, 59], t0 + 14, 7); pad([45, 52, 57, 64], t0 + 21, 9);
+    [[76, 1], [74, 2.5], [72, 4], [69, 6], [72, 8], [74, 9.5], [76, 11], [79, 13.5], [77, 15], [76, 16.5], [74, 18], [76, 21], [81, 24]].forEach(([m, d]) => bell(m, t0 + d, 0.8)); }
+}
+const END_CAPS = [[1.6, '모체가 쓰러졌다.'], [6.4, '도시는 아직 불타고 있지만…'], [11, '길었던 밤이 끝나가고 있었다.'], [15.6, '백신 자료는 본토로 전송됐다.'], [20.2, '그리고 무전기 너머로, 처음으로 누군가의 목소리가 들렸다.'], [24.6, '"…살아 있는 사람, 응답하라."']];
+const END_LEN = 29;
+function updateEnding(dt) {
+  const E = S10.end; if (!E || E.done) return; E.t += dt; const t = E.t, h = S4.heli;
+  const sm = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  // heli path: lift off the pad, then nose toward the dawn (-z) and climb away
+  const lift = sm(t / 5), go = Math.max(0, t - 4.5);
+  h.position.set(E.p0.x + Math.sin(go * 0.18) * go * 0.6, 0.05 + lift * 7 + go * go * 0.05 + go * 1.1, E.p0.z - go * 3 - go * go * 0.12);
+  h.rotation.set(-Math.min(0.22, go * 0.06), Math.PI + Math.sin(go * 0.18) * 0.12, Math.sin(t * 0.7) * 0.04);
+  S4.rotor.rotation.y += dt * 30; if (S4.trotor) S4.trotor.rotation.x += dt * 40; if (S4.heliBlink) S4.heliBlink.visible = Math.sin(t * 8) > 0;
+  if (AC && t < 15 && Math.random() < dt * 8) tone('sine', 58, 42, 0.06 * (1 - t / 16), 0.09);
+  if (t < 4 && Math.random() < dt * 30) sparks(new V3(E.p0.x + rand(-6, 6), 0.1, E.p0.z + rand(-6, 6)), 1);
+  // dawn: fog thins and warms, the sun rises over the skyline
+  const d = sm((t - 6) / 18); const dawn = new THREE.Color(0x3a2c3a);
+  scene.fog.color.copy(E.fog0).lerp(dawn, d); if (scene.background && scene.background.copy) scene.background.copy(scene.fog.color);
+  scene.fog.density = E.dens0 + (0.007 - E.dens0) * d; amb.intensity = E.amb0 + 0.3 * d;
+  S10.sun.position.y = -95 + sm((t - 4) / 22) * 120;
+  // captions
+  let ci = -1; for (let i = 0; i < END_CAPS.length; i++) if (t >= END_CAPS[i][0]) ci = i;
+  const cap = $('endCap'); if (ci !== E.cap) { E.cap = ci; cap.className = ''; if (ci >= 0) setTimeout(() => { if (S10.end === E && E.cap === ci) { cap.textContent = END_CAPS[ci][1]; cap.className = 'show'; } }, 450); }
+  if (ci >= 0 && t > END_CAPS[ci][0] + 3.6 && cap.className) cap.className = '';
+  if (t > END_LEN - 1.2 && !E.fadeOut) { E.fadeOut = true; fadeEl.style.transition = 'opacity 1.2s'; fadeEl.style.opacity = 1; }
+  if (t > END_LEN && !E.cred) { E.cred = true; endingCredits(); }
+}
+function endingCam(dt) {
+  const E = S10.end, t = E.t, h = S4.heli.position;
+  if (camera.fov !== 55) { camera.fov = 55; camera.updateProjectionMatrix(); }
+  if (t < 6) { // low on the roof, watching the lift-off
+    camera.position.set(FX10 + 11 - t * 0.6, 1.4 + t * 0.35, 13 - t * 0.3); camera.lookAt(h.x, h.y + 1.2, h.z);
+  } else if (t < 15) { // chase alongside as it leaves the roof
+    const k = (t - 6) / 9; camera.position.set(h.x + 14 - k * 4, h.y + 2.5 + k * 3, h.z + 18 + k * 6); camera.lookAt(h.x, h.y, h.z - 6);
+  } else { // wide: behind and above, the heli shrinks into the sunrise over the burning city
+    const k = Math.min(1, (t - 15) / 14); camera.position.set(h.x + 10 - k * 6, h.y + 7 + k * 10, h.z + 26 + k * 50); camera.lookAt(h.x + 4 * k, h.y - 2 - k * 6, h.z - 20);
+  }
+  shakeCam(dt, 0.1);
+}
+function endingCredits() {
+  const E = S10.end; if (!E) return;
+  $('endCap').className = ''; $('endFx').classList.remove('on'); const cr = $('endCred'), roll = $('endRoll'); cr.hidden = false;
+  roll.innerHTML = `<h2>최후의 생존자</h2><div>LAST SURVIVOR</div>
+    <h3>주인공</h3><div>Mixamo</div><h3>좀비 · 보스</h3><div>Mixamo 캐릭터 · 애니메이션</div>
+    <h3>헬기 · 보트</h3><div>"Police Helecopter" — Code-Shadow-man (CGTrader)</div><div>"Motor Boat RSPM-5.5" — ensureAlways (CGTrader)</div>
+    <h3>텍스처 · 소품</h3><div>Poly Haven · ambientCG (CC0)</div>
+    <h3>음악 · 효과음</h3><div>OpenGameArt (CC0) · Oculus Audio Pack (Meta, CC BY 4.0)</div>
+    <h3>엔진</h3><div>three.js</div>
+    <div class="fin">THE END</div><div style="margin-top:14px">끝까지 살아남아 줘서 고마워요.</div><div style="height:30vh"></div>`;
+  roll.style.transition = 'none'; roll.style.transform = 'translateY(0)';
+  setTimeout(() => { fadeEl.style.opacity = 0; roll.style.transition = 'transform 17s linear'; roll.style.transform = `translateY(${-(roll.offsetHeight + innerHeight * 0.55)}px)`; }, 250);
+  E.credT = setTimeout(endingFinish, 17600);
+}
+function endingFinish() {
+  const E = S10.end; if (!E || E.done) return; E.done = true; clearTimeout(E.credT);
+  fadeEl.style.transition = ''; fadeEl.style.opacity = 0; $('endFx').hidden = true; $('endFx').classList.remove('on'); $('endCred').hidden = true;
+  camera.far = 170; camera.updateProjectionMatrix(); S10.ride = 0;
+  showScreen(`<div class="stamp" style="color:#ffd040;border-color:#ffd040">엔딩</div><h1>최후의 <em>생존자</em></h1><p class="sub">헬기는 새벽빛 속으로 사라졌다. 끝까지 살아남은 당신 덕분에, 세상은 다시 시작될 수 있다.</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S10.heliHits}<small>헬기 지원</small></span></div>
       <button class="go" id="homeBtn" type="button">처음부터 다시 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 10 다시</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(10))); }, 4200);
+  $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(10)));
 }
 function updateStage10(dt) {
   const t = state.t;
@@ -4172,7 +4253,7 @@ function reset() {
   for (const z of zombies) scene.remove(z.h.g); zombies.length = 0;
   while (pickups.length) removePickup(pickups[0]);
   setPower(false); bossBar.hidden = true;
-  scene.fog.color.setHex(FOG); if (scene.background && scene.background.setHex) scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); amb.intensity = 0.6; amb.color.setHex(0x3c4660); hemi.intensity = 0.35; player.lightOff = false; if (S5.fireL) { S5.fireL.visible = S5.lotL.visible = false; } for (const l of S6.lights) l.visible = false; for (const l of S7.lights) l.visible = false; for (const l of S8.lights) l.visible = false; for (const l of S9.lights) l.visible = false; for (const l of S10.lights) l.visible = false; clearAcid(); S10.ring.material.opacity = 0; for (const e of S10.eggs) { e.g.visible = false; e.dead = true; if (e.col && colliders.includes(e.col)) colliders.splice(colliders.indexOf(e.col), 1); e.col = null; } S10.heliOn = false; S10.ride = 0; $('turRet').hidden = true; S9.ride = 0; S8.ring.material.opacity = 0; S8.ride = 0; if (S7.fogG) S7.fogG.visible = false; clearClouds(); $('gasFx').style.opacity = 0; S7.ride = 0; S6.ride = 0; S6.boomT = 0; if (S6.boomL) S6.boomL.intensity = 0; if (S6.boomS) S6.boomS.material.opacity = 0; if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
+  scene.fog.color.setHex(FOG); if (scene.background && scene.background.setHex) scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); amb.intensity = 0.6; amb.color.setHex(0x3c4660); hemi.intensity = 0.35; player.lightOff = false; if (S5.fireL) { S5.fireL.visible = S5.lotL.visible = false; } for (const l of S6.lights) l.visible = false; for (const l of S7.lights) l.visible = false; for (const l of S8.lights) l.visible = false; for (const l of S9.lights) l.visible = false; for (const l of S10.lights) l.visible = false; clearAcid(); S10.ring.material.opacity = 0; for (const e of S10.eggs) { e.g.visible = false; e.dead = true; if (e.col && colliders.includes(e.col)) colliders.splice(colliders.indexOf(e.col), 1); e.col = null; } S10.heliOn = false; S10.ride = 0; if (S10.end) { clearTimeout(S10.end.credT); S10.end = null; } if (S10.sun) S10.sun.visible = false; $('endFx').hidden = true; if (camera.far !== 170) { camera.far = 170; camera.updateProjectionMatrix(); } $('turRet').hidden = true; S9.ride = 0; S8.ring.material.opacity = 0; S8.ride = 0; if (S7.fogG) S7.fogG.visible = false; clearClouds(); $('gasFx').style.opacity = 0; S7.ride = 0; S6.ride = 0; S6.boomT = 0; if (S6.boomL) S6.boomL.intensity = 0; if (S6.boomS) S6.boomS.material.opacity = 0; if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
   Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: 0, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
   Object.assign(player, { invT: 0, facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
@@ -4903,6 +4984,7 @@ function updatePickups(dt) {
 
 const heroFill = new THREE.PointLight(0xc8d4ff, 1.1, 7, 1.6); scene.add(heroFill);
 function updateCamera(dt) {
+  if (S10.end && !S10.end.done) { endingCam(dt); return; }
   if (player.fp && state.mode !== 'title') {
     heroFill.visible = false;
     const q = (cam.pitch - 0.28) * 1.25, sp = Math.hypot(player.vel.x, player.vel.z);
@@ -4945,7 +5027,7 @@ function updateCamera(dt) {
 }
 
 function updateFx(dt) {
-  updateStage4Lift(dt); updateStage6Ride(dt);
+  updateStage4Lift(dt); updateStage6Ride(dt); updateEnding(dt);
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.life -= dt; p.v.y -= 12 * dt; p.m.position.addScaledVector(p.v, dt);
     if (p.m.position.y < 0.05) { p.m.position.y = 0.05; p.v.set(0, 0, 0); }
@@ -5264,7 +5346,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
