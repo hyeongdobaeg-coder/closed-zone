@@ -251,7 +251,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
     <button class="go cont" id="contBtn" type="button" hidden disabled>이어하기</button>
     <button class="go" id="startBtn" type="button">생존 시작</button>
     <div id="qRow"><span>화질</span><button type="button" data-q="low">낮음</button><button type="button" data-q="medium">중간</button><button type="button" data-q="high">높음</button></div>
-    <div class="selRow" id="charRow"><span>캐릭터</span><button type="button" data-c="eve">기본 생존자</button><button type="button" data-c="tripo">검객</button></div>
+    <div class="selRow" id="charRow"><span>캐릭터</span><button type="button" data-c="eve">제나</button><button type="button" data-c="tripo">세나</button></div>
     <div class="selRow" id="modeRow"><span>모드</span><button type="button" data-m="normal">일반</button><button type="button" class="hell" data-m="hell">헬 모드</button></div>
     <button class="go2" id="st2Btn" type="button" hidden disabled>스테이지 2 · 아파트 바로 하기</button>
     <button class="go2 ext" id="extBtn" type="button" hidden>⛶ 전체화면으로 열기 (브라우저)</button>
@@ -3074,7 +3074,7 @@ function endingFinish() {
   fadeEl.style.transition = ''; fadeEl.style.opacity = 0; $('endFx').hidden = true; $('endFx').classList.remove('on'); $('endCred').hidden = true;
   camera.far = 170; camera.updateProjectionMatrix(); S10.ride = 0;
   showScreen(`<div class="stamp" style="color:#ffd040;border-color:#ffd040">엔딩</div><h1>최후의 <em>생존자</em></h1><p class="sub">헬기는 새벽빛 속으로 사라졌다. 끝까지 살아남은 당신 덕분에, 세상은 다시 시작될 수 있다.</p>
-      <p class="sub" style="color:#ff6a5a;font-weight:700">🔓 헬 모드 · 새 캐릭터 "검객" 해금! 타이틀에서 고를 수 있어요.</p>
+      <p class="sub" style="color:#ff6a5a;font-weight:700">🔓 헬 모드 · 새 캐릭터 "세나" 해금! 타이틀에서 고를 수 있어요.</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S10.heliHits}<small>헬기 지원</small></span></div>
       <button class="go" id="homeBtn" type="button">처음부터 다시 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 10 다시</button></div>`);
   $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(10)));
@@ -4295,7 +4295,7 @@ function reset() {
   setPower(false); bossBar.hidden = true;
   scene.fog.color.setHex(FOG); if (scene.background && scene.background.setHex) scene.background.setHex(FOG); scene.fog.density = 0.028; moon.intensity = 0.32; setTractor(false); amb.intensity = 0.6; amb.color.setHex(0x3c4660); hemi.intensity = 0.35; player.lightOff = false; if (S5.fireL) { S5.fireL.visible = S5.lotL.visible = false; } for (const l of S6.lights) l.visible = false; for (const l of S7.lights) l.visible = false; for (const l of S8.lights) l.visible = false; for (const l of S9.lights) l.visible = false; for (const l of S10.lights) l.visible = false; clearAcid(); S10.ring.material.opacity = 0; for (const e of S10.eggs) { e.g.visible = false; e.dead = true; if (e.col && colliders.includes(e.col)) colliders.splice(colliders.indexOf(e.col), 1); e.col = null; } S10.heliOn = false; S10.ride = 0; if (S10.end) { clearTimeout(S10.end.credT); S10.end = null; } if (S10.sun) S10.sun.visible = false; $('endFx').hidden = true; if (camera.far !== 170) { camera.far = 170; camera.updateProjectionMatrix(); } $('turRet').hidden = true; S9.ride = 0; S8.ring.material.opacity = 0; S8.ride = 0; if (S7.fogG) S7.fogG.visible = false; clearClouds(); $('gasFx').style.opacity = 0; S7.ride = 0; S6.ride = 0; S6.boomT = 0; if (S6.boomL) S6.boomL.intensity = 0; if (S6.boomS) S6.boomS.material.opacity = 0; if (S4.heli) { S4.heli.visible = false; S4.heliLight.intensity = 0; if (S4.heliBeam) S4.heliBeam.visible = false; } S4.lift = 0;
   Object.assign(state, { bossSpawned: false, bossDead: false, boss: null, revived: 0, t: 0, kills: 0, bats: 0, spawnT: 0, beatT: 0, pickT: 0 });
-  Object.assign(player, { invT: 0, facing: 0, hp: 100, st: 100, ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
+  Object.assign(player, { invT: 0, facing: 0, hp: MAXHP(), st: MAXST(), ammo: 8, reserve: 16, reload: 0, fireCd: 0, aimHold: 0, inCar: false, hurtCd: 0, target: null, weapon: 'gun', hasSG: false, stash: {}, act: null, actT: 0, combo: 0, comboWin: 0, queued: false, rollCd: 0 }); player.vel.set(0, 0, 0); applyWeapon();
   player.pos.set(0, 0, 9); P.g.visible = true; P.g.rotation.set(0, 0, 0);
   car.pos.set(20, 0, 2); car.heading = 0; car.speed = 0; car.g.rotation.set(0, 0, 0); car.g.position.copy(car.pos);
   cam.yaw = 0; cam.pitch = 0.28;
@@ -4449,7 +4449,7 @@ function meleeDamage(step) {
     const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, d = Math.hypot(dx, dz);
     if (d > range || (d > 1.0 && (dx * fx + dz * fz) / d < 0.4)) continue;
     if (z.sleep) { z.sleep = false; z.hp = 0; quiet++; }
-    z.hp -= dmg; z.alert = 8; n++; hitFlash(z, step === 2 ? 0.14 : 0.1);
+    z.hp -= dmg * ATK(); z.alert = 8; n++; hitFlash(z, step === 2 ? 0.14 : 0.1);
     const hp = new V3(z.pos.x, 1.3, z.pos.z); blood(hp, 10); sparks(hp, step === 2 ? 4 : 6);
     const nx = d > 0.01 ? dx / d : fx, nz = d > 0.01 ? dz / d : fz;
     if (z.hp <= 0) { z.fly = new V3(nx * push * 1.3, 0, nz * push * 1.3); killZombie(z, null); killed++; }
@@ -4497,7 +4497,7 @@ function shoot() {
   if (tgt) {
     const end = aim.point; tracer(origin, end);
     const head = aim.head; crossHit(head);
-    tgt.hp -= head ? 3 : 1; tgt.alert = 8; hitFlash(tgt, head ? 0.12 : 0.08); if (tgt.h.real && tgt.hp > 0 && !tgt.boss && tgt.punchT <= 0 && tgt.h.rec.actions.HitRecieve) { tgt.h.rec.cur = null; fadeTo(tgt.h.rec, 'HitRecieve', 0.06, true); tgt.punchT = 0.45; } blood(end, head ? 10 : 5); sfx.hit();
+    tgt.hp -= (head ? 3 : 1) * ATK(); tgt.alert = 8; hitFlash(tgt, head ? 0.12 : 0.08); if (tgt.h.real && tgt.hp > 0 && !tgt.boss && tgt.punchT <= 0 && tgt.h.rec.actions.HitRecieve) { tgt.h.rec.cur = null; fadeTo(tgt.h.rec, 'HitRecieve', 0.06, true); tgt.punchT = 0.45; } blood(end, head ? 10 : 5); sfx.hit();
     tmp.set(tgt.pos.x - player.pos.x, 0, tgt.pos.z - player.pos.z).normalize().multiplyScalar(tgt.boss ? 0.04 : 0.35); tgt.pos.add(tmp);
     if (tgt.hp <= 0) killZombie(tgt, head ? '헤드샷' : null);
   } else {
@@ -4521,7 +4521,7 @@ function shotgunBlast(origin) {
   }
   if (hitMap.size) crossHit(false);
   for (const [z, dmg] of hitMap) {
-    z.hp -= dmg; z.alert = 8; hitFlash(z, 0.12); blood(new V3(z.pos.x, 1.2, z.pos.z), 4 + dmg * 3); sfx.hit();
+    z.hp -= dmg * ATK(); z.alert = 8; hitFlash(z, 0.12); blood(new V3(z.pos.x, 1.2, z.pos.z), 4 + dmg * 3); sfx.hit();
     tmp.set(z.pos.x - player.pos.x, 0, z.pos.z - player.pos.z).normalize().multiplyScalar(z.boss ? 0.15 : Math.min(2.2, 0.4 * dmg)); z.pos.add(tmp); collide(z.pos, 0.4); if (!z.boss) z.stun = Math.max(z.stun || 0, 0.5);
     if (z.hp <= 0) killZombie(z, dmg >= 4 ? '산탄 직격' : null);
   }
@@ -4592,7 +4592,7 @@ function aptObjective(t) {
 function updateHud(force) {
   const h = { s10: state.stage === 10 ? [S10.phase, S10.shield, eggsAlive(), S10.bossDead, S10.landed] + '' : '', s9: state.stage === 9 ? [S9.fuses, S9.power, S9.boarded, S9.bossSpawned, S9.bossDead] + '' : '', s8: state.stage === 8 ? [S8.drives, S8.open, S8.bossSpawned, S8.bossDead] + '' : '', s7: state.stage === 7 ? [S7.cards, S7.open, S7.bossSpawned, S7.bossDead, S7.filter < 30] + '' : '', s6: state.stage === 6 ? [S6.key, S6.horde, S6.left, S6.bossSpawned, S6.bossDead] + '' : '', s5: state.stage === 5 ? [S5.fuel, S5.gen, S5.bossSpawned, S5.bossDead, S5.inT, player.lightOff] + '' : '', s4: state.stage === 4 ? [S4.parts, S4.fixed, S4.cleared, S4.radio, S4.lz, S4.arrived, S4.bossDead, player.inCar] + '' : '', mp: APT.m.power, mk: APT.m.hasKey, mt: APT.m.hasKit, rs: APT.rescued, ds: APT.dogSpawned, dd: APT.dogDead, bs: state.bossSpawned, bd: state.bossDead, st: state.stage, fl: player.floor, op: APT.target && APT.target.open, w: player.weapon, hp: Math.max(0, Math.round(player.hp)), a: player.ammo, r: player.reserve, k: state.kills, b: state.bats };
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
-  $('hpFill').style.transform = `scaleX(${h.hp / 100})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
+  $('hpFill').style.transform = `scaleX(${Math.min(1, h.hp / MAXHP())})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
   $('ohpFill').style.background = h.hp < 35 ? '#ff2a1a' : h.hp < 65 ? '#e8a03c' : '#5ad86a';
   $('lowhp').style.opacity = Math.pow(1 - h.hp / 100, 1.6).toFixed(2); document.querySelector('.vitals').classList.toggle('crit', h.hp < 35);
   { const mg = $('mag'), M = MAG(); if (mg.children.length !== M) { mg.innerHTML = ''; for (let i = 0; i < M; i++) mg.appendChild(document.createElement('i')); }
@@ -4748,7 +4748,7 @@ function updatePlayer(dt) {
   const wantRun = (keys.ShiftLeft || keys.ShiftRight || jm > (player.running ? 0.75 : 0.9)) && mag > 0.1;
   if (player.st <= 1) player.tired = true; else if (player.st > 25) player.tired = false; // hysteresis: no on/off flicker at low stamina
   const running = wantRun && !player.tired && !player.act;
-  player.st = clamp(player.st + (running ? -18 : player.act === 'roll' ? 0 : 14) * dt, 0, 100);
+  player.st = clamp(player.st + (running ? -18 : player.act === 'roll' ? 0 : 14) * dt, 0, MAXST());
   const f = aimDir(), fx = f.x, fz = f.z, rx = -fz, rz = fx;
   let mx = 0, mz = 0;
   if (mag > 0.08) { const l = Math.hypot(ix, iy); mx = (fx * iy + rx * ix) / l * mag; mz = (fz * iy + rz * ix) / l * mag; }
@@ -5010,8 +5010,8 @@ function updatePickups(dt) {
     else if (p.type === 'kit') { APT.m.hasKit = true; saveGame(); sfx.bat(); toast('구급상자 획득!', 1800, '#ffffff'); }
     else if (p.type === 'shotgun') { player.hasSG = true; player.stash.shotgun = { ammo: 5, reserve: 15 }; sfx.bat(); toast('샷건 획득! 무기 버튼으로 교체', 2200, '#ff9a40'); setWeapon('shotgun'); }
     else if (p.type === 'shells') { if (!player.hasSG) continue; const n = 4 + Math.floor(Math.random() * 3); if (player.weapon === 'shotgun') player.reserve = Math.min(30, player.reserve + n); else player.stash.shotgun.reserve = Math.min(30, player.stash.shotgun.reserve + n); toast(`샷건 탄 +${n}`, 900, '#ff6a50'); sfx.pick(); hudPop('ammoBox'); }
-    else if (p.type === 'hp') { if (player.hp >= 100) continue; player.hp = Math.min(100, player.hp + 12); toast('체력 +12', 800, '#ff8080'); sfx.pick(); hudPop('hpFill'); }
-    else if (p.type === 'med') { if (player.hp >= 100) continue; player.hp = Math.min(100, player.hp + 35); toast('치료 +35', 900, '#ff8080'); sfx.pick(); hurtFlash(0); hudPop('hpFill'); }
+    else if (p.type === 'hp') { if (player.hp >= MAXHP()) continue; player.hp = Math.min(MAXHP(), player.hp + 12); toast('체력 +12', 800, '#ff8080'); sfx.pick(); hudPop('hpFill'); }
+    else if (p.type === 'med') { if (player.hp >= MAXHP()) continue; player.hp = Math.min(MAXHP(), player.hp + 35); toast('치료 +35', 900, '#ff8080'); sfx.pick(); hurtFlash(0); hudPop('hpFill'); }
     else { state.bats++; sfx.bat(); toast(`배터리 ${state.bats}/3`, 1500, '#4fa8ff'); for (const z of zombies) if (!z.dead && z.pos.distanceTo(p.pos) < 45) z.alert = 10; }
     removePickup(p); updateHud();
   }
@@ -5135,7 +5135,7 @@ function updateFx(dt) {
   const pr = $('prompt');
   if (!isTouch && act) { pr.hidden = false; if (pr.textContent !== act.hint) pr.textContent = act.hint; } else pr.hidden = true;
   if (!player.inCar && AC && engGain) engGain.gain.value = 0;
-  $('stFill').style.transform = `scaleX(${player.st / 100})`; $('stFill').parentNode.classList.toggle('tired', !!player.tired);
+  $('stFill').style.transform = `scaleX(${player.st / MAXST()})`; $('stFill').parentNode.classList.toggle('tired', !!player.tired);
   { const ohp = $('ohp'), show = false;
     ohp.hidden = !show; if (show) { const v = tmp.set(player.pos.x, 2.05, player.pos.z).project(camera); ohp.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - v.y) / 2 * innerHeight).toFixed(1)}px)`; } }
   crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play'; state.aimOn = false; laser.visible = laserDot.visible = false;
@@ -5178,6 +5178,11 @@ function s10Cleared() { return lsGet('cz_s10') === '1'; }
 function heroOwned() { return s10Cleared() || lsGet('cz_hero') === '1' || lsGet('cz_adfree') === 'F' || /[?&]hero=tripo/.test(location.search); }
 function hellOpen() { return s10Cleared(); }
 function charPick() { return heroOwned() && (lsGet('cz_char') === 'tripo' || /[?&]hero=tripo/.test(location.search)) ? 'tripo' : 'eve'; }
+// 세나 (person, 12/6): +20% attack, stamina and HP
+function isSena() { return !!(P && P.model && MODELS.heroFile && MODELS.heroFile !== 'hero'); }
+function MAXHP() { return isSena() ? 120 : 100; }
+function MAXST() { return isSena() ? 120 : 100; }
+function ATK() { return isSena() ? 1.2 : 1; }
 function hellPick() { return hellOpen() && lsGet('cz_mode') === 'hell'; }
 function passTier() { try { const v = localStorage.getItem('cz_adfree'); return PASSES.find(q => q.id === v) || null; } catch (_) { return null; } }
 function hasPass() { return !!passTier(); }
@@ -5223,7 +5228,7 @@ function testAd(done) {
 function buyPass() {
   const box = document.createElement('div'); box.id = 'adbox';
   box.innerHTML = `<div class="card"><div class="stamp">광고 제거 패스</div>
-    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0">${PASSES.map(q => `<div style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 18px;min-width:120px"><h1 style="font-size:clamp(26px,5vw,40px);margin:0">${q.price.toLocaleString('ko-KR')}<em>원</em></h1><p class="sub" style="margin:4px 0 0">${q.free ? '프리패스 · 이어하기 ' + q.rev + '번<br>+ 검객' : '이어하기 ' + q.rev + '번'}</p></div>`).join('')}</div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0">${PASSES.map(q => `<div style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 18px;min-width:120px"><h1 style="font-size:clamp(26px,5vw,40px);margin:0">${q.price.toLocaleString('ko-KR')}<em>원</em></h1><p class="sub" style="margin:4px 0 0">${q.free ? '프리패스 · 이어하기 ' + q.rev + '번<br>+ 세나' : '이어하기 ' + q.rev + '번'}</p></div>`).join('')}</div>
     <p class="sub">죽었을 때와 다음 스테이지로 넘어갈 때 광고 없이 바로 진행돼요.<br>결제는 지금 연결 준비 중이에요.</p>
     <button class="go2" id="passClose" type="button">닫기</button></div>`;
   document.body.appendChild(box);
@@ -5234,7 +5239,7 @@ function heroShop(what) {
   const card = (price, title, sub) => `<div style="border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 18px;min-width:130px"><h1 style="font-size:clamp(24px,4.6vw,36px);margin:0">${price}</h1><p class="sub" style="margin:4px 0 0"><b>${title}</b><br>${sub}</p></div>`;
   box.innerHTML = what === 'hell' ? `<div class="card"><div class="stamp" style="color:#ff5a4a;border-color:#ff5a4a">헬 모드 잠김</div>
       <p class="sub">스테이지 10을 깨고 엔딩을 보면 열려요.<br>좀비 체력 1.5배 · 공격력 1.4배 · 속도 빨라짐</p><button class="go2" id="shopClose" type="button">닫기</button></div>`
-    : `<div class="card"><div class="stamp">검객 잠김</div>
+    : `<div class="card"><div class="stamp">세나 잠김</div>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0">${card('무료', '스테이지 10 클리어', '헬 모드도 함께 열림')}${card(HERO_PRICE.toLocaleString('ko-KR') + '<em>원</em>', '캐릭터만', '바로 선택 가능')}${card('4,800<em>원</em>', '프리패스', '광고 제거 · 이어하기 5번<br>+ 캐릭터')}</div>
       <p class="sub">결제는 지금 연결 준비 중이에요.</p><button class="go2" id="shopClose" type="button">닫기</button></div>`;
   document.body.appendChild(box); $('shopClose').addEventListener('click', () => box.remove());
@@ -5249,7 +5254,7 @@ function swapHero() {
 function paintSel() {
   const cr = $('charRow'), mr = $('modeRow'); if (!cr || !mr) return;
   const c = charPick(), m = hellPick() ? 'hell' : 'normal';
-  cr.querySelectorAll('button').forEach(x => { const lock = x.dataset.c === 'tripo' && !heroOwned(); x.classList.toggle('on', x.dataset.c === c); x.classList.toggle('lock', lock); x.textContent = (lock ? '🔒 ' : '') + (x.dataset.c === 'tripo' ? '검객' : '기본 생존자'); });
+  cr.querySelectorAll('button').forEach(x => { const lock = x.dataset.c === 'tripo' && !heroOwned(); x.classList.toggle('on', x.dataset.c === c); x.classList.toggle('lock', lock); x.textContent = (lock ? '🔒 ' : '') + (x.dataset.c === 'tripo' ? '세나' : '제나'); });
   mr.querySelectorAll('button').forEach(x => { const lock = x.dataset.m === 'hell' && !hellOpen(); x.classList.toggle('on', x.dataset.m === m); x.classList.toggle('lock', lock); x.textContent = (lock ? '🔒 ' : '') + (x.dataset.m === 'hell' ? '헬 모드' : '일반'); });
 }
 function initSel() {
@@ -5263,7 +5268,7 @@ function initSel() {
 const maxRevive = () => (passTier() || { rev: 3 }).rev;
 function revive() {
   state.revived = (state.revived | 0) + 1;
-  Object.assign(player, { hp: 100, st: 100, act: null, actT: 0, combo: 0, queued: false, hurtCd: 0 });
+  Object.assign(player, { hp: MAXHP(), st: MAXST(), act: null, actT: 0, combo: 0, queued: false, hurtCd: 0 });
   if (player.ammo + player.reserve < 8) player.reserve += 8;
   // safe restart (person, 12/5): outdoors, move to the nearby spot farthest from zombies; then push the rest back, stun them and give 4s of invulnerability
   // v97 (person, 12/5): revive right where you fell (no relocation)
