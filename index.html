@@ -3935,18 +3935,52 @@ function rescue() {
   APT.rescued = true; survPose(false); playS('gear', 0.3, 1.4);
   toast('생존자가 따라온다 · 1층으로 내려가 탈출하라', 2800, '#6cff9a'); updateHud(true);
 }
+// zombie dog skin (person, 12/6): rotting grey-green hide with raw red wounds, exposed pale bone and dark blood, painted in model space so it sticks to the body
+function rotDogMat(mat, sc) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.rotSc = { value: sc };
+    sh.vertexShader = 'varying vec3 vRotP;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vRotP = transformed;');
+    sh.fragmentShader = 'varying vec3 vRotP; uniform float rotSc;\n' +
+      'float rh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n' +
+      'float rn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n' +
+      ' return mix(mix(mix(rh(i), rh(i + vec3(1,0,0)), f.x), mix(rh(i + vec3(0,1,0)), rh(i + vec3(1,1,0)), f.x), f.y), mix(mix(rh(i + vec3(0,0,1)), rh(i + vec3(1,0,1)), f.x), mix(rh(i + vec3(0,1,1)), rh(i + vec3(1,1,1)), f.x), f.y), f.z); }\n' +
+      sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ { vec3 q = vRotP * rotSc; float n = rn(q * 1.0) * 0.6 + rn(q * 2.3) * 0.3 + rn(q * 5.7) * 0.1; float m = rn(q * 0.6 + 7.3);
+   float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+   vec3 hide = vec3(0.42, 0.46, 0.38) * (0.6 + l * 0.8);
+   vec3 c = mix(hide, hide * vec3(0.55, 0.5, 0.45), smoothstep(0.35, 0.75, rn(q * 3.1 + 2.0)));
+   float wound = smoothstep(0.57, 0.61, n); float rib = smoothstep(0.65, 0.67, n) * step(0.5, fract(q.y * 3.0 + q.z * 0.5));
+   c = mix(c, vec3(0.3, 0.035, 0.03) * (0.6 + rn(q * 9.0) * 0.5), wound);
+   c = mix(c, vec3(0.62, 0.58, 0.48), rib);
+   c = mix(c, vec3(0.16, 0.015, 0.01), smoothstep(0.56, 0.64, m) * 0.9);
+   diffuseColor.rgb = c; }`);
+  };
+  mat.customProgramCacheKey = () => 'rotdog';
+}
 function dogRig(H, pup) {
   const d = MODELS.dog; if (!d) return null;
   const m = THREE.SkeletonUtils.clone(d.scene);
   const tint = { 'Material.003': 0x5e5a4c };
   m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = !isTouch; o.material = o.material.clone(); o.material.roughness = 0.85; o.material.metalness = 0;
     o.material.color.multiply(pup ? new THREE.Color(0.72, 0.6, 0.5) : new THREE.Color(0.55, 0.58, 0.5)); if (tint[o.material.name]) o.material.color.setHex(tint[o.material.name]); if (o.material.emissive) o.material.emissive.setHex(0); } });
+  m.traverse(o => { if (o.isMesh && !/eye/i.test(o.material.name)) { o.geometry.computeBoundingBox(); const sz = new V3(); o.geometry.boundingBox.getSize(sz); const pa = o.geometry.attributes.position, dv = pa.normalized ? (pa.array.BYTES_PER_ELEMENT === 2 ? 32767 : pa.array.BYTES_PER_ELEMENT === 1 ? 127 : 1) : 1; rotDogMat(o.material, 140 * dv / Math.max(1e-4, sz.x, sz.y, sz.z)); } });
   m.updateMatrixWorld(true); let hgt = 0; const bv = new V3(); m.traverse(o => { if (o.isBone) { o.getWorldPosition(bv); hgt = Math.max(hgt, bv.y); } }); m.scale.setScalar(H / Math.max(0.1, hgt));
   const g = new THREE.Group(); g.add(m);
   const clips = []; const ren = { Walk: 'Walk', Run: 'Gallop', Punch_Right: 'Attack', Death: 'Death', HitRecieve: 'Idle_HitReact_Left', Idle: 'Idle' };
   for (const [k, v] of Object.entries(ren)) { const c = d.animations.find(a => a.name === v); if (c) { const cc = c.clone(); cc.name = k; clips.push(cc); } }
   const rec = makeRec(m, clips); fadeTo(rec, 'Run', 0);
   const h = { g, rec, armL: new THREE.Object3D(), armR: new THREE.Object3D(), tilt: 0 };
+  {
+    const bone = re => { let b = null; m.traverse(o => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
+    m.updateMatrixWorld(true); const ws = new V3(); m.scale.x *= 0.86; // gaunt, narrow body
+    const head = bone(/Head$/), big = !pup && H > 1.5;
+    if (head && !big) { m.traverse(o => { if (o.isMesh && /eye/i.test(o.material.name)) { o.material.color.setRGB(0.9, 0.95, 0.6); if (o.material.emissive) o.material.emissive.setRGB(0.6, 0.65, 0.3); } }); }
+    const ribM = new THREE.MeshStandardMaterial({ color: 0xd9cfb6, roughness: 0.55 }), rotM = new THREE.MeshStandardMaterial({ color: 0x4a0a08, roughness: 0.35 });
+    const sp = bone(/Spine$/) || bone(/Spine/);
+    if (sp) { sp.getWorldScale(ws); const k = 1 / ws.x; const side = Math.random() < 0.5 ? -1 : 1;
+      const hole = new THREE.Mesh(new THREE.SphereGeometry(0.075 * k, 10, 8), rotM); hole.scale.set(0.35, 1.2, 0.9); hole.position.set(side * 0.1 * k, 0.02 * k, -0.02 * k); sp.add(hole);
+      for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.08 * k, 0.008 * k, 4, 10, 1.6), ribM); r.position.set(side * 0.112 * k, (i - 1.5) * 0.035 * k, -0.02 * k); r.rotation.set(0, side * Math.PI / 2, -0.6); sp.add(r); } }
+  }
   if (!pup && H > 1.5) {
     // rotten, blood-soaked hide: dark red-black with a faint inner glow
     m.traverse(o => { if (o.isMesh) { o.material.color.multiply(new THREE.Color(0.34, 0.17, 0.15)); o.material.roughness = 0.55; if (o.material.emissive) o.material.emissive.setRGB(0.09, 0.0, 0.0); } });
@@ -5435,7 +5469,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { P, setWeapon, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { P, setWeapon, dogRig, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
