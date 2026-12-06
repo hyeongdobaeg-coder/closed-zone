@@ -3076,8 +3076,8 @@ function spawnJuggernaut() {
   $('bossName').textContent = '장갑 병사'; bossBar.hidden = false; updateBoss(); updateHud(true);
 }
 function turretFire() {
-  S9.gunCd = 0.11; const yaw = cam.yaw, o = new V3(); car.muzzle.getWorldPosition(o);
-  let best = null, bs = 1e9; for (const z of zombies) { if (z.dead || z.sleep) continue; const dx = z.pos.x - car.pos.x, dz = z.pos.z - car.pos.z, d = Math.hypot(dx, dz); if (d > 34 || d < 0.5) continue; const a = Math.abs(angDiff(yaw, Math.atan2(dx, dz))); if (a > (d < 6 ? 0.6 : 0.3)) continue; const sc = a * 20 + d; if (sc < bs) { bs = sc; best = z; } }
+  S9.gunCd = 0.11; const ARC = Math.PI / 6, yaw = car.heading + clamp(angDiff(car.heading, cam.yaw), -ARC, ARC), o = new V3(); car.muzzle.getWorldPosition(o); // v105 (person): 60° forward arc
+  let best = null, bs = 1e9; for (const z of zombies) { if (z.dead || z.sleep) continue; const dx = z.pos.x - car.pos.x, dz = z.pos.z - car.pos.z, d = Math.hypot(dx, dz); if (d > 34 || d < 0.5) continue; const za = Math.atan2(dx, dz), a = Math.abs(angDiff(yaw, za)); if (a > (d < 6 ? 0.6 : 0.3) || Math.abs(angDiff(car.heading, za)) > ARC + (d < 6 ? 0.25 : 0.08)) continue; const sc = a * 20 + d; if (sc < bs) { bs = sc; best = z; } }
   sfx.shot(); flashSprite.position.copy(o); flashSprite.scale.setScalar(rand(0.7, 1.0)); flashSprite.visible = true; muzzle.position.copy(o); muzzle.intensity = 5; state.muzzleT = 0.05; shake = Math.max(shake, 0.05);
   if (best) { const e = new V3(best.pos.x + rand(-0.2, 0.2), 1.1 * (best.h.g.scale.y || 1), best.pos.z + rand(-0.2, 0.2)); tracer(o, e); blood(e, 3); hitFlash(best, 0.06); best.hp -= 1; best.alert = 10; best.hold = false;
     if (!best.boss) { best.stun = Math.max(best.stun || 0, 0.15); } if (best.hp <= 0) { S9.kills++; killZombie(best); } else if (best.boss) updateBoss(); }
@@ -3102,7 +3102,7 @@ function updateStage9(dt) {
   if (S9.door > 0 && S9.door < 1) { S9.door = Math.min(1, S9.door + dt / 3); S9.doorM.position.y = 2.5 + 4.4 * S9.door; S9.gateM.position.x = GX9 + L9.gateX + 11.5 * S9.door; if (Math.random() < dt * 5) shake = Math.max(shake, 0.05); }
   const apc = player.inCar && car.apc.visible;
   if (apc && !S9.boarded) { S9.boarded = true; toast('장갑차 탑승 · 사격 버튼 = 기관총 · 화면을 끌어 조준', 2800, '#c8d86a'); updateHud(true); }
-  if (car.apc.visible) { for (const w of S9.apcWheels) w.rotation.x += car.speed * dt / 0.55; car.turret.rotation.y += angDiff(car.turret.rotation.y, apc ? cam.yaw - car.heading : 0) * Math.min(1, dt * 12); }
+  if (car.apc.visible) { for (const w of S9.apcWheels) w.rotation.x += car.speed * dt / 0.55; if (apc) cam.yaw = car.heading + clamp(angDiff(car.heading, cam.yaw), -Math.PI / 6, Math.PI / 6); car.turret.rotation.y += angDiff(car.turret.rotation.y, apc ? clamp(angDiff(car.heading, cam.yaw), -Math.PI / 6, Math.PI / 6) : 0) * Math.min(1, dt * 12); }
   S9.gunCd -= dt;
   if (apc && state.mode === 'play') { const fire = input.touchFire || input.mouseFire || keys.Space || keys.KeyF; if (fire && S9.gunCd <= 0) turretFire(); }
   $('turRet').hidden = !(apc && state.mode === 'play');
