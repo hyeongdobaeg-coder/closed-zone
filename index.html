@@ -4404,7 +4404,7 @@ function slashTrail(step) {
     const col = cols[i % cols.length];
     const m = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(col[0], col[1], col[2]), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.position.set(player.pos.x, (step === 2 ? 0.55 : 1.15) + (i ? 0.18 : 0), player.pos.z);
-    m.rotation.order = 'YXZ'; m.rotation.y = player.facing + Math.PI / 2 + (i ? 0.08 : 0);
+    m.rotation.order = 'YXZ'; m.rotation.y = player.facing + (step === 1 ? Math.PI / 2 : -Math.PI / 2) + (i ? 0.08 : 0); // arc in front of the hero (steps 0/2 were behind)
     m.rotation.x = -Math.PI / 2 + (step === 1 ? 0.5 : step === 0 ? -0.35 : 0) + (i ? -0.12 : 0);
     if (step === 1) m.rotation.z = Math.PI;
     m.scale.set(1.15 + i * 0.2, 1, 1);
@@ -4428,7 +4428,7 @@ function attack() {
 }
 function startAttack(step) {
   player.combo = step; player.act = step === 2 ? 'kick' : 'slash'; player.actDur = step === 2 ? 0.62 : 0.42; player.actT = player.actDur;
-  player.hitDone = false; player.comboWin = 0; player.queued = false; showCombo(step);
+  player.hitDone = false; player.comboWin = 0; player.queued = false;
   let t = player.target;
   // close-range snap (person, 12/5): the nearest zombie within 2.6m in front (or anywhere within 1.2m) gets faced, so a counter right after being hit lands
   { let bd = 2.6; for (const z of zombies) { if (z.dead) continue; const vx = z.pos.x - player.pos.x, vz = z.pos.z - player.pos.z, d = Math.hypot(vx, vz); if (d < bd && (d < 1.2 || Math.abs(angDiff(player.facing, Math.atan2(vx, vz))) < 1.0)) { bd = d; t = z; } } }
@@ -4456,7 +4456,7 @@ function meleeDamage(step) {
     else { const pk = z.boss || z.tank ? 0.02 : 0.15; z.pos.x += nx * push * pk; z.pos.z += nz * push * pk; collide(z.pos, 0.4); z.stun = step === 2 ? 1.0 : 0.4;
       if (z.h.rec) { z.h.rec.cur = null; fadeTo(z.h.rec, 'HitRecieve', 0.05, true); z.punchT = z.stun; } }
   }
-  if (n) { sfx.slashHit(step); shake = step === 2 ? 0.42 : 0.2; state.hitstop = step === 2 ? 0.16 : 0.08;
+  if (n) { showCombo(step); sfx.slashHit(step); shake = step === 2 ? 0.42 : 0.2; state.hitstop = step === 2 ? 0.16 : 0.08;
     if (killed) { flashCrit(step === 2 ? 140 : 80); if (step === 2) state.slowMo = Math.max(state.slowMo || 0, 0.55); }
   }
   if (killed >= 2) toast(killed + '마리 동시 처치!', 900, '#e0a84a'); else if (killed && step === 2) toast('피니시!', 600, '#e0a84a');
