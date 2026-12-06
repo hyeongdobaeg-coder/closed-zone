@@ -1286,7 +1286,7 @@ function loadModels() {
     const bin = atob(j.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     return new Promise(res => loader.parse(buf.buffer, '', g => res(g), () => res(null)));
   }).catch(() => null);
-  const heroFile = charPick() === 'tripo' ? 'hero_tripo3' : 'hero'; MODELS.load1 = one;
+  const heroFile = charPick() === 'tripo' ? 'hero_tripo4' : 'hero'; MODELS.load1 = one;
   return Promise.all([one(heroFile), one('walker'), one('dog'), one('pistol'), one('shotgun'), one('zcop'), one('zgirl'), one('surv')]).then(([h, w, d, gp, gs, zc, zg, sv]) => { MODELS.surv = sv; MODELS.hero = h; MODELS.heroFile = heroFile; MODELS.walker = w; MODELS.zcop = zc; MODELS.zgirl = zg; MODELS.dog = d; MODELS.pistol = gp; MODELS.shotgun = gs; }).catch(() => {});
 }
 const SWORD_COL = { Metal: [0xc8ccd2, 0.22, 0.95], Metal_Dark: [0x2a2c30, 0.4, 0.8], Brown2: [0x2a1a12, 0.7, 0] };
@@ -5241,7 +5241,7 @@ function heroShop(what) {
 }
 let heroSwapBusy = false;
 function swapHero() {
-  const want = charPick() === 'tripo' ? 'hero_tripo3' : 'hero'; if (MODELS.heroFile === want || heroSwapBusy || !MODELS.load1) return;
+  const want = charPick() === 'tripo' ? 'hero_tripo4' : 'hero'; if (MODELS.heroFile === want || heroSwapBusy || !MODELS.load1) return;
   heroSwapBusy = true; const b = $('startBtn'); if (b) { b.disabled = true; b.textContent = '불러오는 중…'; }
   MODELS.load1(want).then(g => { heroSwapBusy = false; if (b) { b.disabled = false; b.textContent = '생존 시작'; } if (!g) return;
     if (P.model) P.g.remove(P.model); P.model = null; P.hilt = null; P.rec = null; MODELS.hero = g; MODELS.heroFile = want; setupHero(); if (state.mode === 'title') reset(); });
