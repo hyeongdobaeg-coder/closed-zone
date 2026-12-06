@@ -2742,15 +2742,15 @@ buildLab();
 // ---------- stage 9: military quarantine base 제7 격리 기지 (3 fuses → base power, armored car with roof machine gun, soldier zombies, boss 장갑 병사) ----------
 const GX9 = -4200; // area centre x; base x ±90, z -100..90 (yard wall z -52 with gate at x 66, hangar x ±14 z -44..-26)
 const S9 = { fuses: 0, power: false, door: 0, gate: 0, boarded: false, bossSpawned: false, bossDead: false, boss: null, ride: 0, gunCd: 0, kills: 0, lights: [], fires: [], floods: [], doorM: null, doorCol: null, gateM: null, gateCol: null, lamps: [], beacon: null, warned: false, apcWheels: [] };
-const L9 = { fuseSpots: [[-55, 21], [-63, 46], [-28, 50], [55, 46], [63, 16], [36, 70], [-40, 74]], panel: [59.4, -20], tower: [-50, -84], gateX: 66 };
+const L9 = { fuseSpots: [[-55, 21], [-63, 46], [-28, 50], [55, 46], [63, 16], [36, 70], [-40, 74]], panel: [59.4, -20], tower: [-50, -84], gateX: 34 };
 function drawBase(g, s, mini) {
   const R2 = (x0, z0, x1, z1, col) => { g.fillStyle = col; g.fillRect((x0 + 90) * s, (z0 + 100) * s, (x1 - x0) * s, (z1 - z0) * s); };
   R2(-90, -100, 90, 90, mini ? '#3a3e34' : '#2c2f28');
   if (!mini) { for (let i = 0; i < 9000; i++) { g.fillStyle = Math.random() < 0.5 ? `rgba(90,90,70,${Math.random() * 0.2})` : `rgba(0,0,0,${Math.random() * 0.3})`; g.fillRect(Math.random() * 180 * s, Math.random() * 190 * s, 2 + Math.random() * 4, 2 + Math.random() * 4); } }
   const road = mini ? '#5a5c5e' : '#232425';
-  R2(-5, -52, 5, 90, road); R2(-90, -4, 90, 4, road); R2(60, -100, 72, 4, road); R2(-70, -92, 72, -78, road); R2(-14, -44, 14, -26, mini ? '#6a6c60' : '#2a2b2a');
+  R2(-5, -52, 5, 90, road); R2(-90, -4, 90, 4, road); R2(28, -100, 40, 4, road); R2(-70, -92, 40, -78, road); R2(-14, -44, 14, -26, mini ? '#6a6c60' : '#2a2b2a');
   if (!mini) { g.fillStyle = 'rgba(230,220,200,.5)'; for (let z = -50; z < 88; z += 6) g.fillRect(-0.15 * s + 90 * s, (z + 100) * s, 0.3 * s, 3 * s); for (let x = -88; x < 88; x += 6) g.fillRect((x + 90) * s, 99.85 * s, 3 * s, 0.3 * s);
-    g.fillStyle = 'rgba(230,200,40,.55)'; for (let x = -68; x < 70; x += 5) g.fillRect((x + 90) * s, (-85.2 + 100) * s, 2.4 * s, 0.4 * s);
+    g.fillStyle = 'rgba(230,200,40,.55)'; for (let x = -68; x < 38; x += 5) g.fillRect((x + 90) * s, (-85.2 + 100) * s, 2.4 * s, 0.4 * s);
     g.strokeStyle = 'rgba(230,220,200,.6)'; g.lineWidth = 0.4 * s; g.beginPath(); g.arc((L9.tower[0] + 90) * s, (L9.tower[1] + 100) * s, 7 * s, 0, 7); g.stroke(); }
   if (mini) { R2(-90, -100, 90, -52, 'rgba(120,20,20,.35)'); R2(-63, 26, -47, 34, '#7a7c6a'); R2(-63, 48, -47, 56, '#7a7c6a'); R2(-32, 55, -24, 69, '#7a7c6a'); R2(49, 50, 61, 60, '#7a7c6a'); R2(53, 18, 63, 26, '#6a8a6a'); R2(60, -29, 72, -15, '#8a7a4a'); R2(-14, -44, 14, -26, '#8a8c80');
     g.fillStyle = '#ff5a40'; g.beginPath(); g.arc((L9.tower[0] + 90) * s, (L9.tower[1] + 100) * s, 3 * s, 0, 7); g.fill(); }
@@ -2768,7 +2768,7 @@ function buildBase() {
   aBox(180, 3.4, 1, conc, W(0), 1.7, 90.5, true, true); aBox(180, 3.4, 1, conc, W(0), 1.7, -100.5, true, true); aBox(1, 3.4, 192, conc, W(-90.5), 1.7, -5, true, true); aBox(1, 3.4, 192, conc, W(90.5), 1.7, -5, true, true);
   for (let x = -88; x <= 88; x += 4) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.03, 4, 10), steel); w.position.set(W(x), 3.75, 90.5); w.rotation.y = Math.PI / 2; scene.add(w); }
   // yard wall with the sliding gate
-  aBox(150, 3.4, 1, conc, W(-15), 1.7, -52, true, true); aBox(18, 3.4, 1, conc, W(81), 1.7, -52, true, true);
+  aBox(118, 3.4, 1, conc, W(-31), 1.7, -52, true, true); aBox(50, 3.4, 1, conc, W(65), 1.7, -52, true, true);
   { const gm = new THREE.MeshStandardMaterial({ color: 0x5a5a40, roughness: 0.6, metalness: 0.6 }); const g = new THREE.Mesh(new THREE.BoxGeometry(12, 3.2, 0.35), gm); g.position.set(W(L9.gateX), 1.6, -52); scene.add(g); solidMeshes.push(g); S9.gateM = g; S9.gateCol = addCol(W(L9.gateX), -52, 12, 0.6);
     for (let i = -5; i <= 5; i += 1) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.2, 0.05), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xd0b020 : 0x1a1a1a, roughness: 0.6 })); st.position.set(i * 1.05, 0, 0.2); st.rotation.z = 0.5; st.scale.y = 0.35; st.position.y = -1.1; g.add(st); }
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(5, 0.7), textPlate('격리 구역 · 출입 금지', 520, 72, '#c82a1a', '#ffffff', 40)); pl.position.set(0, 0.6, 0.19); g.add(pl); }
@@ -2806,12 +2806,12 @@ function buildBase() {
   { const [tx, tz] = L9.tower; for (const [ox, oz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) { const leg = aBox(0.25, 22, 0.25, steel, W(tx + ox * 0.6), 11, tz + oz * 0.6, false); leg.rotation.z = -ox * 0.035; leg.rotation.x = oz * 0.035; }
     addCol(W(tx), tz, 3.4, 3.4);
     for (let y = 3; y < 22; y += 3) { aBox(2.4 - y * 0.05, 0.12, 0.12, steel, W(tx), y, tz - 1, false); aBox(2.4 - y * 0.05, 0.12, 0.12, steel, W(tx), y, tz + 1, false); }
-    aBox(6, 3, 5, conc, W(tx + 8), 1.5, tz, true);
+    aBox(6, 3, 5, conc, W(tx - 10), 1.5, tz, true);
     S9.beacon = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.2, 0.1) })); S9.beacon.position.set(W(tx), 22.4, tz); scene.add(S9.beacon);
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.6), textPlate('통신탑', 260, 56, '#2a3220', '#ffffff', 36)); pl.position.set(W(tx + 8), 2.4, tz + 2.53); scene.add(pl); }
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.6), textPlate('통신탑', 260, 56, '#2a3220', '#ffffff', 36)); pl.position.set(W(tx - 10), 2.4, tz + 2.53); scene.add(pl); }
   // cover: sandbags, crates, wrecked trucks, watchtowers
-  for (const [x, z, r] of [[10, 40, 0], [-12, 20, 1.2], [20, 12, 0.3], [-20, -14, 0.5], [30, -40, 1.57], [-40, -66, 0], [10, -70, 0.4], [40, -90, 1.2], [-70, -60, 0.8], [26, -62, 0]]) { const b = aBox(4, 1, 1.1, sand, W(x), 0.5, z, true); b.rotation.y = r; if (r) { colliders.splice(colliders.indexOf(b.userData.col), 1); const c = Math.abs(Math.cos(r)), s2 = Math.abs(Math.sin(r)); b.userData.col = addCol(W(x), z, 4 * c + 1.1 * s2, 4 * s2 + 1.1 * c); } }
-  for (const [x, z] of [[-30, 16], [24, 30], [40, -8], [-66, 8], [-24, -80], [50, -70], [-60, -92], [72, 70]]) aBox(1.6, 1.4, 1.6, olive, W(x), 0.7, z, true);
+  for (const [x, z, r] of [[10, 40, 0], [-12, 20, 1.2], [20, 12, 0.3], [-20, -14, 0.5], [48, -40, 1.57], [-40, -66, 0], [10, -70, 0.4], [52, -90, 1.2], [-70, -60, 0.8], [26, -62, 0]]) { const b = aBox(4, 1, 1.1, sand, W(x), 0.5, z, true); b.rotation.y = r; if (r) { colliders.splice(colliders.indexOf(b.userData.col), 1); const c = Math.abs(Math.cos(r)), s2 = Math.abs(Math.sin(r)); b.userData.col = addCol(W(x), z, 4 * c + 1.1 * s2, 4 * s2 + 1.1 * c); } }
+  for (const [x, z] of [[-30, 16], [24, 30], [48, -8], [-66, 8], [-24, -70], [50, -70], [-60, -96], [72, 70]]) aBox(1.6, 1.4, 1.6, olive, W(x), 0.7, z, true);
   for (const [x, z, h] of [[-22, 36, 0.3], [32, 64, 1.5], [-70, -20, 0], [-10, -66, 1.2], [56, -84, 0.2]]) { const tg = new THREE.Group(); tg.position.set(W(x), 0, z); tg.rotation.y = h; scene.add(tg);
     const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 2.2), olive), bed = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.6, 5), new THREE.MeshStandardMaterial({ color: 0x3e4630, roughness: 0.95 })); cab.position.set(0, 1.4, 2.8); bed.position.set(0, 1.7, -1); tg.add(cab, bed);
     for (const [wx, wz] of [[-1.2, 2.8], [1.2, 2.8], [-1.2, -2], [1.2, -2], [-1.2, -0.4], [1.2, -0.4]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 12), dark); w.rotation.z = Math.PI / 2; w.position.set(wx, 0.5, wz); tg.add(w); }
@@ -4088,7 +4088,7 @@ function attachGuns() {
     const v = gunModel(gp); v.rotation.y = Math.PI / 2; v.scale.setScalar(0.11); v.position.set(0, -0.05, 0); vmGun.add(v); vmGun.userData.muzzle = new V3(0, 0.016, -0.17);
   }
   if (gs) {
-    if (P.sgun) { P.sgun.children.forEach(c => c.visible = false); const o = gunModel(gs); o.rotation.y = -Math.PI / 2; o.scale.setScalar(0.15); o.position.set(0, -0.02, 0); P.sgun.add(o); }
+    if (P.sgun) { P.sgun.children.forEach(c => c.visible = false); const o = gunModel(gs); o.rotation.y = Math.PI / 2; o.scale.setScalar(0.15); o.position.set(0, -0.02, 0); P.sgun.add(o); }
     vmShot.children.forEach(c => { if (c !== vmMuzzle) c.visible = false; }); vmShot.userData.hand2 = null;
     const v = gunModel(gs); v.rotation.y = Math.PI / 2; v.scale.setScalar(0.15); v.position.set(0, -0.02, 0); vmShot.add(v); vmShot.userData.muzzle = new V3(0, 0.0, -0.65);
   }
