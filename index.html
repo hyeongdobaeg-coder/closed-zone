@@ -1682,6 +1682,12 @@ const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, look = { id: null, x: 0, y: 
 const cam = { yaw: Math.PI, pitch: 0.28, zoom: 1 };
 try { const z = parseFloat(localStorage.getItem('cz_zoom')); if (z > 0) cam.zoom = Math.min(2.2, Math.max(0.55, z)); } catch (_) {}
 const pinch = { id: null, x: 0, y: 0, d0: 1, z0: 1 };
+// two-thumb zoom (person, 12/6): both thumbs (move + look) land within 0.3s and then spread/pinch toward each other
+const thumbs = { cand: false, on: false, t: 0, d0: 1, z0: 1, mx: 0, my: 0, jx: 0, jy: 0 };
+function thumbsCheck() { if (joy.id === null || look.id === null || pinch.id !== null) return;
+  if (Math.abs(joy.t0 - look.t0) > 300) return;
+  Object.assign(thumbs, { cand: true, on: false, t: performance.now(), jx: joy.ox, jy: joy.oy, z0: cam.zoom });
+  thumbs.d0 = Math.max(40, Math.hypot(look.x - thumbs.jx, look.y - thumbs.jy)); thumbs.mx = (look.x + thumbs.jx) / 2; thumbs.my = (look.y + thumbs.jy) / 2; }
 function setZoom(z) { cam.zoom = Math.min(2.2, Math.max(0.55, z)); }
 function saveZoom() { try { localStorage.setItem('cz_zoom', cam.zoom.toFixed(2)); } catch (_) {} }
 // aim slowdown: look turns slower while the crosshair sits on a zombie (no auto aim)
@@ -1722,10 +1728,10 @@ gameEl.addEventListener('pointerdown', e => {
   }
   e.preventDefault();
   if (e.clientX < innerWidth * 0.42 && joy.id === null) {
-    joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.y = 0;
+    joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.y = 0; joy.t0 = performance.now(); thumbsCheck();
     const b = $('joyBase'); b.style.left = e.clientX + 'px'; b.style.top = e.clientY + 'px'; b.hidden = false; $('joyHint').hidden = true;
     $('joyKnob').style.transform = '';
-  } else if (look.id === null) { look.id = e.pointerId; look.x = look.sx = e.clientX; look.y = look.sy = e.clientY;
+  } else if (look.id === null) { look.id = e.pointerId; look.x = look.sx = e.clientX; look.y = look.sy = e.clientY; look.t0 = performance.now(); thumbsCheck();
     const lb = $('lookBase'); lb.style.left = e.clientX + 'px'; lb.style.top = e.clientY + 'px'; lb.hidden = false; $('lookKnob').style.transform = ''; }
   else if (pinch.id === null) { // second finger on the look side: pinch to zoom the camera
     pinch.id = e.pointerId; pinch.x = e.clientX; pinch.y = e.clientY; pinch.d0 = Math.max(20, Math.hypot(pinch.x - look.x, pinch.y - look.y)); pinch.z0 = cam.zoom; }
@@ -1736,6 +1742,17 @@ addEventListener('pointermove', e => {
     if (document.pointerLockElement === renderer.domElement) { cam.yaw -= e.movementX * 0.0019 * lookK(); cam.pitch = clamp(cam.pitch + e.movementY * 0.0015 * lookK(), -0.8, 0.75); look.t = state.t; }
     else if (mouseDrag) { const dx = e.clientX - mouseDrag.x, dy = e.clientY - mouseDrag.y; mouseDrag.moved += Math.abs(dx) + Math.abs(dy); mouseDrag.x = e.clientX; mouseDrag.y = e.clientY; cam.yaw -= dx * 0.0036 * lookK(); cam.pitch = clamp(cam.pitch + dy * 0.003 * lookK(), -0.8, 0.75); look.t = state.t; }
     return;
+  }
+  if ((thumbs.cand || thumbs.on) && (e.pointerId === joy.id || e.pointerId === look.id)) {
+    if (e.pointerId === joy.id) { thumbs.jx = e.clientX; thumbs.jy = e.clientY; }
+    const lx = e.pointerId === look.id ? e.clientX : look.x, ly = e.pointerId === look.id ? e.clientY : look.y;
+    const d = Math.max(40, Math.hypot(lx - thumbs.jx, ly - thumbs.jy)), dd = Math.abs(d - thumbs.d0);
+    const mid = Math.hypot((lx + thumbs.jx) / 2 - thumbs.mx, (ly + thumbs.jy) / 2 - thumbs.my);
+    if (thumbs.cand && !thumbs.on) {
+      if (dd > 28 && mid < dd * 0.6) { thumbs.on = true; joy.x = joy.y = 0; $('joyKnob').style.transform = ''; $('lookKnob').style.transform = ''; }
+      else if (performance.now() - thumbs.t > 1500 || mid > 40) thumbs.cand = false;
+    }
+    if (thumbs.on) { if (e.pointerId === look.id) { look.x = lx; look.y = ly; } setZoom(thumbs.z0 * thumbs.d0 / d); return; }
   }
   if (e.pointerId === joy.id) {
     let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const l = Math.hypot(dx, dy), max = 52;
@@ -1756,6 +1773,7 @@ function endPointer(e) {
     if (mouseDrag && mouseDrag.moved < 6 && state.mode === 'play' && document.pointerLockElement !== renderer.domElement) input.tapFire = true;
     mouseDrag = null; return;
   }
+  if ((thumbs.cand || thumbs.on) && (e.pointerId === joy.id || e.pointerId === look.id)) { if (thumbs.on) saveZoom(); thumbs.cand = thumbs.on = false; }
   if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; $('joyBase').hidden = true; }
   if (e.pointerId === pinch.id || (e.pointerId === look.id && pinch.id !== null)) { pinch.id = null; saveZoom(); }
   if (e.pointerId === look.id) { look.id = null; $('lookBase').hidden = true; }
