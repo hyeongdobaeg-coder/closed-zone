@@ -99,7 +99,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #pauseOv .sens input{width:150px;accent-color:#d83a2e}
 #pauseOv p{font-size:12px;opacity:.65;margin:4px 0 0;max-width:360px}
 #btnMusic{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 124px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.15);padding:4px 0;cursor:pointer}
-#btnLight{width:58px;height:58px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 198px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 82px);border-color:#ffd040;color:#ffd040}
+#btnTurn{width:54px;height:54px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 200px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 80px)}
+#btnLight{width:58px;height:58px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 280px);bottom:max(26px,env(safe-area-inset-bottom,0px));border-color:#ffd040;color:#ffd040}
 #btnSwap{width:54px;height:54px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 112px);bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + 74px)}
 #btnCar{width:64px;height:64px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 14px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 100px);border-color:var(--amber);color:var(--amber)}
 .screen{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;
@@ -214,6 +215,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   <div class="tb" id="btnCar" hidden>탑승</div>
   <div class="tb" id="btnSwap">검</div>
   <div class="tb" id="btnRoll">구르기</div>
+  <div class="tb" id="btnTurn">↻ 뒤로</div>
   <div class="tb" id="btnLight" hidden>손전등</div>
 </div>
 
@@ -1658,6 +1660,7 @@ addEventListener('keydown', e => {
   if (state.mode !== 'play') return;
   if (e.code === 'KeyR') startReload();
   if (e.code === 'KeyQ') swapWeapon();
+  if (e.code === 'KeyV') quickTurn();
   if (e.code === 'KeyC' || e.code === 'ControlLeft') roll();
   if (e.code === 'KeyE') doAction();
   if (e.code === 'KeyL') toggleLight();
@@ -1728,6 +1731,8 @@ holdBtn('btnFire', () => input.touchFire = true, () => input.touchFire = false);
 holdBtn('btnReload', () => startReload());
 holdBtn('btnSwap', () => swapWeapon());
 holdBtn('btnRoll', () => roll());
+function quickTurn() { if (state.mode !== 'play' || player.inCar || cam.turnT > 0) return; if (player.fp) { cam.yaw += Math.PI; player.facing = cam.yaw; return; } cam.turnTo = cam.yaw + Math.PI; cam.turnT = 0.2; player.facing = cam.turnTo; }
+holdBtn('btnTurn', () => quickTurn());
 holdBtn('btnLight', () => toggleLight());
 
 holdBtn('btnCar', () => doAction());
@@ -4419,7 +4424,7 @@ function updateZombies(dt) {
       const dmg = player.inCar ? (z.s4boss ? 10 : 5) : z.s5boss ? 15 : z.dog ? 16 : z.pup ? rand(4, 7) : z.boss ? 24 : z.tank ? rand(16, 20) : z.crawl ? rand(6, 9) : rand(9, 14);
       if (player.invT > 0) continue;
       const dmgK = 0.75 * (state.stage === 6 && !player.inCar ? 0.7 : 1);
-      if (!player.inCar && dist > 0.01) { const want = Math.atan2(-dx, -dz); if (Math.abs(angDiff(cam.yaw, want)) > 0.45) { cam.turnTo = want; cam.turnT = 0.3; if (!player.act || player.act === 'shoot') player.facing = want; } }
+      // v102 (person, 12/6): no auto-turn toward the attacker; the 180° button (btnTurn / V) does it
       if (z.boss && !player.inCar && dist > 0.01) { player.vel.x += dx / dist * 7; player.vel.z += dz / dist * 7; playS('kick', 0.8, 0.7); }
       player.hp -= Math.round(dmg * dmgK); sfx.hurt(); hurtFlash(0.8); shake = 0.25; updateHud();
       if (player.hp <= 0) return gameOver();
@@ -4491,7 +4496,7 @@ function updateCamera(dt) {
   VM.visible = false;
   heroFill.position.set(camera.position.x * 0.6 + player.pos.x * 0.4, 2.4, camera.position.z * 0.6 + player.pos.z * 0.4); heroFill.visible = !player.inCar;
   if (player.invT > 0) { player.invT -= dt; if (!player.inCar && !player.fp && state.mode === 'play') P.g.visible = player.invT <= 0 || Math.sin(player.invT * 22) > -0.3; }
-  if (cam.turnT > 0) { cam.turnT -= dt; cam.yaw += angDiff(cam.yaw, cam.turnTo) * Math.min(1, dt * 18); if (!player.act) player.facing = cam.yaw; }
+  if (cam.turnT > 0) { cam.turnT -= dt; cam.yaw += angDiff(cam.yaw, cam.turnTo) * Math.min(1, dt * 18); if (cam.turnT <= 0) cam.yaw = cam.turnTo; if (!player.act || player.act === 'shoot') player.facing = cam.yaw; }
   let pivot, dist, h;
   if (player.inCar) {
     if (state.t - look.t > 1.2 && car.speed > -1) cam.yaw += angDiff(cam.yaw, car.heading) * Math.min(1, dt * 2.5);
