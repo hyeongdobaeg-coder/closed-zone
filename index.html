@@ -86,6 +86,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #btnPause{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 37px);right:calc(max(14px,env(safe-area-inset-right,0px)) + 128px);display:grid;place-items:center;width:44px;height:44px;padding:0;pointer-events:auto;font:14px/1 var(--body);letter-spacing:-1px;color:var(--ink);background:var(--panel);border:1px solid rgba(255,255,255,.3);border-radius:50%;cursor:pointer;touch-action:none}
 #pauseOv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,6,10,.72);backdrop-filter:blur(3px)}
 #pauseOv[hidden]{display:none}
+#btnSet{position:absolute;top:max(6px,env(safe-area-inset-top,0px));right:calc(max(14px,env(safe-area-inset-right,0px)) + 132px);display:grid;place-items:center;width:36px;height:36px;padding:0;pointer-events:auto;font:19px/1 var(--body);color:var(--ink);background:var(--panel);border:1px solid rgba(255,255,255,.3);border-radius:50%;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#setOv{position:fixed;inset:0;z-index:61;display:grid;place-items:center;background:rgba(5,6,10,.6);backdrop-filter:blur(2px)}#setOv[hidden]{display:none}
+#setOv .sc{display:grid;gap:14px;min-width:260px;padding:18px 22px;background:rgba(16,18,24,.94);border:1px solid rgba(255,255,255,.18);border-radius:14px;text-align:center}
+#setOv h3{margin:0;font-size:18px;color:#eee;font-weight:700}#setOv label{display:flex;align-items:center;gap:10px;font-size:14px;color:#ddd;touch-action:auto}#setOv label span{width:52px;text-align:left}#setOv input{flex:1;width:160px;accent-color:#d83a2e}#setOv b{width:38px;text-align:right;font-size:13px;color:#fff}
+#setOv button{touch-action:manipulation}
 @keyframes hudpop{0%{transform:scale(1)}35%{transform:scale(1.18);filter:brightness(1.8)}100%{transform:scale(1)}}
 .pop{animation:hudpop .35s cubic-bezier(.34,1.56,.64,1);transform-origin:left center}
 #pauseOv .pc{display:grid;gap:10px;text-align:center;padding:20px}
@@ -171,6 +176,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 
 <div id="game"></div>
 
+<div id="setOv" hidden><div class="sc"><h3>⚙ 설정</h3><label><span>배경음</span><input id="volM" type="range" min="0" max="100" step="5"><b id="volMV"></b></label><label><span>효과음</span><input id="volS" type="range" min="0" max="100" step="5"><b id="volSV"></b></label><button class="go2" id="setClose" type="button">닫기</button></div></div>
 <div id="pauseOv" hidden><div class="pc"><h2>일시정지</h2><button class="go" id="resumeBtn" type="button">계속하기</button><button class="go2" id="quitBtn" type="button">나가기</button><label class="sens">시야 감도 <input id="sensIn" type="range" min="0.4" max="2" step="0.1"><b id="sensVal">1.0</b></label><div class="qwrap" id="qRowPause"></div><p id="pauseNote"></p></div></div>
 <div id="comboFx" aria-hidden="true"></div><div id="critFx" aria-hidden="true"></div>
 <div id="hud" hidden>
@@ -187,6 +193,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
     <div id="guide" hidden><svg viewBox="0 0 20 20" id="guideArr" aria-hidden="true"><path d="M10 1l7 15-7-4-7 4z"/></svg><span id="guideTxt">목표</span><b id="guideDist"></b></div>
     <div id="bossBar" hidden><span id="bossName">거대 좀비</span><div class="bb"><i id="bossFill"></i></div></div>
   </div>
+  <button id="btnSet" type="button" title="설정" aria-label="설정">⚙</button>
   <button id="btnPause" type="button" title="일시정지 (P)" aria-label="일시정지">❚❚</button>
   <canvas id="minimap" width="236" height="236"></canvas>
   <div id="cross"><i class="cring"></i><b class="cu"></b><b class="cd"></b><b class="cl"></b><b class="cr"></b><i id="crossDot"></i></div>
@@ -1462,7 +1469,9 @@ rain.frustumCulled = false; scene.add(rain);
 const drops = []; for (let i = 0; i < RAIN; i++) drops.push([rand(-25, 25), rand(0, 22), rand(-25, 25)]);
 
 // ---------- audio ----------
-let AC = null, master, noiseBuf, engOsc, engGain;
+let AC = null, master, musOut, noiseBuf, engOsc, engGain;
+const VOL = { m: 1, s: 1 }; try { const a = parseFloat(localStorage.getItem('cz_vol_m')), b = parseFloat(localStorage.getItem('cz_vol_s')); if (a >= 0 && a <= 1) VOL.m = a; if (b >= 0 && b <= 1) VOL.s = b; } catch (_) {}
+function applyVol() { if (!AC) return; master.gain.setTargetAtTime(0.7 * VOL.s, AC.currentTime, 0.05); musOut.gain.setTargetAtTime(0.7 * VOL.m, AC.currentTime, 0.05); }
 function titleAudio() {
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   if (AC) startMusic();
@@ -1472,7 +1481,7 @@ function initAudio() {
   try {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {} // iPhone: play even when the silent switch is on
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain(); master.gain.value = 0.7; { const lim = AC.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.25; master.connect(lim).connect(AC.destination); }
+    master = AC.createGain(); master.gain.value = 0.7 * VOL.s; musOut = AC.createGain(); musOut.gain.value = 0.7 * VOL.m; { const lim = AC.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.25; master.connect(lim); musOut.connect(lim); lim.connect(AC.destination); }
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const n = AC.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
     const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.4;
@@ -1540,7 +1549,7 @@ function startMusic() {
   if (!AC || music.started) return; music.started = true;
   music.bus = AC.createGain(); music.bus.gain.value = music.on ? MUSIC_VOL : 0;
   const verb = makeVerb(), wet = AC.createGain(); wet.gain.value = 0.55;
-  music.bus.connect(master); music.bus.connect(verb); verb.connect(wet); wet.connect(master);
+  music.bus.connect(musOut); music.bus.connect(verb); verb.connect(wet); wet.connect(musOut);
   music.tension = AC.createGain(); music.tension.gain.value = 0; music.tension.connect(music.bus);
   // tension drone: dissonant tremolo strings
   for (const m of [57, 58, 45]) {
@@ -4797,8 +4806,16 @@ function pauseGame() {
   $('pauseNote').textContent = state.stage >= 2 ? `스테이지 ${state.stage}는 미션을 깰 때마다 자동 저장돼요. 나가도 "이어하기"로 이어서 할 수 있어요.` : '스테이지 1은 저장되지 않아요. 나가면 처음부터 다시 해야 해요.';
   $('pauseOv').hidden = false;
 }
-function resumeGame() { if (state.mode !== 'pause') return; $('pauseOv').hidden = true; if (AC && AC.state === 'suspended') AC.resume(); last = performance.now(); state.mode = 'play'; }
+function resumeGame() { if (state.mode !== 'pause') return; $('pauseOv').hidden = true; $('setOv').hidden = true; if (AC && AC.state === 'suspended') AC.resume(); last = performance.now(); state.mode = 'play'; }
 $('btnPause').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pauseGame(); });
+// settings (person, 12/6): music / sfx volume, saved per device
+function openSettings() { if (state.mode !== 'play') return; state.mode = 'pause'; joy.id = look.id = null; joy.x = joy.y = 0; $('lookBase').hidden = true; if ($('joyBase')) $('joyBase').hidden = true; for (const k in keys) keys[k] = false; try { document.exitPointerLock && document.exitPointerLock(); } catch (_) {} $('setOv').hidden = false; }
+function closeSettings() { if ($('setOv').hidden) return; $('setOv').hidden = true; last = performance.now(); if (state.mode === 'pause' && $('pauseOv').hidden) state.mode = 'play'; }
+$('btnSet').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); openSettings(); });
+$('setClose').addEventListener('click', closeSettings);
+$('setOv').addEventListener('pointerdown', e => { if (e.target.id === 'setOv') closeSettings(); });
+for (const [id, k, key] of [['volM', 'm', 'cz_vol_m'], ['volS', 's', 'cz_vol_s']]) { const el = $(id), lab = $(id + 'V'); el.value = Math.round(VOL[k] * 100); lab.textContent = el.value + '%';
+  el.addEventListener('input', () => { VOL[k] = el.value / 100; lab.textContent = el.value + '%'; try { localStorage.setItem(key, VOL[k]); } catch (_) {} applyVol(); if (k === 's' && AC) sfx.pick(); }); }
 $('resumeBtn').addEventListener('click', resumeGame);
 { const si = $('sensIn'), sv = $('sensVal'); si.value = SENS; sv.textContent = SENS.toFixed(1);
   si.addEventListener('input', () => { SENS = parseFloat(si.value) || 1; sv.textContent = SENS.toFixed(1); try { localStorage.setItem('cz_sens', String(SENS)); } catch (_) {} });
