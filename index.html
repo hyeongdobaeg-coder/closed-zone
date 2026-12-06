@@ -524,7 +524,8 @@ const amb = new THREE.AmbientLight(0x3c4660, 0.6); scene.add(amb);
 const hemi = new THREE.HemisphereLight(0x52607e, 0x0c0c0c, 0.35); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0x8090b8, 0.32); moon.position.set(-30, 60, 20); scene.add(moon);
 const flash = new THREE.SpotLight(0xfff0cc, 2.6, 36, 0.45, 0.55, 1.2); scene.add(flash, flash.target);
-flash.castShadow = true; flash.shadow.mapSize.set(isTouch ? 512 : 1024, isTouch ? 512 : 1024); flash.shadow.camera.near = 0.4; flash.shadow.camera.far = 36; flash.shadow.bias = -0.0008;
+flash.castShadow = false; // person (12/6): no shadows inside the flashlight beam
+ flash.shadow.mapSize.set(isTouch ? 512 : 1024, isTouch ? 512 : 1024); flash.shadow.camera.near = 0.4; flash.shadow.camera.far = 36; flash.shadow.bias = -0.0008;
 if (QUALITY !== 'low') {
   moon.castShadow = true;
   const sm = (QUALITY === 'high' && !isTouch) ? 2048 : (isTouch ? 1024 : 1536);
