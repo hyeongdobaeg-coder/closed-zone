@@ -4013,7 +4013,7 @@ function muzzleFlash() {
 function killZombie(z, label) {
   z.dead = true; z.deadT = 0; state.kills++;
   if (!z.fly) z.fly = new V3((Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2); else z.fly.y = Math.max(z.fly.y, 1.8);
-  z.tumble = rand(2.5, 5.5) * (Math.random() < 0.5 ? -1 : 1);
+  z.tumble = 0; z.fly.x *= 0.3; z.fly.z *= 0.3; z.fly.y = Math.min(z.fly.y, 1.2);
   if (z.boss || z.s4boss || z.s3boss || z.dog || z.s5boss || z.s6boss || z.s8boss) { state.slowMo = Math.max(state.slowMo || 0, 0.7); flashCrit(180); shake = Math.max(shake, 0.55); }
   if (z.gas && state.stage === 7) { gasCloud(z.pos, 3.8, 6); S7.gasKills++; }
   if (z.ceil) { z.ceil = false; z.h.g.rotation.x = 0; if (!z.fly) z.fly = new V3(0, 0, 0); }
@@ -4337,8 +4337,9 @@ function updateZombies(dt) {
       if (z.fly) { z.fly.y -= 14 * dt; z.pos.addScaledVector(z.fly, dt); if (z.pos.y < 0) { z.pos.y = 0; if (z.fly.y < 0) z.fly.y *= -0.22; } z.fly.multiplyScalar(Math.max(0, 1 - dt * 3.2)); collide(z.pos, 0.4); if (z.tumble) g.rotation.z += z.tumble * dt; }
       if (z.h.rec) { fadeTo(z.h.rec, 'Death', 0.12, true); z.h.rec.mixer.update(dt); }
       else g.rotation.x = -Math.min(1, z.deadT * 2.6) * Math.PI / 2 * 0.98;
-      if (z.deadT > 4) g.position.y -= dt * 0.6;
-      if (z.deadT > 6) { scene.remove(g); zombies.splice(i, 1); }
+      // v101 (person, 12/6): corpses vanish right away (short shrink, no rolling around)
+      if (z.deadT > 0.35) g.scale.multiplyScalar(Math.max(0.01, 1 - dt * 9));
+      if (z.deadT > 0.7) { scene.remove(g); zombies.splice(i, 1); }
       continue;
     }
     if ((z.floor || -1) !== player.floor) continue;
