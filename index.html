@@ -81,8 +81,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
   font-family:var(--display);display:grid;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}
 .tb:active,.tb.on{background:rgba(200,50,42,.45)}
 #btnFire{width:86px;height:86px;font-size:20px;right:max(26px,env(safe-area-inset-right,0px));bottom:max(26px,env(safe-area-inset-bottom,0px))}
-#btnReload{width:58px;height:58px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 100px);bottom:max(22px,env(safe-area-inset-bottom,0px))}
-#btnRoll{width:62px;height:62px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 196px);bottom:max(26px,env(safe-area-inset-bottom,0px))}
+#btnReload{width:58px;height:58px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 64px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 80px)}
+#btnRoll{width:62px;height:62px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 98px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) - 4px)}
 #btnPause{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 37px);right:calc(max(14px,env(safe-area-inset-right,0px)) + 128px);display:grid;place-items:center;width:44px;height:44px;padding:0;pointer-events:auto;font:14px/1 var(--body);letter-spacing:-1px;color:var(--ink);background:var(--panel);border:1px solid rgba(255,255,255,.3);border-radius:50%;cursor:pointer;touch-action:none}
 #pauseOv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,6,10,.72);backdrop-filter:blur(3px)}
 #pauseOv[hidden]{display:none}
@@ -100,10 +100,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #pauseOv .sens input{width:150px;accent-color:#d83a2e}
 #pauseOv p{font-size:12px;opacity:.65;margin:4px 0 0;max-width:360px}
 #btnMusic{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 124px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.15);padding:4px 0;cursor:pointer}
-#btnTurn{width:54px;height:54px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 200px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 80px)}
+#btnTurn{width:54px;height:54px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 18px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 126px)}
 #btnLight{width:58px;height:58px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 280px);bottom:max(26px,env(safe-area-inset-bottom,0px));border-color:#ffd040;color:#ffd040}
-#btnSwap{width:54px;height:54px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 112px);bottom:calc(max(22px,env(safe-area-inset-bottom,0px)) + 74px)}
-#btnCar{width:64px;height:64px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 14px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 100px);border-color:var(--amber);color:var(--amber)}
+#btnSwap{width:54px;height:54px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 140px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 66px)}
+#btnCar{width:64px;height:64px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 196px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 128px);border-color:var(--amber);color:var(--amber)}
 .screen{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;
   background:radial-gradient(ellipse at 50% 120%,rgba(120,20,16,.45),transparent 60%),linear-gradient(#07090c,#0d1116);
   padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -4530,7 +4530,7 @@ function roll() {
   else { dx = Math.sin(player.facing); dz = Math.cos(player.facing); }
   player.act = 'roll'; player.actDur = player.actT = 0.55; player.rollDir = new V3(dx, 0, dz); player.facing = Math.atan2(dx, dz);
   rollDust(player.pos);
-  player.st = Math.max(0, player.st - (wasRunning ? 8 : 12)); player.rollBoost = wasRunning ? 1.25 : 1; player.rollCd = wasRunning ? 0.5 : 0.75; player.reload = 0; $('reload').hidden = true; sfx.roll();
+  player.st = Math.max(0, player.st - (wasRunning ? 8 : 12)); player.rollBoost = wasRunning ? 1.25 : 1; player.rollCd = 3; /* v139 (person): 3s roll cooldown */ player.reload = 0; $('reload').hidden = true; sfx.roll();
   playSeg('Roll', 0.04, 0.86, 0.6, 0.05);
 }
 function shoot() {
@@ -4799,7 +4799,7 @@ function updatePlayer(dt) {
   if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1;
   const mag = Math.min(1, Math.hypot(ix, iy));
   if (player.inCar) { updateCar(dt, clamp(ix, -1, 1), clamp(iy, -1, 1)); return; }
-  player.rollCd -= dt; player.comboWin -= dt; if (player.comboWin <= 0 && !player.act) player.combo = 0;
+  player.rollCd -= dt; { const rb = $('btnRoll'), cd = Math.ceil(Math.max(0, player.rollCd)); if (rb._cd !== cd) { rb._cd = cd; rb.textContent = cd > 0 ? cd + '' : '구르기'; rb.style.opacity = cd > 0 ? 0.55 : ''; } } player.comboWin -= dt; if (player.comboWin <= 0 && !player.act) player.combo = 0;
   const swordMode = player.weapon === 'sword';
   const jm = joy.id !== null ? Math.hypot(joy.x, joy.y) : 0;
   const wantRun = (keys.ShiftLeft || keys.ShiftRight || jm > (player.running ? 0.75 : 0.9)) && mag > 0.1;
