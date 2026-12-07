@@ -4437,6 +4437,7 @@ function applyWeapon() {
   const shotg = player.weapon === 'shotgun'; if (P.sword) P.sword.visible = sword; if (P.hilt) P.hilt.visible = !sword; if (P.mgun) P.mgun.visible = !sword && !shotg; if (P.sgun) P.sgun.visible = shotg;
   $('btnSwap').textContent = player.weapon === 'gun' ? (player.hasSG ? '샷건' : '검') : shotg ? '검' : '총';
   $('btnFire').textContent = sword ? '베기' : '사격';
+  $('btnReload').style.display = sword ? 'none' : ''; // v138 (person, 12/7): no reload button while holding the sword
   if (P.rec) P.rec.cur = null;
   updateHud(true);
 }
