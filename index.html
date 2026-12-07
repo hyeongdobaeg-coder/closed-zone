@@ -1295,7 +1295,7 @@ function setupHero() {
   const g = MODELS.hero; if (!g || P.model) return;
   const m = g.scene;
   m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; o.material = o.material.clone(); if (o.material.name === 'BackHilt') P.hilt = o;
-    o.material.color.setScalar(1.3); o.material.roughness = 0.6; o.material.metalness = 0.05; o.material.envMap = ENV; o.material.envMapIntensity = 0.7; if (o.material.normalScale) o.material.normalScale.set(1, 1); } });
+    o.material.color.setScalar(1.45); o.material.roughness = 0.6; o.material.metalness = 0.05; o.material.envMap = ENV; o.material.envMapIntensity = 0.7; if (o.material.normalScale) o.material.normalScale.set(1, 1); } });
   const bone = n => m.getObjectByName('mixamorig' + n) || m.getObjectByName('mixamorig:' + n);
   m.updateMatrixWorld(true);
   const top = bone('HeadTop_End'), tv = new V3(); if (top) { top.getWorldPosition(tv); if (tv.y > 0.1) m.scale.setScalar(1.74 / tv.y); }
@@ -5057,7 +5057,7 @@ function updatePickups(dt) {
   updateBoss();
 }
 
-const heroFill = new THREE.PointLight(0xc8d4ff, 1.1, 7, 1.6); scene.add(heroFill);
+const heroFill = new THREE.PointLight(0xd8e0ff, 2.0, 8, 1.4); scene.add(heroFill);
 function updateCamera(dt) {
   if (S10.end && !S10.end.done) { endingCam(dt); return; }
   if (player.fp && state.mode !== 'title') {
