@@ -3525,11 +3525,11 @@ function placeProps(P) {
   window.__props = Object.fromEntries(Object.entries(list).map(([k, a]) => [k, a.length])); window.__propList = list;
 }
 const barrelGeo = new THREE.CylinderGeometry(0.42, 0.42, 1.1, 14), barrelMat = new THREE.MeshStandardMaterial({ map: canvasTex(64, 64, (g2, cw, ch) => { g2.fillStyle = '#b8241a'; g2.fillRect(0, 0, cw, ch); g2.fillStyle = '#e8d8c0'; g2.fillRect(0, 26, cw, 12); g2.fillStyle = '#1a1a1a'; g2.font = 'bold 11px sans-serif'; g2.fillText('위험', 18, 36); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fillRect(0, 8, cw, 3); g2.fillRect(0, 54, cw, 3); }), roughness: 0.45, metalness: 0.4, emissive: 0x2a0400 });
-function addBarrel(x, z) { const m = new THREE.Mesh(barrelGeo, barrelMat); m.position.set(PX + x, 0.55, z); m.castShadow = true; scene.add(m); solidMeshes.push(m); const col = addCol(PX + x, z, 0.8, 0.8); const b = { m, col, pos: m.position, dead: false }; S6.barrels.push(b); return b; }
+function addBarrel(x, z, abs) { const m = new THREE.Mesh(barrelGeo, barrelMat); m.position.set((abs ? 0 : PX) + x, 0.55, z); m.castShadow = true; scene.add(m); solidMeshes.push(m); const col = addCol(PX + x, z, 0.8, 0.8); const b = { m, col, pos: m.position, dead: false }; S6.barrels.push(b); return b; }
 function clearBarrels() { for (const b of S6.barrels) if (!b.dead) { scene.remove(b.m); if (colliders.includes(b.col)) colliders.splice(colliders.indexOf(b.col), 1); if (solidMeshes.includes(b.m)) solidMeshes.splice(solidMeshes.indexOf(b.m), 1); } S6.barrels.length = 0; }
 // a barrel on the current aim ray (call right after aimRay); a little tolerance so a third-person shot at a barrel's middle counts
 function barrelOnRay(maxT) {
-  if (state.stage !== 6) return null;
+  if (!S6.barrels.length) return null;
   const o = aimCaster.ray.origin, d = aimCaster.ray.direction, hh = d.x * d.x + d.z * d.z; if (hh < 1e-6) return null;
   let best = null, bt = maxT;
   for (const b of S6.barrels) { if (b.dead) continue;
@@ -3548,7 +3548,7 @@ function barrelOnRay(maxT) {
   return { b: bb, t: tt, assist: true, point: new V3(bb.pos.x, 0.7, bb.pos.z) };
 }
 function explodeBarrel(b) {
-  if (b.dead || state.stage !== 6) return; b.dead = true;
+  if (b.dead) return; b.dead = true;
   scene.remove(b.m); if (colliders.includes(b.col)) colliders.splice(colliders.indexOf(b.col), 1); if (solidMeshes.includes(b.m)) solidMeshes.splice(solidMeshes.indexOf(b.m), 1);
   const p = b.pos; sfx.boom(); if (AC) { tone('sawtooth', 90, 30, 0.35, 0.9); setTimeout(() => sfx.boom(), 60); }
   shake = Math.max(shake, 0.7); state.hitstop = 0.1; flashCrit(160);
@@ -3566,6 +3566,16 @@ function explodeBarrel(b) {
   for (const o of S6.barrels) if (!o.dead && o.pos.distanceTo(p) < 4.2) setTimeout(() => explodeBarrel(o), 160 + Math.random() * 120);
   for (const z of zombies) if (!z.dead && !z.hold && z.pos.distanceTo(p) < 40) z.alert = Math.max(z.alert, 6);
   updateHud();
+}
+// v129 (person, 12/7): explosive drums in EVERY stage (gun shot blows them up; stage 6 keeps its own layout)
+function spawnStageBarrels(n) {
+  if (n === 6) return; clearBarrels();
+  const cnt = n === 10 ? 4 : n === 8 ? 7 : 10;
+  for (let k = 0, tries = 0; k < cnt && tries < 200; tries++) { const p = roadPoint(); if (!p) continue;
+    if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < 12) continue; if (n === 5 && p.z < MZT + 4) continue;
+    if (!freeAt(p.x, p.z, 1.3) || S6.barrels.some(b => Math.hypot(b.pos.x - p.x, b.pos.z - p.z) < 6)) continue;
+    addBarrel(p.x, p.z, true); k++;
+    if (Math.random() < 0.35) { const a = Math.random() * 6.28, q = { x: p.x + Math.cos(a) * 1.1, z: p.z + Math.sin(a) * 1.1 }; if (freeAt(q.x, q.z, 0.6)) addBarrel(q.x, q.z, true); } }
 }
 function portPoint() {
   for (let n = 0; n < 50; n++) { const x = rand(-76, 76), z = rand(-40, 86); if (Math.abs(x) < 14 && z < -38) continue; if (freeAt(PX + x, z, 0.8)) return new V3(PX + x, 0, z); }
@@ -4757,6 +4767,7 @@ function drawMinimap() {
   else if (state.stage === 4) { mm.globalAlpha = 0.95; mm.drawImage(vMapImg, VX - 100, -100, 200, 200); mm.globalAlpha = 1; }
   else { mm.globalAlpha = 0.9; mm.drawImage(mapImg, -110, -110, 220, 220); mm.globalAlpha = 1;
   dot(0, 0, 3.2, state.bats >= 3 ? '#ffffff' : '#bbbbbb'); }
+  if (state.stage !== 6) for (const b of S6.barrels) if (!b.dead) dot(b.pos.x, b.pos.z, 1.1, '#ff3a10');
   for (const p of pickups) dot(p.pos.x, p.pos.z, p.type === 'bat' || p.type === 'shotgun' || p.type === 'part' || p.type === 'fuel' || p.type === 'bkey' || p.type === 'card' || p.type === 'drive' || p.type === 'fuse' ? 3.4 : 1.5, p.type === 'fuse' ? '#ffa030' : p.type === 'drive' ? '#3ac8ff' : p.type === 'card' ? '#' + L7.cardCol[p.cid].toString(16).padStart(6, '0') : p.type === 'filter' ? '#5aff3a' : p.type === 'bkey' ? '#ffc840' : p.type === 'fuel' ? '#ff4a20' : p.type === 'part' ? '#ff9a30' : p.type === 'bat' ? '#3aa0ff' : p.type === 'shotgun' ? '#ff8a20' : p.type === 'med' || p.type === 'hp' || p.type === 'shells' ? '#ff7070' : '#d8c060');
   if (!player.inCar) { dot(car.pos.x, car.pos.z, 4.2, '#14110c'); dot(car.pos.x, car.pos.z, 3.4, '#ffb040'); }
   if (state.stage === 3 && APT.sub) dot(APT.sub.x, APT.sub.z, 4.2, '#40c8ff');
@@ -5074,10 +5085,12 @@ const heroFill = new THREE.PointLight(0xd8e0ff, 2.0, 8, 1.4); scene.add(heroFill
 const faceLight = new THREE.PointLight(0xffe4d2, 0.8, 2.6, 2); scene.add(faceLight);
 // v128 (person, 12/7): face light lowered; soft whole-body fill instead (head-to-toe, from the camera side)
 const bodyLight = new THREE.PointLight(0xfff0e6, 1.6, 5, 1.6); scene.add(bodyLight);
+// v129 (person, 12/7): same soft light on the back side too (front + back body lights follow the hero's facing; face light sits in front of the face)
+const bodyLight2 = new THREE.PointLight(0xfff0e6, 1.6, 5, 1.6); scene.add(bodyLight2);
 function updateCamera(dt) {
   if (S10.end && !S10.end.done) { endingCam(dt); return; }
   if (player.fp && state.mode !== 'title') {
-    heroFill.visible = false; faceLight.visible = false; bodyLight.visible = false;
+    heroFill.visible = false; faceLight.visible = false; bodyLight.visible = false; bodyLight2.visible = false;
     const q = (cam.pitch - 0.28) * 1.25, sp = Math.hypot(player.vel.x, player.vel.z);
     const bob = sp > 0.5 ? Math.sin(state.t * (player.running ? 13 : 9)) * 0.03 * Math.min(1, sp / 4) : 0;
     player.eye = (player.eye || 1.6) + ((player.act === 'roll' ? 0.85 : 1.6) - (player.eye || 1.6)) * Math.min(1, dt * 10);
@@ -5091,7 +5104,7 @@ function updateCamera(dt) {
   }
   VM.visible = false;
   heroFill.position.set(camera.position.x * 0.6 + player.pos.x * 0.4, 2.4, camera.position.z * 0.6 + player.pos.z * 0.4); heroFill.visible = !player.inCar;
-  { const dx = camera.position.x - player.pos.x, dz = camera.position.z - player.pos.z, dl = Math.hypot(dx, dz) || 1; faceLight.position.set(player.pos.x + dx / dl * 0.85, (player.pos.y || 0) + 1.75, player.pos.z + dz / dl * 0.85); faceLight.visible = !player.inCar; bodyLight.position.set(player.pos.x + dx / dl * 1.9, (player.pos.y || 0) + 1.0, player.pos.z + dz / dl * 1.9); bodyLight.visible = !player.inCar; }
+  { const fx = Math.sin(player.facing), fz = Math.cos(player.facing), py = player.pos.y || 0, on = !player.inCar; faceLight.position.set(player.pos.x + fx * 0.85, py + 1.75, player.pos.z + fz * 0.85); bodyLight.position.set(player.pos.x + fx * 1.9, py + 1.0, player.pos.z + fz * 1.9); bodyLight2.position.set(player.pos.x - fx * 1.9, py + 1.0, player.pos.z - fz * 1.9); faceLight.visible = bodyLight.visible = bodyLight2.visible = on; }
   if (player.invT > 0) { player.invT -= dt; if (!player.inCar && !player.fp && state.mode === 'play') P.g.visible = player.invT <= 0 || Math.sin(player.invT * 22) > -0.3; }
   if (cam.turnT > 0) { cam.turnT -= dt; cam.yaw += angDiff(cam.yaw, cam.turnTo) * Math.min(1, dt * 18); if (cam.turnT <= 0) cam.yaw = cam.turnTo; if (!player.act || player.act === 'shoot') player.facing = cam.yaw; }
   let pivot, dist, h;
@@ -5192,8 +5205,8 @@ function updateFx(dt) {
   crossEl.hidden = player.inCar || player.weapon === 'sword' || state.mode !== 'play'; state.aimOn = false; laser.visible = laserDot.visible = false;
   if (!crossEl.hidden) {
     let x = innerWidth / 2, y = innerHeight / 2, on = false;
-    if (!player.fp) { const a = aimRay(); on = !!a.z || (state.stage === 6 && !!barrelOnRay(a.point.distanceTo(aimCaster.ray.origin) + 0.3)); const f = player.facing, gx = player.pos.x + Math.sin(f) * 0.55 + Math.cos(f) * 0.12, gz = player.pos.z + Math.cos(f) * 0.55 - Math.sin(f) * 0.12; laser.position.set(gx, 1.38, gz); const ln = laser.position.distanceTo(a.point); laser.scale.set(1, 1, Math.max(0.01, ln)); laser.lookAt(a.point); laser.visible = laserDot.visible = false; /* laser sight removed (person's choice) */ laserMat.opacity = on ? 0.8 : 0.45 + Math.sin(state.t * 9) * 0.08; laserDot.position.copy(a.point); laserDot.scale.setScalar(on ? 0.6 : 0.42); const v = a.point.project(camera); if (v.z < 1) { x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } }
-    else { const a = aimRay(); on = !!a.z || (state.stage === 6 && !!barrelOnRay(a.point.distanceTo(aimCaster.ray.origin) + 0.3)); }
+    if (!player.fp) { const a = aimRay(); on = !!a.z || (!!barrelOnRay(a.point.distanceTo(aimCaster.ray.origin) + 0.3)); const f = player.facing, gx = player.pos.x + Math.sin(f) * 0.55 + Math.cos(f) * 0.12, gz = player.pos.z + Math.cos(f) * 0.55 - Math.sin(f) * 0.12; laser.position.set(gx, 1.38, gz); const ln = laser.position.distanceTo(a.point); laser.scale.set(1, 1, Math.max(0.01, ln)); laser.lookAt(a.point); laser.visible = laserDot.visible = false; /* laser sight removed (person's choice) */ laserMat.opacity = on ? 0.8 : 0.45 + Math.sin(state.t * 9) * 0.08; laserDot.position.copy(a.point); laserDot.scale.setScalar(on ? 0.6 : 0.42); const v = a.point.project(camera); if (v.z < 1) { x = (v.x + 1) / 2 * innerWidth; y = (1 - v.y) / 2 * innerHeight; } }
+    else { const a = aimRay(); on = !!a.z || (!!barrelOnRay(a.point.distanceTo(aimCaster.ray.origin) + 0.3)); }
     crossEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; crossEl.classList.toggle('on', on); state.aimOn = on;
   }
   // low hp heartbeat
@@ -5403,7 +5416,7 @@ function start(n) {
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   music.on = true; startMusic();
   state.hell = hellPick(); state.hpPrev = null;
-  reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); if (n === 5) setupStage5(); if (n === 6) setupStage6(); if (n === 7) setupStage7(); if (n === 8) setupStage8(); if (n === 9) setupStage9(); if (n === 10) setupStage10(); updateHud(true);
+  reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); if (n === 5) setupStage5(); if (n === 6) setupStage6(); if (n === 7) setupStage7(); if (n === 8) setupStage8(); if (n === 9) setupStage9(); if (n === 10) setupStage10(); spawnStageBarrels(n); updateHud(true);
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
   state.mode = 'play';
@@ -5489,7 +5502,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { P, setWeapon, dogRig, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { explodeBarrel, spawnStageBarrels, P, setWeapon, dogRig, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
