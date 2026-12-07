@@ -5374,7 +5374,7 @@ function playCut(spec, done) {
 }
 function endCut() {
   if (!CUT.on || CUT.fin) return; CUT.fin = true; fadeEl.style.opacity = 1;
-  setTimeout(() => { CUT.on = false; const fx = $('cutFx'); fx.hidden = true; fx.classList.remove('on'); const d = CUT.done; CUT.done = null; if (d) d(); else fadeEl.style.opacity = 0; }, 420);
+  setTimeout(() => { CUT.on = false; const fx = $('cutFx'); fx.hidden = true; fx.classList.remove('on'); const d = CUT.done; CUT.done = null; try { if (d) d(); } finally { fadeEl.style.opacity = 0; } }, 420); /* v137: stages 1-2 stayed black (their done() never cleared the fade) */
 }
 function updateCut(dt) {
   if (!CUT.on) return; CUT.t = (performance.now() - CUT.t0) / 1000; const k = Math.min(1, CUT.t / CUT.dur);
