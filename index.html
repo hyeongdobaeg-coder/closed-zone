@@ -5081,11 +5081,11 @@ function updatePickups(dt) {
 
 const heroFill = new THREE.PointLight(0xd8e0ff, 2.0, 8, 1.4); scene.add(heroFill);
 // v127 (person, 12/7): warm face key light just in front of the hero toward the camera, so the face reads pretty and soft
-const faceLight = new THREE.PointLight(0xffe4d2, 0.8, 2.6, 2); scene.add(faceLight);
+const faceLight = new THREE.PointLight(0xffe4d2, 0.6, 2.6, 2); scene.add(faceLight);
 // v128 (person, 12/7): face light lowered; soft whole-body fill instead (head-to-toe, from the camera side)
-const bodyLight = new THREE.PointLight(0xfff0e6, 1.6, 5, 1.6); scene.add(bodyLight);
+const bodyLight = new THREE.PointLight(0xfff0e6, 1.2, 5, 1.6); scene.add(bodyLight);
 // v129 (person, 12/7): same soft light on the back side too (front + back body lights follow the hero's facing; face light sits in front of the face)
-const bodyLight2 = new THREE.PointLight(0xfff0e6, 1.6, 5, 1.6); scene.add(bodyLight2);
+const bodyLight2 = new THREE.PointLight(0xfff0e6, 1.2, 5, 1.6); scene.add(bodyLight2);
 function updateCamera(dt) {
   if (CUT.on) return;
   if (S10.end && !S10.end.done) { endingCam(dt); return; }
