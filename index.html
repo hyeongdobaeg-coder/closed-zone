@@ -144,6 +144,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 @keyframes chit{0%{background:#ff4a3a;transform:scale(1.8)}100%{background:#fff;transform:scale(1)}}
 @keyframes chead{0%{background:#ffd24a;transform:scale(2.4)}100%{background:#fff;transform:scale(1)}}
 #endFx{position:fixed;inset:0;z-index:39;pointer-events:none}
+#cutFx{position:fixed;inset:0;z-index:38;pointer-events:none}#cutFx .cb{position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform .5s ease}#cutFx .cb.t{top:0;transform:translateY(-100%)}#cutFx .cb.b{bottom:0;transform:translateY(100%)}#cutFx.on .cb{transform:none}#cutFx .cc{position:absolute;left:5%;right:5%;bottom:calc(11vh + 14px);text-align:center;color:#f4efe6;font-weight:700;font-size:clamp(15px,2.6vw,22px);letter-spacing:.04em;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .6s}#cutFx button{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(11vh + 10px);pointer-events:auto;background:rgba(0,0,0,.45);color:#ddd;border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:6px 12px;font-size:13px}
 #endFx .lb{position:absolute;left:0;right:0;height:0;background:#000;transition:height 1.6s ease}
 #endFx .lb.t{top:0}#endFx .lb.b{bottom:0}#endFx.on .lb{height:11vh}
 #endCap{position:absolute;left:0;right:0;bottom:15vh;text-align:center;color:#f4ead8;font-size:clamp(15px,3.2vh,24px);letter-spacing:.04em;text-shadow:0 2px 10px #000,0 0 3px #000;opacity:0;transition:opacity 1.2s ease;padding:0 8vw;line-height:1.5}
@@ -223,7 +224,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 </div>
 <div id="lowhp"></div><div id="hurt"></div><div id="gasFx"></div>
 <div id="ohp"><i id="ohpFill"></i></div>
-<div id="vig"></div><div id="grain"></div>
+<div id="cutFx" hidden><i class="cb t"></i><i class="cb b"></i><div class="cc"></div><button id="cutSkip" type="button">건너뛰기 ▶</button></div><div id="vig"></div><div id="grain"></div>
 
 <div id="touch" hidden>
   <div id="joyHint">왼쪽 화면을 눌러 이동</div>
@@ -2177,14 +2178,14 @@ function spawnTunnelBoss() {
 }
 function boardTrain() {
   if (S3.ride) return; S3.ride = true; state.mode = 'over'; playS('gear', 0.6, 0.6);
-  fadeEl.style.opacity = 1; try { localStorage.setItem('cz_s3', '1'); } catch (_) {} saveGame(true, 4);
+  try { localStorage.setItem('cz_s3', '1'); } catch (_) {} saveGame(true, 4);
   if (AC) { for (let i = 0; i < 8; i++) setTimeout(() => { tone('sine', 70, 50, 0.35, 0.18); setTimeout(() => tone('sine', 70, 50, 0.3, 0.16), 140); }, 500 + i * 420); }
   toast('덜컹… 덜컹… 열차가 어두운 터널을 달린다', 3200);
-  setTimeout(() => { fadeEl.style.opacity = 0;
+  playCut(CUT_SPECS[3](), () => { fadeEl.style.opacity = 0;
     showScreen(`<div class="stamp" style="color:#5ab8ff;border-color:#5ab8ff">스테이지 3 클리어</div><h1>도시 <em>탈출</em></h1><p class="sub">열차는 새벽까지 달려 종점 들녘역에 멈췄다. 창밖으로 안개 낀 논과 낮은 지붕들이 보인다. 이곳도 조용하지는 않다.</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
       <button class="go" id="nextBtn" type="button">다음 스테이지 ▶ 시골 마을</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 3 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(4))); }, 3600);
+    $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(4))); });
 }
 function updateStation(dt) {
   if (player.floor !== 22) return;
@@ -2414,12 +2415,11 @@ function stage4Clear() {
   if (S4.ride) return; S4.ride = true; state.mode = 'over'; try { localStorage.setItem('cz_s4', '1'); } catch (_) {} saveGame(true, 5);
   toast('헬기에 올랐다 · 이륙!', 2600, '#6cff9a');
   S4.lift = 0.01;
-  setTimeout(() => { fadeEl.style.opacity = 1; }, 2600);
-  setTimeout(() => { fadeEl.style.opacity = 0; S4.lift = 0;
+  playCut(CUT_SPECS[4](), () => { fadeEl.style.opacity = 0; S4.lift = 0;
     showScreen(`<div class="stamp" style="color:#ffb040;border-color:#ffb040">스테이지 4 클리어</div><h1>마을 <em>탈출</em></h1><p class="sub">거대 농부가 쓰러지고 구조 헬기가 들녘마을을 떠났다. 그런데 조종사가 연료 경고등을 두드리며 말한다. "산 너머 휴게소까지가 한계야."</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
       <button class="go" id="nextBtn" type="button">다음 스테이지 ▶ 산속 휴게소</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 4 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(5))); }, 3600);
+    $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(5))); });
 }
 function updateStage4(dt) {
   const hg = S4.heli; updateHud();
@@ -3222,12 +3222,11 @@ function stage9Clear() {
   if (S9.ride) return; S9.ride = 1; state.mode = 'over'; try { localStorage.setItem('cz_s9', '1'); } catch (_) {} saveGame(true, 10);
   playS('gear', 0.8, 0.6); if (AC) for (let i = 0; i < 5; i++) setTimeout(() => tone('sine', 900, 900, 0.12, 0.25), i * 300);
   toast('통신탑 연결 · 구조 요청 송신', 2200, '#6cff9a');
-  setTimeout(() => { fadeEl.style.opacity = 1; }, 1500);
-  setTimeout(() => { fadeEl.style.opacity = 0; S9.ride = 0;
+  playCut(CUT_SPECS[9](), () => { fadeEl.style.opacity = 0; S9.ride = 0;
     showScreen(`<div class="stamp" style="color:#c8d86a;border-color:#c8d86a">스테이지 9 클리어</div><h1>구조 <em>요청</em></h1><p class="sub">통신탑에 불이 들어오고 무전이 연결됐다. "…백신 자료 수신 확인. 마지막 헬기가 기지 옥상으로 간다." 그때 격리 구역 깊은 곳에서 무언가 거대한 것이 깨어나는 소리가 들린다.</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S9.kills}<small>기관총 처치</small></span></div>
       <button class="go" id="nextBtn" type="button">스테이지 10 · 최종 결전 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 9 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(9))); $('nextBtn').addEventListener('click', () => stageAd(() => start(10))); }, 2700);
+    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(9))); $('nextBtn').addEventListener('click', () => stageAd(() => start(10))); });
 }
 function updateStage9(dt) {
   const t = state.t;
@@ -3331,12 +3330,11 @@ function stage8Clear() {
   if (S8.ride) return; S8.ride = 1; S8.uploaded = true; state.mode = 'over'; try { localStorage.setItem('cz_s8', '1'); } catch (_) {} saveGame(true, 9);
   playS('gear', 0.8, 0.6); if (AC) for (let i = 0; i < 6; i++) setTimeout(() => tone('sine', 600 + i * 120, 600 + i * 120, 0.06, 0.2), i * 220);
   toast('백신 자료 업로드 완료', 2000, '#6cff9a');
-  setTimeout(() => { fadeEl.style.opacity = 1; }, 1400);
-  setTimeout(() => { fadeEl.style.opacity = 0; S8.ride = 0;
+  playCut(CUT_SPECS[8](), () => { fadeEl.style.opacity = 0; S8.ride = 0;
     showScreen(`<div class="stamp" style="color:#5ab8ff;border-color:#5ab8ff">스테이지 8 클리어</div><h1>백신 <em>자료</em></h1><p class="sub">서버 화면에 "전송 완료"가 뜬다. 수신처는 본토의 군 격리 기지. 무전기가 다시 울린다. "…자료 확인. 헬기는 못 보낸다. 직접 기지로 와라…"</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S8.tripped}<small>레이저 경보</small></span></div>
       <button class="go" id="nextBtn" type="button">스테이지 9 · 군 격리 기지 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 8 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(8))); $('nextBtn').addEventListener('click', () => stageAd(() => start(9))); }, 2600);
+    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(8))); $('nextBtn').addEventListener('click', () => stageAd(() => start(9))); });
 }
 function laserHit(px, pz) {
   for (const L of S8.lasers) { const p = L.g.position; if (L.axis === 'z' ? Math.abs(pz - p.z) < 0.4 && Math.abs(px - LX8) < 4 : Math.abs(px - p.x) < 0.4 && Math.abs(pz) < 4) return true; }
@@ -3440,12 +3438,11 @@ function spawnExperiment() {
 function stage7Clear() {
   if (S7.ride) return; S7.ride = 1; state.mode = 'over'; try { localStorage.setItem('cz_s7', '1'); } catch (_) {} saveGame(true, 8);
   playS('gear', 0.8, 0.6); toast('연구소 안으로…', 2000, '#6cff9a');
-  setTimeout(() => { fadeEl.style.opacity = 1; }, 1200);
-  setTimeout(() => { fadeEl.style.opacity = 0; S7.ride = 0;
+  playCut(CUT_SPECS[7](), () => { fadeEl.style.opacity = 0; S7.ride = 0;
     showScreen(`<div class="stamp" style="color:#7aff6a;border-color:#7aff6a">스테이지 7 클리어</div><h1>연구소 <em>진입</em></h1><p class="sub">변이 실험체가 쓰러지고 독가스 너머 연구소 정문이 열렸다. 비상등만 깜빡이는 복도 안쪽 어딘가에 백신 자료가 있다. 그리고 벽을 긁는 소리가 들린다.</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S7.gasKills}<small>가스 좀비</small></span></div>
       <button class="go" id="nextBtn" type="button">스테이지 8 · 연구소 내부 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 7 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(7))); $('nextBtn').addEventListener('click', () => stageAd(() => start(8))); }, 2400);
+    $('homeBtn').addEventListener('click', () => start(1)); $('againBtn').addEventListener('click', () => stageAd(() => start(7))); $('nextBtn').addEventListener('click', () => stageAd(() => start(8))); });
 }
 function updateStage7(dt) {
   if (S7.water) S7.water.position.y = -0.9 + Math.sin(state.t * 0.8) * 0.06;
@@ -3632,12 +3629,11 @@ function boardBoat() {
   P.g.visible = false; APT.surv.g.visible = false; cam.yaw = Math.PI; cam.pitch = 0.18;
   playS('gear', 0.8, 0.5); if (AC) { tone('sawtooth', 50, 80, 0.2, 1.5); for (let i = 0; i < 10; i++) setTimeout(() => tone('square', 60, 55, 0.05, 0.2), 400 + i * 300); }
   toast('엔진이 걸렸다 · 바다로!', 2600, '#6cff9a');
-  setTimeout(() => { fadeEl.style.opacity = 1; }, 3600);
-  setTimeout(() => { fadeEl.style.opacity = 0; S6.ride = 0;
+  playCut(CUT_SPECS[6](), () => { fadeEl.style.opacity = 0; S6.ride = 0;
     showScreen(`<div class="stamp" style="color:#5ad0ff;border-color:#5ad0ff">스테이지 6 클리어</div><h1>바다 <em>탈출</em></h1><p class="sub">갯마을 3호가 어둠 속 바다를 가른다. 새벽 무렵 수평선 위로 작은 섬과 하얀 건물이 보인다. 무전기에서 잡음 섞인 목소리가 흘러나온다. "…백신 연구소… 생존자는…"</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S6.bk}<small>폭사</small></span></div>
       <button class="go" id="nextBtn" type="button">스테이지 7 · 섬 연구소 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 6 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(7))); }, 4600);
+    $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(7))); });
 }
 function updateStage6Ride(dt) {
   if (S6.boomT > 0) { S6.boomT -= dt; const k = Math.max(0, S6.boomT / 0.5); S6.boomL.intensity = 16 * k; S6.boomS.material.opacity = k; S6.boomS.scale.setScalar(4 + (1 - k) * 5); }
@@ -3736,12 +3732,12 @@ function toggleLight() {
 }
 function stage5Clear() {
   if (S5.ride) return; S5.ride = true; state.mode = 'over'; try { localStorage.setItem('cz_s5', '1'); } catch (_) {} saveGame(true, 6);
-  toast('터널 끝에서 새벽빛이 쏟아진다', 2400, '#9ad0ff'); fadeEl.style.opacity = 1;
-  setTimeout(() => { fadeEl.style.opacity = 0;
+  toast('터널 끝에서 새벽빛이 쏟아진다', 2400, '#9ad0ff');
+  playCut(CUT_SPECS[5](), () => { fadeEl.style.opacity = 0;
     showScreen(`<div class="stamp" style="color:#9ad0ff;border-color:#9ad0ff">스테이지 5 클리어</div><h1>터널 <em>돌파</em></h1><p class="sub">잠든 좀비들 사이를 빠져나오자 산 아래로 바다 냄새가 실려 온다. 멀리 항구 도시의 크레인이 보인다. 배만 구하면 이 땅을 떠날 수 있다.</p>
       <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${S5.woke}<small>깨운 좀비</small></span></div>
       <button class="go" id="nextBtn" type="button">다음 스테이지 ▶ 항구 도시</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 5 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
-    $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(6))); }, 2600);
+    $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(6))); });
 }
 function updateStage5(dt) {
   if (S5.fireL) { S5.fireL.intensity = 2.4 + Math.random() * 1.4; S5.fireS.scale.setScalar(2.6 + Math.random() * 0.8); }
@@ -4046,11 +4042,12 @@ function spawnDog() {
   $('bossName').textContent = '좀비견'; bossBar.hidden = false; updateBoss(); updateHud(true);
 }
 function stage2Clear() {
-  state.mode = 'over'; saveGame(true, 3);
+  state.mode = 'over'; playCut(CUT_SPECS[2](), () => { saveGame(true, 3);
   showScreen(`<div class="stamp" style="color:#6cff9a;border-color:#6cff9a">스테이지 2 클리어</div><h1>생존자 <em>구조</em></h1><p class="sub">${APT.target.num}호의 생존자와 함께 좀비견을 쓰러뜨리고 아파트를 빠져나왔다. 생존자는 대피소로 보냈다. 다시 혼자다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
     <button class="go" id="nextBtn" type="button">다음 스테이지 ▶ 지하철</button><div class="btnrow"><button class="go2" id="againBtn" type="button">스테이지 2 다시</button><button class="go2" id="homeBtn" type="button">처음부터</button></div>`);
   $('homeBtn').addEventListener('click', () => start(1)); $('nextBtn').addEventListener('click', () => stageAd(() => start(3)));
+  });
 }
 function setupStage3() {
   for (const p of pickups.filter(p => p.type === 'bat')) removePickup(p);
@@ -5090,6 +5087,7 @@ const bodyLight = new THREE.PointLight(0xfff0e6, 1.6, 5, 1.6); scene.add(bodyLig
 // v129 (person, 12/7): same soft light on the back side too (front + back body lights follow the hero's facing; face light sits in front of the face)
 const bodyLight2 = new THREE.PointLight(0xfff0e6, 1.6, 5, 1.6); scene.add(bodyLight2);
 function updateCamera(dt) {
+  if (CUT.on) return;
   if (S10.end && !S10.end.done) { endingCam(dt); return; }
   if (player.fp && state.mode !== 'title') {
     heroFill.visible = false; faceLight.visible = false; bodyLight.visible = false; bodyLight2.visible = false;
@@ -5356,13 +5354,55 @@ function revive() {
   state.mode = 'play'; updateHud(true); toast('다시 일어났다 · 5초 무적', 2000, '#6cff9a');
 }
 function win() {
-  state.mode = 'over';
+  state.mode = 'over'; playCut(CUT_SPECS[1](), () => {
   showScreen(`<div class="stamp" style="color:#4fa8ff;border-color:#4fa8ff">신호 송신</div><h1>전기 <em>복구</em></h1><p class="sub">거대 좀비가 쓰러지고 무전탑에 불이 들어왔다. 마을 전체에 전기가 돌아오자 아파트에서 구조 신호가 잡힌다.</p>
     <div class="stats"><span>${fmt(state.t)}<small>걸린 시간</small></span><span>${state.kills}<small>처치</small></span><span>${Math.round(player.hp)}<small>남은 체력</small></span></div>
     <button class="go" id="nextBtn" type="button">다음 스테이지 ▶</button><div class="btnrow"><button class="go2" id="againBtn" type="button">한 판 더</button></div>`);
   try { localStorage.setItem('cz_s1', '1'); } catch (_) {} refreshSt2();
   saveGame(true); $('nextBtn').addEventListener('click', () => stageAd(() => start(2)));
+  });
 }
+// ---------- v134 (person, 12/7): ~4s cutscene on every stage transition (heli lifting off, train leaving, walking out…) ----------
+const CUT = { on: false, t: 0, dur: 4, spec: null, done: null, fin: false };
+const cEase = k => k * k * (3 - 2 * k);
+function playCut(spec, done) {
+  Object.assign(CUT, { on: true, t: 0, t0: performance.now(), dur: spec.dur || 4, spec, done, fin: false });
+  $('hud').hidden = true; $('touch').hidden = true; $('prompt').hidden = true;
+  const fx = $('cutFx'), cc = fx.querySelector('.cc'); fx.hidden = false; cc.textContent = spec.cap || ''; cc.style.opacity = 0; fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on');
+  setTimeout(() => { if (CUT.on) cc.style.opacity = 1; }, 350);
+  try { spec.setup && spec.setup(); } catch (e) { console.error(e); }
+}
+function endCut() {
+  if (!CUT.on || CUT.fin) return; CUT.fin = true; fadeEl.style.opacity = 1;
+  setTimeout(() => { CUT.on = false; const fx = $('cutFx'); fx.hidden = true; fx.classList.remove('on'); const d = CUT.done; CUT.done = null; if (d) d(); else fadeEl.style.opacity = 0; }, 420);
+}
+function updateCut(dt) {
+  if (!CUT.on) return; CUT.t = (performance.now() - CUT.t0) / 1000; const k = Math.min(1, CUT.t / CUT.dur);
+  try { CUT.spec.tick && CUT.spec.tick(CUT.t, k, dt); } catch (e) { console.error(e); }
+  if (P.rec && P.g.visible) P.rec.mixer.update(dt);
+  if (CUT.t >= CUT.dur) endCut();
+}
+function cutWalk(dir, sp, dt) { if (!P.rec) return; fadeTo(P.rec, sp > 2.5 ? 'Run' : 'Walk', 0.25); P.g.rotation.y = dir; player.facing = dir; player.pos.x += Math.sin(dir) * sp * dt; player.pos.z += Math.cos(dir) * sp * dt; player.pos.y = 0; }
+function cutIdle() { if (P.rec) fadeTo(P.rec, 'Idle_Gun', 0.25); }
+function cutLook(x, y, z) { camera.lookAt(x, y, z); }
+const CUT_SPECS = {
+  1: () => { const c = player.pos.clone(), a0 = player.facing + Math.PI; return { cap: '무전탑에 불이 들어왔다 · 도시에 전기가 돌아온다', setup: () => { P.g.visible = !player.inCar; cutIdle(); },
+    tick: (t, k) => { const e = cEase(k), a = a0 + e * 1.5, r = 4 + 9 * e; camera.position.set(c.x + Math.sin(a) * r, 1.7 + 10 * e, c.z + Math.cos(a) * r); cutLook(c.x, 1.2 + 2.5 * e, c.z); } }; },
+  2: () => { const f = player.facing, low = (player.floor | 0) > 0; return { cap: '생존자를 구했다 · 다시 혼자 길을 나선다', setup: () => { P.g.visible = true; },
+    tick: (t, k, dt) => { cutWalk(f, 1.5, dt); const e = cEase(k), r = 3 + (low ? 2 : 7) * e, h = 1.8 + (low ? 0.6 : 6) * e; camera.position.set(player.pos.x - Math.sin(f) * r + Math.cos(f) * 1.2 * e, h, player.pos.z - Math.cos(f) * r - Math.sin(f) * 1.2 * e); cutLook(player.pos.x, 1.3, player.pos.z); } }; },
+  3: () => { const tr = S3.train, x0 = tr.position.x; return { cap: '덜컹… 덜컹… 열차가 어두운 터널을 달린다', setup: () => { P.g.visible = false; tr.visible = true; if (S3.headLight) S3.headLight.intensity = 3; },
+    tick: (t, k) => { tr.position.x = x0 + 46 * k * k; camera.position.set(x0 + 1 + 10 * k, 2.0, tr.position.z - 4.4); cutLook(x0 + 28 + 14 * k, 1.3, tr.position.z); } }; },
+  4: () => { const h = S4.heli, c = h.position.clone(); return { cap: '구조 헬기 이륙 · 산 너머로', setup: () => { P.g.visible = false; },
+    tick: (t, k, dt) => { if (t > 1.4) { h.position.x -= dt * 16 * Math.min(1, (t - 1.4)); h.rotation.z = 0.12; } camera.position.set(c.x + 11, 1.8 + 2 * k, c.z + 9); cutLook(h.position.x, h.position.y, h.position.z); } }; },
+  5: () => { const f = Math.PI; return { cap: '터널 끝에서 새벽빛이 쏟아진다', setup: () => { P.g.visible = true; player.lightOff = true; },
+    tick: (t, k, dt) => { cutWalk(f, 1.4, dt); const e = cEase(k); camera.position.set(player.pos.x + 0.8 - 1.6 * e, 1.6 + 0.8 * e, player.pos.z + 3 + 2.5 * e); cutLook(player.pos.x, 1.4, player.pos.z - 6); } }; },
+  6: () => ({ cap: '갯마을 3호, 어둠 속 바다로', tick: (t, k) => { const b = S6.boat.position; camera.position.set(b.x + 10 - 5 * k, 3.2, b.z + 9 - 3 * k); cutLook(b.x, 1, b.z - 2); } }),
+  7: () => { const f = Math.PI, c = player.pos.clone(); return { cap: '연구소 정문이 열린다 · 안으로', setup: () => { P.g.visible = true; },
+    tick: (t, k, dt) => { cutWalk(f, 1.3, dt); const e = cEase(k), a = 0.9 - 0.6 * e; camera.position.set(c.x + Math.sin(a) * 6, 2.4 - 0.6 * e, c.z - Math.cos(a) * 6 + 2 * e); cutLook(player.pos.x, 1.3, player.pos.z); } }; },
+  8: () => { const c = player.pos.clone(), a0 = player.facing + Math.PI * 0.75; return { cap: '백신 자료 전송 중… 100% 완료', setup: () => { P.g.visible = true; cutIdle(); },
+    tick: (t, k) => { const e = cEase(k), a = a0 - 0.9 * e, r = 5 - 2.4 * e; camera.position.set(c.x + Math.sin(a) * r, 2.6 - 0.8 * e, c.z + Math.cos(a) * r); cutLook(c.x, 1.3, c.z); } }; },
+  9: () => { const tx = GX9 + L9.tower[0], tz = L9.tower[1]; return { cap: '통신탑 연결 · 구조 요청 송신', tick: (t, k) => { const e = cEase(k), a = 0.6 + 0.8 * e; camera.position.set(tx + Math.sin(a) * 16, 2 + 12 * e, tz + Math.cos(a) * 16); cutLook(tx, 3 + 9 * e, tz); } }; },
+};
 // ---------- save / continue (localStorage, per device) ----------
 let SAVE_RESTORE = null;
 function s1Cleared() { try { return localStorage.getItem('cz_s1') === '1' || !!localStorage.getItem('cz_save'); } catch (_) { return false; } }
@@ -5420,6 +5460,7 @@ function start(n) {
   if (!AC) initAudio(); else if (AC.state === 'suspended') AC.resume();
   music.on = true; startMusic();
   state.hell = hellPick(); state.hpPrev = null;
+  CUT.on = false; CUT.done = null; $('cutFx').hidden = true;
   reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); if (n === 5) setupStage5(); if (n === 6) setupStage6(); if (n === 7) setupStage7(); if (n === 8) setupStage8(); if (n === 9) setupStage9(); if (n === 10) setupStage10(); spawnStageBarrels(n); updateHud(true);
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
@@ -5438,6 +5479,7 @@ function start(n) {
   } else if (inApp && ios) { hint.hidden = false; hint.textContent = '오른쪽 아래 ⋯ 메뉴에서 "Safari로 열기"를 누르면 더 크게 플레이할 수 있어요.'; }
   else if (ios && !standalone && /lastsurvivor\.kr$/.test(location.hostname)) { hint.hidden = false; hint.textContent = '전체화면 팁: Safari 공유 버튼 → "홈 화면에 추가" 후 아이콘으로 실행하면 주소창 없이 플레이돼요.'; }
 }
+$('cutSkip').addEventListener('click', e => { e.stopPropagation(); endCut(); });
 initSel(); $('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) stageAd(() => start(2)); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
   loadModels().then(() => { setupHero(); setupSurv(); setTimeout(loadProps, 50); setTimeout(loadZExtra, 600); setTimeout(loadHeliModel, 300); setTimeout(loadBoatModel, 900); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
@@ -5468,6 +5510,7 @@ function frame(now) {
   updateFx(dt);
   { const ind = (player.floor | 0) > 0 || state.stage === 8 || (state.stage === 5 && S5.inT); const want = (player.floor | 0) === 22 ? 1.12 : ind ? 1.5 : 1.78; // person (12/7): brighter night outdoors only; subway/indoors stay as before
     renderer.toneMappingExposure += (want - renderer.toneMappingExposure) * Math.min(1, dt * 3); }
+  updateCut(dt);
   updateCamera(dt);
   if (window.__dbgCam) window.__dbgCam(camera);
   vmRoot.position.copy(camera.position); vmRoot.quaternion.copy(camera.quaternion);
@@ -5506,7 +5549,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { explodeBarrel, spawnStageBarrels, P, setWeapon, dogRig, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { CUT, boardTrain, stage2Clear, stage4Clear, stage5Clear, boardBoat, stage7Clear, stage8Clear, stage9Clear, explodeBarrel, spawnStageBarrels, P, setWeapon, dogRig, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
