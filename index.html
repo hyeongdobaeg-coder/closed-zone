@@ -4628,7 +4628,7 @@ function updateHud(force) {
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
   $('hpFill').style.transform = `scaleX(${Math.min(1, h.hp / MAXHP())})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
   $('ohpFill').style.background = h.hp < 35 ? '#ff2a1a' : h.hp < 65 ? '#e8a03c' : '#5ad86a';
-  $('lowhp').style.opacity = Math.pow(1 - h.hp / 100, 1.6).toFixed(2); document.querySelector('.vitals').classList.toggle('crit', h.hp < 35);
+  $('lowhp').style.opacity = Math.pow(Math.max(0, 1 - h.hp / MAXHP()), 1.6).toFixed(2); // was NaN for 세나 above 100 hp, so the red edge got stuck document.querySelector('.vitals').classList.toggle('crit', h.hp < 35);
   { const mg = $('mag'), M = MAG(); if (mg.children.length !== M) { mg.innerHTML = ''; for (let i = 0; i < M; i++) mg.appendChild(document.createElement('i')); }
     mg.classList.toggle('sg', player.weapon === 'shotgun'); for (let i = 0; i < M; i++) mg.children[i].classList.toggle('e', i >= h.a); }
   const sw = player.weapon === 'sword';
