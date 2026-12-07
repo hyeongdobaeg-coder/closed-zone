@@ -2933,7 +2933,7 @@ function buildRoof() {
   for (const [x, z] of L10.eggPos) { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), eggM()); m.scale.set(1, 1.3, 1); m.position.y = 1.2; g.add(m);
     for (let k = 0; k < 5; k++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x3a1018, roughness: 0.6 })); const a = k / 5 * 6.28; v.position.set(Math.sin(a) * 0.9, 0.5, Math.cos(a) * 0.9); v.rotation.set(Math.cos(a) * 0.7, 0, -Math.sin(a) * 0.7); g.add(v); }
     g.position.set(W(x), 0, z); g.visible = false; scene.add(g); S10.eggs.push({ g, m, x: W(x), z, hp: 0, dead: true, col: null, spawnT: 0 }); }
-  S10.ring = new THREE.Mesh(new THREE.RingGeometry(3.0, 3.5, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.2, 0.1), transparent: true, opacity: 0, depthWrite: false })); S10.ring.rotation.x = -Math.PI / 2; S10.ring.position.y = 0.06; scene.add(S10.ring);
+  S10.ring = new THREE.Mesh(new THREE.RingGeometry(3.9, 4.55, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.2, 0.1), transparent: true, opacity: 0, depthWrite: false })); S10.ring.rotation.x = -Math.PI / 2; S10.ring.position.y = 0.06; scene.add(S10.ring);
   drawRoof(rMapImg.getContext('2d'), 1, true);
 }
 buildRoof();
@@ -2974,7 +2974,7 @@ function updateMother(z, dt) { // leap slam; returns true while the leap owns th
   else if (z.leap === 2) { S10.ring.material.opacity = 0.5 + Math.sin(z.lt * 30) * 0.4; if (z.lt > (S10.phase >= 3 ? 0.65 : 0.9)) { z.leap = 3; z.lt = 0; z.from = z.pos.clone(); } }
   else if (z.leap === 3) { const k = Math.min(1, z.lt / 0.22); z.pos.x = z.from.x + (z.to.x - z.from.x) * k; z.pos.z = z.from.z + (z.to.z - z.from.z) * k; z.pos.y = z.from.y * (1 - k);
     if (k >= 1) { z.leap = 0; z.leapT = S10.phase >= 3 ? rand(4.5, 6) : rand(6, 8); z.pos.y = 0; S10.ring.material.opacity = 0; collide(z.pos, 0.6); shake = 0.8; sfx.boom(); sparks(new V3(z.pos.x, 0.3, z.pos.z), 16); decal(z.pos.x, z.pos.z, 6, 0xff3010, 0.3);
-      const d = Math.hypot(player.pos.x - z.pos.x, player.pos.z - z.pos.z); if (d < 3.5 && !(player.invT > 0) && player.act !== 'roll') { player.hp -= 15; sfx.hurt(); hurtFlash(1); updateHud(); if (player.hp <= 0) gameOver(); } } }
+      const d = Math.hypot(player.pos.x - z.pos.x, player.pos.z - z.pos.z); if (d < 4.55 && !(player.invT > 0) && player.act !== 'roll') { player.hp -= 15; /* v133 (person): slam radius +30% */ sfx.hurt(); hurtFlash(1); updateHud(); if (player.hp <= 0) gameOver(); } } }
   return true;
 }
 function hitEgg(e, dmg) {
@@ -3098,6 +3098,8 @@ function updateStage10(dt) {
   const z = S10.boss;
   if (z && !z.dead) {
     if (S10.phase === 1 && z.hp <= z.maxHp * 2 / 3) startPhase2();
+    // v133 (person, 12/7): acid spit from the very start of the fight (phases 1-2 a bit slower than phase 3)
+    if (S10.phase >= 1 && S10.phase < 3) { S10.spitT -= dt; if (S10.spitT <= 0 && z.leap === 0) { S10.spitT = rand(4.5, 6); spitAcid(); } }
     if (S10.phase === 2) {
       if (S10.shield) { if (z.hp < S10.lockHp) { z.hp = S10.lockHp; S10.shieldMsg -= 1; sparks(new V3(z.pos.x, 2.5, z.pos.z), 3); if (S10.shieldMsg <= 0) { S10.shieldMsg = 12; toast('방어막! 알 주머니부터 터뜨려라', 1100, '#ff8ab0'); } } updateBoss();
         for (const e of S10.eggs) { if (e.dead) continue; const s = 1 + Math.sin(t * 5 + e.x) * 0.06; e.m.scale.set(s, 1.3 * s, s); e.m.material.emissiveIntensity += (0.6 - e.m.material.emissiveIntensity) * Math.min(1, dt * 6);
