@@ -3470,7 +3470,7 @@ function updateStage7(dt) {
 }
 // ---------- realistic street props (Poly Haven CC0, simplified + webp in models/props.json); loaded after the game starts, instanced ----------
 const PROP_H = { barrier: 0.95, hydrant: 0.85, ubox: 1.5, barrel: 1.0, trash: 1.0, bag: 0.6, box: 0.5, crate: 0.75, jerry: 0.5, ccar: 1.5, tyre: 0.45 };
-const PROP_COL = { barrier: 1, hydrant: 1, ubox: 1, barrel: 1, trash: 1, crate: 1, ccar: 1 };
+const PROP_COL = { barrier: 1, hydrant: 1, ubox: 1, barrel: 1, trash: 1, crate: 1, ccar: 1, box: 1, tyre: 1, jerry: 1 }; // v136 (person): boxes, tyres, jerrycans block too (bags stay walk-through)
 function loadProps() {
   if (!THREE.GLTFLoader) return;
   fetch('models/props.json').then(r => r.json()).then(async j => {
@@ -3498,8 +3498,8 @@ function placeProps(P) {
     if (ROADS.some(o => Math.abs(t - o) < 8)) continue; if (Math.abs(r) < 30 && Math.abs(t) < 30) continue;
     for (const side of [-1, 1]) { const q = R(); if (q > 0.5) continue; const along = R() < 0.5, off = side * rr(5.0, 5.6), x = along ? r + off : t, z = along ? t : r + off, ry = along ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? Math.PI : 0);
       if (q < 0.08) put('hydrant', x, z, ry); else if (q < 0.2) { if (put('trash', x, z, rr(0, 6))) { put('bag', x + rr(-0.9, 0.9), z + rr(-0.9, 0.9), rr(0, 6), 0); if (R() < 0.5) put('bag', x + rr(-1, 1), z + rr(-1, 1), rr(0, 6), 0); } }
-      else if (q < 0.27) put('ubox', x, z, ry); else if (q < 0.37) { put('box', x, z, rr(0, 6), 0); put('box', x + rr(-0.7, 0.7), z + rr(-0.7, 0.7), rr(0, 6), 0); if (R() < 0.5) put('crate', x + rr(-1, 1), z + rr(-1, 1), rr(0, 6)); }
-      else if (q < 0.42) put('tyre', x, z, rr(0, 6), 0); else if (q < 0.46) put('barrel', x, z, rr(0, 6)); else put('jerry', x, z, rr(0, 6), 0); }
+      else if (q < 0.27) put('ubox', x, z, ry); else if (q < 0.37) { put('box', x, z, rr(0, 6)); put('box', x + rr(-0.7, 0.7), z + rr(-0.7, 0.7), rr(0, 6)); if (R() < 0.5) put('crate', x + rr(-1, 1), z + rr(-1, 1), rr(0, 6)); }
+      else if (q < 0.42) put('tyre', x, z, rr(0, 6)); else if (q < 0.46) put('barrel', x, z, rr(0, 6)); else put('jerry', x, z, rr(0, 6)); }
     if (R() < 0.05) { const off = (R() < 0.5 ? -1 : 1) * 3.0, al = R() < 0.5; put('ccar', al ? r + off : t, al ? t : r + off, al ? 0 : Math.PI / 2); }
   }
   for (let k = 0; k < 10; k++) { const r = ROADS[Math.floor(R() * 6)], t = rr(-95, 95), al = R() < 0.5; if (Math.abs(t) < 30 && Math.abs(r) < 30) continue; if (ROADS.some(o => Math.abs(t - o) < 9)) continue;
@@ -3524,7 +3524,7 @@ function placeProps(P) {
   window.__props = Object.fromEntries(Object.entries(list).map(([k, a]) => [k, a.length])); window.__propList = list;
 }
 const barrelGeo = new THREE.CylinderGeometry(0.42, 0.42, 1.1, 14), barrelMat = new THREE.MeshStandardMaterial({ map: canvasTex(64, 64, (g2, cw, ch) => { g2.fillStyle = '#b8241a'; g2.fillRect(0, 0, cw, ch); g2.fillStyle = '#e8d8c0'; g2.fillRect(0, 26, cw, 12); g2.fillStyle = '#1a1a1a'; g2.font = 'bold 11px sans-serif'; g2.fillText('위험', 18, 36); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fillRect(0, 8, cw, 3); g2.fillRect(0, 54, cw, 3); }), roughness: 0.45, metalness: 0.4, emissive: 0x2a0400 });
-function addBarrel(x, z, abs) { const m = new THREE.Mesh(barrelGeo, barrelMat); m.position.set((abs ? 0 : PX) + x, 0.55, z); m.castShadow = true; scene.add(m); solidMeshes.push(m); const col = addCol(PX + x, z, 0.8, 0.8); const b = { m, col, pos: m.position, dead: false }; S6.barrels.push(b); return b; }
+function addBarrel(x, z, abs) { const m = new THREE.Mesh(barrelGeo, barrelMat); m.position.set((abs ? 0 : PX) + x, 0.55, z); m.castShadow = true; scene.add(m); solidMeshes.push(m); const col = addCol((abs ? 0 : PX) + x, z, 0.8, 0.8); /* v136: collider was offset by PX outside stage 6 (drums were walk/drive-through) */ const b = { m, col, pos: m.position, dead: false }; S6.barrels.push(b); return b; }
 function clearBarrels() { for (const b of S6.barrels) if (!b.dead) { scene.remove(b.m); if (colliders.includes(b.col)) colliders.splice(colliders.indexOf(b.col), 1); if (solidMeshes.includes(b.m)) solidMeshes.splice(solidMeshes.indexOf(b.m), 1); } S6.barrels.length = 0; }
 // a barrel on the current aim ray (call right after aimRay); a little tolerance so a third-person shot at a barrel's middle counts
 function barrelOnRay(maxT) {
