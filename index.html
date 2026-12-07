@@ -4320,7 +4320,7 @@ function toast(msg, ms = 1600, color) {
   const t = $('toast'); t.textContent = msg; t.style.color = color || ''; t.classList.add('on'); state.toastT = ms / 1000;
 }
 function hudPop(id) { const e = $(id); if (!e) return; const t = id === 'hpFill' ? e.parentNode : e; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
-function hurtFlash(a) { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = a; requestAnimationFrame(() => { h.style.transition = ''; h.style.opacity = player.hp < 35 ? 0.35 : 0; }); }
+function hurtFlash(a) { const h = $('hurt'); h.style.transition = 'none'; h.style.opacity = a; requestAnimationFrame(() => { h.style.transition = ''; h.style.opacity = player.hp <= 20 ? 0.35 : 0; }); }
 
 function reset() {
   if (player.fp) setInside(false); player.floor = -1; closeElev(); state.stage = 1; APT.target = null; APT.surv.g.visible = false; APT.rescued = APT.dogSpawned = APT.dogDead = false;
@@ -4628,7 +4628,7 @@ function updateHud(force) {
   if (!force && JSON.stringify(h) === JSON.stringify(hudCache)) return; hudCache = h;
   $('hpFill').style.transform = `scaleX(${Math.min(1, h.hp / MAXHP())})`; $('hpNum').textContent = h.hp; $('ohpFill').style.transform = `scaleX(${h.hp / 100})`;
   $('ohpFill').style.background = h.hp < 35 ? '#ff2a1a' : h.hp < 65 ? '#e8a03c' : '#5ad86a';
-  $('lowhp').style.opacity = Math.pow(Math.max(0, 1 - h.hp / MAXHP()), 1.6).toFixed(2); // was NaN for 세나 above 100 hp, so the red edge got stuck document.querySelector('.vitals').classList.toggle('crit', h.hp < 35);
+  $('lowhp').style.opacity = h.hp <= 20 ? (0.45 + 0.55 * (1 - Math.max(0, h.hp) / 20)).toFixed(2) : 0; // person (12/7): red edge only at hp <= 20 document.querySelector('.vitals').classList.toggle('crit', h.hp <= 20);
   { const mg = $('mag'), M = MAG(); if (mg.children.length !== M) { mg.innerHTML = ''; for (let i = 0; i < M; i++) mg.appendChild(document.createElement('i')); }
     mg.classList.toggle('sg', player.weapon === 'shotgun'); for (let i = 0; i < M; i++) mg.children[i].classList.toggle('e', i >= h.a); }
   const sw = player.weapon === 'sword';
@@ -5180,7 +5180,7 @@ function updateFx(dt) {
     crossEl.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; crossEl.classList.toggle('on', on); state.aimOn = on;
   }
   // low hp heartbeat
-  if (player.hp < 35) { state.beatT -= dt; if (state.beatT <= 0) { state.beatT = 0.9; sfx.beat(); } }
+  if (player.hp <= 20) { state.beatT -= dt; if (state.beatT <= 0) { state.beatT = 0.9; sfx.beat(); } }
   if (state.toastT > 0) { state.toastT -= dt; if (state.toastT <= 0) $('toast').classList.remove('on'); }
 }
 
