@@ -5286,6 +5286,7 @@ function heroShop(what) {
   box.innerHTML = what === 'hell' ? `<div class="card"><div class="stamp" style="color:#ff5a4a;border-color:#ff5a4a">헬 모드 잠김</div>
       <p class="sub">스테이지 10을 깨고 엔딩을 보면 열려요.<br>좀비 체력 1.5배 · 공격력 1.4배 · 속도 빨라짐</p><button class="go2" id="shopClose" type="button">닫기</button></div>`
     : `<div class="card"><div class="stamp">세나 잠김</div>
+      <p class="sub" style="margin:8px 0 0;color:#ffd36a;font-weight:700">세나는 제나보다 체력 · 스태미나 · 공격력이 20% 높아요</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0">${card('무료', '스테이지 10 클리어', '헬 모드도 함께 열림')}${card(HERO_PRICE.toLocaleString('ko-KR') + '<em>원</em>', '캐릭터만', '바로 선택 가능')}${card('4,800<em>원</em>', '프리패스', '광고 제거 · 이어하기 5번<br>+ 캐릭터')}</div>
       <p class="sub">결제는 지금 연결 준비 중이에요.</p><button class="go2" id="shopClose" type="button">닫기</button></div>`;
   document.body.appendChild(box); $('shopClose').addEventListener('click', () => box.remove());
@@ -5300,7 +5301,7 @@ function swapHero() {
 function paintSel() {
   const cr = $('charRow'), mr = $('modeRow'); if (!cr || !mr) return;
   const c = charPick(), m = hellPick() ? 'hell' : 'normal';
-  cr.querySelectorAll('button').forEach(x => { const lock = x.dataset.c === 'tripo' && !heroOwned(); x.classList.toggle('on', x.dataset.c === c); x.classList.toggle('lock', lock); x.textContent = (lock ? '🔒 ' : '') + (x.dataset.c === 'tripo' ? '세나' : '제나'); });
+  cr.querySelectorAll('button').forEach(x => { const lock = x.dataset.c === 'tripo' && !heroOwned(); x.classList.toggle('on', x.dataset.c === c); x.classList.toggle('lock', lock); x.innerHTML = (lock ? '🔒 ' : '') + (x.dataset.c === 'tripo' ? '세나 <small style="color:#ffd36a">능력 +20%</small>' : '제나'); });
   mr.querySelectorAll('button').forEach(x => { const lock = x.dataset.m === 'hell' && !hellOpen(); x.classList.toggle('on', x.dataset.m === m); x.classList.toggle('lock', lock); x.textContent = (lock ? '🔒 ' : '') + (x.dataset.m === 'hell' ? '헬 모드' : '일반'); });
 }
 function initSel() {
