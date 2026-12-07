@@ -1286,7 +1286,7 @@ function loadModels() {
     const bin = atob(j.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     return new Promise(res => loader.parse(buf.buffer, '', g => res(g), () => res(null)));
   }).catch(() => null);
-  const heroFile = charPick() === 'tripo' ? 'hero_tripo7' : 'hero'; MODELS.load1 = one;
+  const heroFile = charPick() === 'tripo' ? 'hero_tripo8' : 'hero'; MODELS.load1 = one;
   return Promise.all([one(heroFile), one('walker'), one('dog'), one('pistol'), one('shotgun'), one('zcop'), one('zgirl'), one('surv')]).then(([h, w, d, gp, gs, zc, zg, sv]) => { MODELS.surv = sv; MODELS.hero = h; MODELS.heroFile = heroFile; MODELS.walker = w; MODELS.zcop = zc; MODELS.zgirl = zg; MODELS.dog = d; MODELS.pistol = gp; MODELS.shotgun = gs; }).catch(() => {});
 }
 const SWORD_COL = { Metal: [0xc8ccd2, 0.22, 0.95], Metal_Dark: [0x2a2c30, 0.4, 0.8], Brown2: [0x2a1a12, 0.7, 0] };
@@ -5070,10 +5070,12 @@ function updatePickups(dt) {
 }
 
 const heroFill = new THREE.PointLight(0xd8e0ff, 2.0, 8, 1.4); scene.add(heroFill);
+// v127 (person, 12/7): warm face key light just in front of the hero toward the camera, so the face reads pretty and soft
+const faceLight = new THREE.PointLight(0xffe4d2, 1.7, 2.8, 2); scene.add(faceLight);
 function updateCamera(dt) {
   if (S10.end && !S10.end.done) { endingCam(dt); return; }
   if (player.fp && state.mode !== 'title') {
-    heroFill.visible = false;
+    heroFill.visible = false; faceLight.visible = false;
     const q = (cam.pitch - 0.28) * 1.25, sp = Math.hypot(player.vel.x, player.vel.z);
     const bob = sp > 0.5 ? Math.sin(state.t * (player.running ? 13 : 9)) * 0.03 * Math.min(1, sp / 4) : 0;
     player.eye = (player.eye || 1.6) + ((player.act === 'roll' ? 0.85 : 1.6) - (player.eye || 1.6)) * Math.min(1, dt * 10);
@@ -5087,6 +5089,7 @@ function updateCamera(dt) {
   }
   VM.visible = false;
   heroFill.position.set(camera.position.x * 0.6 + player.pos.x * 0.4, 2.4, camera.position.z * 0.6 + player.pos.z * 0.4); heroFill.visible = !player.inCar;
+  { const dx = camera.position.x - player.pos.x, dz = camera.position.z - player.pos.z, dl = Math.hypot(dx, dz) || 1; faceLight.position.set(player.pos.x + dx / dl * 0.85, (player.pos.y || 0) + 1.75, player.pos.z + dz / dl * 0.85); faceLight.visible = !player.inCar; }
   if (player.invT > 0) { player.invT -= dt; if (!player.inCar && !player.fp && state.mode === 'play') P.g.visible = player.invT <= 0 || Math.sin(player.invT * 22) > -0.3; }
   if (cam.turnT > 0) { cam.turnT -= dt; cam.yaw += angDiff(cam.yaw, cam.turnTo) * Math.min(1, dt * 18); if (cam.turnT <= 0) cam.yaw = cam.turnTo; if (!player.act || player.act === 'shoot') player.facing = cam.yaw; }
   let pivot, dist, h;
@@ -5293,7 +5296,7 @@ function heroShop(what) {
 }
 let heroSwapBusy = false;
 function swapHero() {
-  const want = charPick() === 'tripo' ? 'hero_tripo7' : 'hero'; if (MODELS.heroFile === want || heroSwapBusy || !MODELS.load1) return;
+  const want = charPick() === 'tripo' ? 'hero_tripo8' : 'hero'; if (MODELS.heroFile === want || heroSwapBusy || !MODELS.load1) return;
   heroSwapBusy = true; const b = $('startBtn'); if (b) { b.disabled = true; b.textContent = '불러오는 중…'; }
   MODELS.load1(want).then(g => { heroSwapBusy = false; if (b) { b.disabled = false; b.textContent = '생존 시작'; } if (!g) return;
     if (P.model) P.g.remove(P.model); P.model = null; P.hilt = null; P.rec = null; MODELS.hero = g; MODELS.heroFile = want; setupHero(); if (state.mode === 'title') reset(); });
