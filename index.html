@@ -320,7 +320,7 @@ const Q = { low: QUALITY === 'low', med: QUALITY === 'medium', high: QUALITY ===
 function qMaxPr() { return QUALITY === 'low' ? 1 : QUALITY === 'medium' ? (isTouch ? 1.25 : 1.5) : (isTouch ? 1.5 : 2); }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, qMaxPr()));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.5;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.78; // person (12/7): a bit brighter, still night
 renderer.shadowMap.enabled = QUALITY !== 'low';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
