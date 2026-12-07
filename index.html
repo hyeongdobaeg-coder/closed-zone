@@ -5431,7 +5431,7 @@ function frame(now) {
     if (state.mode === 'title') cam.yaw += dt * 0.08;
   }
   updateFx(dt);
-  { const ind = (player.floor | 0) > 0 || state.stage === 8 || (state.stage === 5 && S5.inT); const want = ind ? 1.5 : 1.78; // person (12/7): brighter night outdoors only; subway/indoors stay as before
+  { const ind = (player.floor | 0) > 0 || state.stage === 8 || (state.stage === 5 && S5.inT); const want = (player.floor | 0) === 22 ? 1.12 : ind ? 1.5 : 1.78; // person (12/7): brighter night outdoors only; subway/indoors stay as before
     renderer.toneMappingExposure += (want - renderer.toneMappingExposure) * Math.min(1, dt * 3); }
   updateCamera(dt);
   if (window.__dbgCam) window.__dbgCam(camera);
