@@ -5071,11 +5071,13 @@ function updatePickups(dt) {
 
 const heroFill = new THREE.PointLight(0xd8e0ff, 2.0, 8, 1.4); scene.add(heroFill);
 // v127 (person, 12/7): warm face key light just in front of the hero toward the camera, so the face reads pretty and soft
-const faceLight = new THREE.PointLight(0xffe4d2, 1.7, 2.8, 2); scene.add(faceLight);
+const faceLight = new THREE.PointLight(0xffe4d2, 0.8, 2.6, 2); scene.add(faceLight);
+// v128 (person, 12/7): face light lowered; soft whole-body fill instead (head-to-toe, from the camera side)
+const bodyLight = new THREE.PointLight(0xfff0e6, 1.6, 5, 1.6); scene.add(bodyLight);
 function updateCamera(dt) {
   if (S10.end && !S10.end.done) { endingCam(dt); return; }
   if (player.fp && state.mode !== 'title') {
-    heroFill.visible = false; faceLight.visible = false;
+    heroFill.visible = false; faceLight.visible = false; bodyLight.visible = false;
     const q = (cam.pitch - 0.28) * 1.25, sp = Math.hypot(player.vel.x, player.vel.z);
     const bob = sp > 0.5 ? Math.sin(state.t * (player.running ? 13 : 9)) * 0.03 * Math.min(1, sp / 4) : 0;
     player.eye = (player.eye || 1.6) + ((player.act === 'roll' ? 0.85 : 1.6) - (player.eye || 1.6)) * Math.min(1, dt * 10);
@@ -5089,7 +5091,7 @@ function updateCamera(dt) {
   }
   VM.visible = false;
   heroFill.position.set(camera.position.x * 0.6 + player.pos.x * 0.4, 2.4, camera.position.z * 0.6 + player.pos.z * 0.4); heroFill.visible = !player.inCar;
-  { const dx = camera.position.x - player.pos.x, dz = camera.position.z - player.pos.z, dl = Math.hypot(dx, dz) || 1; faceLight.position.set(player.pos.x + dx / dl * 0.85, (player.pos.y || 0) + 1.75, player.pos.z + dz / dl * 0.85); faceLight.visible = !player.inCar; }
+  { const dx = camera.position.x - player.pos.x, dz = camera.position.z - player.pos.z, dl = Math.hypot(dx, dz) || 1; faceLight.position.set(player.pos.x + dx / dl * 0.85, (player.pos.y || 0) + 1.75, player.pos.z + dz / dl * 0.85); faceLight.visible = !player.inCar; bodyLight.position.set(player.pos.x + dx / dl * 1.9, (player.pos.y || 0) + 1.0, player.pos.z + dz / dl * 1.9); bodyLight.visible = !player.inCar; }
   if (player.invT > 0) { player.invT -= dt; if (!player.inCar && !player.fp && state.mode === 'play') P.g.visible = player.invT <= 0 || Math.sin(player.invT * 22) > -0.3; }
   if (cam.turnT > 0) { cam.turnT -= dt; cam.yaw += angDiff(cam.yaw, cam.turnTo) * Math.min(1, dt * 18); if (cam.turnT <= 0) cam.yaw = cam.turnTo; if (!player.act || player.act === 'shoot') player.facing = cam.yaw; }
   let pivot, dist, h;
