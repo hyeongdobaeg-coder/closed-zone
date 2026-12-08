@@ -168,10 +168,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .go:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .stats{font-family:var(--display);font-size:20px;display:flex;justify-content:center;gap:26px;font-variant-numeric:tabular-nums}
 .stats span{display:grid;gap:2px}.stats small{font-family:var(--body);font-size:11px;color:var(--dim);letter-spacing:.1em}
-#rotate{position:fixed;inset:0;display:none;place-items:center;text-align:center;background:#07090c;z-index:50;padding:24px;font-size:16px;line-height:1.7}
+#rotate{position:fixed;inset:0;display:none;place-items:center;text-align:center;background:#07090c;z-index:80;padding:24px;font-size:16px;line-height:1.7}
+#rotate.on{display:grid}
 #rotate b{font-family:var(--display);font-size:26px;font-weight:400;display:block;margin-bottom:6px}
-@media (orientation:portrait) and (pointer:coarse){ #rotate.need{display:grid} }
-@media (max-height:440px){ .card{gap:9px} .card h1{font-size:clamp(36px,7vw,60px)} .keys{font-size:12px;line-height:1.5} .card .sub{font-size:13px} }
 @media (prefers-reduced-motion:reduce){ #toast,#hurt,.bar i{transition:none} #grain{animation:none} }
 /* --- remix ui --- */
 #qRow{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;justify-content:center}
@@ -195,6 +194,37 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .siteLinks{display:flex;gap:16px;justify-content:center;margin:2px 0 0;font-size:12px;letter-spacing:.14em}
 .siteLinks a{color:var(--dim);text-decoration:underline;text-underline-offset:3px;touch-action:manipulation;padding:4px 2px}
 .siteLinks a:hover,.siteLinks a:focus-visible{color:var(--ink)}
+@media (max-height:440px){
+  .screen{padding:6px 12px}
+  .card{gap:3px}
+  .card .kicker{margin:0!important;font-size:11px!important;letter-spacing:.2em!important}
+  .card h1{font-size:clamp(26px,6.4vh,34px)}
+  .card .sub{font-size:11px;line-height:1.3}
+  .stamp{padding:1px 7px;font-size:10px;letter-spacing:.18em}
+  .keys{font-size:10px;line-height:1.25;gap:2px 16px}
+  .keys h3{margin:0;font-size:10px;letter-spacing:.08em}
+  .go{font-size:16px;padding:5px 22px}
+  .go.cont{margin-bottom:0}
+  #qRow,.selRow{margin-top:0;gap:4px}
+  #qRow span,.selRow span{font-size:10px}
+  #qRow button,.selRow button{padding:3px 8px;font-size:11px}
+  .card>p:not(.sub){margin-top:2px!important;font-size:9px!important;line-height:1.25!important}
+  .siteLinks{margin:0;font-size:11px;gap:12px}
+}
+@media (orientation:portrait) and (max-width:540px){
+  .screen{padding:8px 12px 10px}
+  .card{gap:6px}
+  .card .kicker{margin:2px 0 0!important;font-size:12px!important;letter-spacing:.22em!important}
+  .card h1{font-size:clamp(34px,10vw,48px)}
+  .card .sub{font-size:13px;line-height:1.35}
+  .keys{grid-template-columns:1fr 1fr;gap:4px 10px;font-size:11px;line-height:1.35}
+  .keys h3{font-size:10px}
+  .go{font-size:18px;padding:8px 24px}
+  .go.cont{margin-bottom:0}
+  #qRow,.selRow{margin-top:2px}
+  .card>p:not(.sub){margin-top:4px!important;font-size:10px!important;line-height:1.35!important}
+  .siteLinks{margin-top:2px}
+}
 </style>
 
 <div id="game"></div>
@@ -302,7 +332,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 const $ = id => document.getElementById(id);
 const V3 = THREE.Vector3;
 const isTouch = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
-if (isTouch) $('rotate').classList.add('need');
+function portraitNow() { return matchMedia('(orientation: portrait)').matches; }
+function syncRotate() {
+  const inPlay = state.mode === 'play' || state.mode === 'pause' || state.mode === 'cine';
+  $('rotate').classList.toggle('on', !!(isTouch && portraitNow() && inPlay));
+}
+function unlockOrient() { try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (_) {} }
+unlockOrient();
 { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'), im = g.createImageData(160, 160);
   for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
   g.putImageData(im, 0, 0); $('grain').style.backgroundImage = `url(${c.toDataURL()})`; }
@@ -5248,15 +5284,14 @@ function gameOver() {
 // AD_CLIENT: AdSense publisher id, only on the real domain (artifact/preview keep the test ad screen).
 const AD_CLIENT = /(^|\.)lastsurvivor\.kr$/.test(location.hostname) ? 'ca-pub-3350708001385351' : '';
 const PASSES = [{ id: '1', price: 1800, rev: 3 }, { id: '5', price: 2800, rev: 5 }, { id: 'F', price: 4800, rev: 5, free: true }];
-// character / hell mode unlocks (person, 12/6): new hero = clear stage 10 (also unlocks hell mode), or buy the character 2,800원,
-// or the 4,800원 free pass (ad-free 5 revives + character). Payment not connected yet: ?pass=hero / ?pass=free for testing.
+// character / hell mode unlocks (person, 12/6): new hero = clear stage 10 (also unlocks hell mode), or a saved character / ad-free pass. Payment is not connected. Address-bar parameters do not grant these.
 const HERO_PRICE = 2800;
 function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 function s10Cleared() { return lsGet('cz_s10') === '1'; }
-function heroOwned() { return s10Cleared() || lsGet('cz_hero') === '1' || lsGet('cz_adfree') === 'F' || /[?&]hero=tripo/.test(location.search); }
+function heroOwned() { return s10Cleared() || lsGet('cz_hero') === '1' || lsGet('cz_adfree') === 'F'; }
 function hellOpen() { return s10Cleared(); }
-function charPick() { return heroOwned() && (lsGet('cz_char') === 'tripo' || /[?&]hero=tripo/.test(location.search)) ? 'tripo' : 'eve'; }
+function charPick() { return heroOwned() && lsGet('cz_char') === 'tripo' ? 'tripo' : 'eve'; }
 // 세나 (person, 12/6): +20% attack, stamina and HP
 function isSena() { return !!(P && P.model && MODELS.heroFile && MODELS.heroFile !== 'hero'); }
 function MAXHP() { return isSena() ? 120 : 100; }
@@ -5265,8 +5300,6 @@ function ATK() { return isSena() ? 1.2 : 1; }
 function hellPick() { return hellOpen() && lsGet('cz_mode') === 'hell'; }
 function passTier() { try { const v = localStorage.getItem('cz_adfree'); return PASSES.find(q => q.id === v) || null; } catch (_) { return null; } }
 function hasPass() { return !!passTier(); }
-function setPass(id) { try { localStorage.setItem('cz_adfree', id || '1'); } catch (_) {} }
-try { { const q = new URLSearchParams(location.search).get('pass'); if (q === 'test') setPass('1'); else if (q === 'test5') setPass('5'); else if (q === 'free') setPass('F'); else if (q === 'hero') lsSet('cz_hero', '1'); else if (q === 'clear10') lsSet('cz_s10', '1'); } } catch (_) {}
 if (AD_CLIENT) { if (!document.querySelector('script[src*="adsbygoogle"]')) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + AD_CLIENT; sc.setAttribute('data-ad-frequency-hint', '30s'); sc.crossOrigin = 'anonymous'; document.head.appendChild(sc); }
   window.adsbygoogle = window.adsbygoogle || []; window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); }; adConfig({ preloadAdBreaks: 'on', sound: 'on' }); }
 function showAd(done) {
@@ -5480,6 +5513,7 @@ function start(n) {
   state.mode = 'play';
   toast(n === 10 ? '최종 결전 · 기지 옥상 · 구조 헬기를 기다려라' : n === 9 ? '제7 격리 기지 · 퓨즈 3개로 기지 전원을 살려라' : n === 8 ? '해솔 연구소 · 백신 데이터 3개를 찾아라 · 빨간 레이저에 걸리면 경보' : n === 7 ? '해솔섬 · 독가스 지대 · 연구소 출입 카드 3장을 찾아라' : n === 6 ? '갯마을항 · 바다로 나갈 보트 열쇠를 찾아라' : n === 5 ? '솔재 휴게소 · 헬기가 추락했다 · 휴게소에서 기름통을 찾아라' : n === 4 ? '들녘마을 · 경운기 부품 3개를 찾아라' : n === 3 ? '지하철 새벽역으로 가라' : n === 2 ? `${APT.tsite.name} ${APT.target.num}호에서 구조 요청` : '배터리 3개를 찾아라', 2400);
   if (isTouch) { try { const el = document.documentElement; el.requestFullscreen && el.requestFullscreen().catch(() => {}); } catch (_) {} try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }
+  syncRotate();
 }
 // in-app browsers (KakaoTalk etc.) can't go fullscreen: offer to reopen in the real browser
 { const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua);
@@ -5502,6 +5536,7 @@ initSel(); $('startBtn').addEventListener('click', () => start(1)); $('contBtn')
 let last = performance.now(), mmT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  syncRotate();
   if (now - VIEW.chk > 400) { VIEW.chk = now; fitView(); }
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   updateFlashes(dt);
@@ -5553,7 +5588,7 @@ $('resumeBtn').addEventListener('click', resumeGame);
 { const si = $('sensIn'), sv = $('sensVal'); si.value = SENS; sv.textContent = SENS.toFixed(1);
   si.addEventListener('input', () => { SENS = parseFloat(si.value) || 1; sv.textContent = SENS.toFixed(1); try { localStorage.setItem('cz_sens', String(SENS)); } catch (_) {} });
   ['pointerdown', 'touchstart'].forEach(t => si.addEventListener(t, e => e.stopPropagation(), { passive: true })); }
-$('quitBtn').addEventListener('click', () => { if (state.stage >= 2) saveGame(); location.reload(); });
+$('quitBtn').addEventListener('click', () => { if (state.stage >= 2) saveGame(); unlockOrient(); location.reload(); });
 addEventListener('keydown', e => { if (e.code === 'KeyP' || (e.code === 'Escape' && $('elev').hidden)) { if (state.mode === 'play') pauseGame(); else if (state.mode === 'pause') resumeGame(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 reset(); state.mode = 'title';
