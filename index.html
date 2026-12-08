@@ -192,6 +192,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .ammo.sw .sep,.ammo.sw #ammoRes,.ammo.sw small{display:none}
 .ammo.sw #ammoNow{letter-spacing:.12em}
 #pauseOv .qwrap{margin-top:10px;width:100%}
+.siteLinks{display:flex;gap:16px;justify-content:center;margin:2px 0 0;font-size:12px;letter-spacing:.14em}
+.siteLinks a{color:var(--dim);text-decoration:underline;text-underline-offset:3px;touch-action:manipulation;padding:4px 2px}
+.siteLinks a:hover,.siteLinks a:focus-visible{color:var(--ink)}
 </style>
 
 <div id="game"></div>
@@ -258,6 +261,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
     <button class="go2 ext" id="extBtn" type="button" hidden>⛶ 전체화면으로 열기 (브라우저)</button>
     <p class="fsHint" id="fsHint" hidden></p>
     <p style="font-size:10px;opacity:.45;margin-top:10px;line-height:1.5">효과음: Oculus Audio Pack (Meta, CC BY 4.0) · Zombies Sound Pack (OpenGameArt, CC0) · 주인공: Mixamo · 실사 텍스처: Poly Haven / ambientCG (CC0)</p>
+    <nav class="siteLinks" aria-label="사이트"><a href="/about/">소개</a><a href="/contact/">문의</a></nav>
   </div>
 </div>
 <div id="fade"></div>
