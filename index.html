@@ -5375,7 +5375,7 @@ function initSel() {
   cr.addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; const c = x.dataset.c;
     if (c === 'tripo' && !heroOwned()) return heroShop('hero'); lsSet('cz_char', c); paintSel(); swapHero(); });
   mr.addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; const m = x.dataset.m;
-    if (m === 'hell' && !hellOpen()) return heroShop('hell'); lsSet('cz_mode', m); paintSel(); });
+    if (m === 'hell' && !hellOpen()) return heroShop('hell'); lsSet('cz_mode', m); paintSel(); refreshCont(); });
   paintSel();
 }
 const maxRevive = () => (passTier() || { rev: 3 }).rev;
@@ -5453,7 +5453,11 @@ const CUT_SPECS = {
 let SAVE_RESTORE = null;
 function s1Cleared() { try { return localStorage.getItem('cz_s1') === '1' || !!localStorage.getItem('cz_save'); } catch (_) { return false; } }
 function refreshSt2() { const b = $('st2Btn'); if (!b) return; b.hidden = true; /* removed from the title (person, 12/5): 이어하기 covers it */ const ok = s1Cleared(); b.classList.toggle('locked', !ok); b.textContent = ok ? '스테이지 2 · 아파트 바로 하기' : '🔒 스테이지 2 · 스테이지 1을 깨면 열려요'; if (!ok) b.disabled = true; }
-function loadSave() { try { const v = JSON.parse(localStorage.getItem('cz_save') || 'null'); return v && v.stage ? v : null; } catch (_) { return null; } }
+// cz_save stays the normal-mode save (old objects have no mode field and still continue).
+// Hell progress is cz_save_hell, so the two modes never overwrite each other.
+// 이어하기 reads whichever mode is selected on the title screen.
+function saveKey(hell) { return hell ? 'cz_save_hell' : 'cz_save'; }
+function loadSave(hell) { const useHell = hell == null ? hellPick() : !!hell; try { const v = JSON.parse(localStorage.getItem(saveKey(useHell)) || 'null'); return v && v.stage ? v : null; } catch (_) { return null; } }
 function saveGame(fresh, nextStage) {
   if (state.stage < 2 && !fresh) return;
   const sv = { stage: nextStage || (state.stage < 2 ? 2 : state.stage), t: Date.now() };
@@ -5485,13 +5489,14 @@ function saveGame(fresh, nextStage) {
     const st = Object.assign({}, player.stash); if (player.weapon !== 'sword') st[player.weapon] = { ammo: player.ammo, reserve: player.reserve };
     Object.assign(sv, { dong: APT.tsite.dong, num: APT.target.num, tOpen: !!APT.tOpen, m: { power: APT.m.power, hasKey: APT.m.hasKey, hasKit: APT.m.hasKit }, hasSG: player.hasSG, stash: st, hp: Math.max(40, Math.round(player.hp)), kills: state.kills });
   }
-  try { localStorage.setItem('cz_save', JSON.stringify(sv)); } catch (_) {}
+  if (state.hell) sv.hell = 1;
+  try { localStorage.setItem(saveKey(!!state.hell), JSON.stringify(sv)); } catch (_) {}
   refreshCont();
 }
 function saveLabel(sv) { if (sv.stage === 10) return '이어하기 · 스테이지 10 (최종 결전)'; if (sv.stage === 9) return '이어하기 · 스테이지 9' + (sv.s9 ? ` (미션 ${sv.s9.bossDead ? 3 : sv.s9.power ? 2 : 1}/3)` : ''); if (sv.stage === 8) return '이어하기 · 스테이지 8' + (sv.s8 ? ` (미션 ${sv.s8.bossDead ? 3 : sv.s8.open ? 2 : 1}/3)` : ''); if (sv.stage === 7) return '이어하기 · 스테이지 7' + (sv.s7 ? ` (미션 ${sv.s7.bossDead ? 3 : sv.s7.open ? 2 : 1}/3)` : ''); if (sv.stage === 6) return '이어하기 · 스테이지 6' + (sv.s6 ? ` (미션 ${1 + (sv.s6.key ? 1 : 0) + (sv.s6.horde ? 1 : 0) + (sv.s6.bossDead ? 1 : 0)}/4)` : ''); if (sv.stage === 5) return '이어하기 · 스테이지 5' + (sv.s5 ? ` (미션 ${sv.s5.bossDead ? 4 : sv.s5.gen ? 3 : sv.s5.fuel ? 2 : 1}/4)` : ''); if (sv.stage === 4) return '이어하기 · 스테이지 4' + (sv.s4 ? ` (미션 ${sv.s4.cleared ? 3 : sv.s4.fixed ? 2 : 1}/3)` : ''); if (sv.stage === 3) return '이어하기 · 스테이지 3' + (sv.s3 ? ` (미션 ${Math.min(3, 1 + (sv.s3.power ? 1 : 0) + (sv.s3.key ? 1 : 0))}/3)` : ''); if (!sv.m) return '이어하기 · 스테이지 2'; const n = (sv.m.power ? 1 : 0) + (sv.m.hasKey ? 1 : 0) + (sv.m.hasKit ? 1 : 0); return `이어하기 · 스테이지 2 (미션 ${Math.min(3, n + 1)}/3)`; }
-function refreshCont() { const sv = loadSave(), b = $('contBtn'); if (!b) return; b.hidden = !sv; if (sv) b.textContent = saveLabel(sv); }
+function refreshCont() { const hell = hellPick(), sv = loadSave(hell), b = $('contBtn'); if (!b) return; b.hidden = !sv; if (sv) b.textContent = hell ? saveLabel(sv).replace('이어하기 · ', '이어하기 · 헬 · ') : saveLabel(sv); }
 function continueGame() {
-  const sv = loadSave(); if (!sv) return start(1);
+  const sv = loadSave(hellPick()); if (!sv) return start(1);
   SAVE_RESTORE = sv; start(sv.stage); SAVE_RESTORE = null;
   if (sv.m || sv.s3 || sv.s4 || sv.s5 || sv.s6 || sv.s7 || sv.s8 || sv.s9 || sv.s10) {
     if (sv.hasSG) { player.hasSG = true; for (const q of pickups.filter(q => q.type === 'shotgun')) removePickup(q); }
