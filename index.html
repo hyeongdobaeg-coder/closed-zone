@@ -4852,7 +4852,7 @@ function updatePlayer(dt) {
   const wantRun = (keys.ShiftLeft || keys.ShiftRight || jm > (player.running ? 0.75 : 0.9)) && mag > 0.1;
   if (player.st <= 1) player.tired = true; else if (player.st > 25) player.tired = false; // hysteresis: no on/off flicker at low stamina
   const running = wantRun && !player.tired && !player.act;
-  player.st = clamp(player.st + (running ? -18 : player.act === 'roll' ? 0 : 14) * dt, 0, MAXST());
+  player.st = clamp(player.st + (running ? -18 : player.act === 'roll' ? 0 : 9.8 /* v143 (person, 12/11): regen 30% slower (was 14) */) * dt, 0, MAXST());
   const f = aimDir(), fx = f.x, fz = f.z, rx = -fz, rz = fx;
   let mx = 0, mz = 0;
   if (mag > 0.08) { const l = Math.hypot(ix, iy); mx = (fx * iy + rx * ix) / l * mag; mz = (fz * iy + rz * ix) / l * mag; }
