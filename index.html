@@ -92,6 +92,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #setOv .sc{display:grid;gap:14px;min-width:260px;padding:18px 22px;background:rgba(16,18,24,.94);border:1px solid rgba(255,255,255,.18);border-radius:14px;text-align:center}
 #setOv h3{margin:0;font-size:18px;color:#eee;font-weight:700}#setOv label{display:flex;align-items:center;gap:10px;font-size:14px;color:#ddd;touch-action:auto}#setOv label span{width:52px;text-align:left}#setOv input{flex:1;width:160px;accent-color:#d83a2e}#setOv b{width:38px;text-align:right;font-size:13px;color:#fff}
 #setOv button{touch-action:manipulation}
+#setOv .fpsRow{display:flex;align-items:center;gap:6px;font-size:14px;color:#ddd}#setOv .fpsRow span{width:52px;text-align:left}#setOv .fpsRow button{flex:1;padding:7px 4px;font-size:12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#ddd}#setOv .fpsRow button.on{background:#d83a2e;border-color:#d83a2e;color:#fff}
 @keyframes hudpop{0%{transform:scale(1)}35%{transform:scale(1.18);filter:brightness(1.8)}100%{transform:scale(1)}}
 .pop{animation:hudpop .35s cubic-bezier(.34,1.56,.64,1);transform-origin:left center}
 #pauseOv .pc{display:grid;gap:10px;text-align:center;padding:20px}
@@ -230,7 +231,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 <div id="game"></div>
 
 <div id="turRet" hidden></div>
-<div id="setOv" hidden><div class="sc"><h3>⚙ 설정</h3><label><span>배경음</span><input id="volM" type="range" min="0" max="100" step="5"><b id="volMV"></b></label><label><span>효과음</span><input id="volS" type="range" min="0" max="100" step="5"><b id="volSV"></b></label><button class="go2" id="setClose" type="button">닫기</button></div></div>
+<div id="setOv" hidden><div class="sc"><h3>⚙ 설정</h3><label><span>배경음</span><input id="volM" type="range" min="0" max="100" step="5"><b id="volMV"></b></label><label><span>효과음</span><input id="volS" type="range" min="0" max="100" step="5"><b id="volSV"></b></label><div class="fpsRow"><span>프레임</span><button type="button" data-fps="30">30 절전</button><button type="button" data-fps="40">40 기본</button><button type="button" data-fps="60">60 고급</button></div><button class="go2" id="setClose" type="button">닫기</button></div></div>
 <div id="pauseOv" hidden><div class="pc"><h2>일시정지</h2><button class="go" id="resumeBtn" type="button">계속하기</button><button class="go2" id="quitBtn" type="button">나가기</button><label class="sens">시야 감도 <input id="sensIn" type="range" min="0.4" max="2" step="0.1"><b id="sensVal">1.0</b></label><div class="qwrap" id="qRowPause"></div><p id="pauseNote"></p></div></div>
 <div id="comboFx" aria-hidden="true"></div><div id="critFx" aria-hidden="true"></div>
 <div id="hud" hidden>
@@ -543,12 +544,12 @@ try {
 if (composer) { if (THREE.LinearEncoding) renderer.outputEncoding = THREE.LinearEncoding; }
 else if (THREE.sRGBEncoding) { renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; }
 // adaptive resolution: sharper on fast phones, lighter on slow ones
-const RES = { t: 0, n: 0, steps: isTouch ? [1, 1.25, 1.5, 2] : [1.25, 1.5, 2], i: 0, settle: 4 };
-RES.i = RES.steps.indexOf(renderer.getPixelRatio()); if (RES.i < 0) RES.i = RES.steps.length - 2;
+const RES = { t: 0, n: 0, steps: isTouch ? [1, 1.25, 1.5, 2].filter(v => v <= qMaxPr()) : [1.25, 1.5, 2], i: 0, settle: 4 }; // v144 (person, 12/11 phone heat): touch stays at or below the preset ratio
+RES.i = RES.steps.indexOf(renderer.getPixelRatio()); if (RES.i < 0) RES.i = Math.max(0, RES.steps.length - (isTouch ? 1 : 2));
 function adaptRes(dt) {
   if (!(dt > 0) || state.mode !== 'play') return; RES.t += Math.min(dt, 0.25); RES.n++;
   if (RES.t < RES.settle) return; const fps = RES.n / RES.t; RES.t = 0; RES.n = 0; RES.settle = 3;
-  let ni = RES.i; if (fps < 38 && RES.i > 0) ni--; else if (fps > 56 && RES.i < RES.steps.length - 1 && RES.steps[RES.i + 1] <= (devicePixelRatio || 1)) ni++;
+  let ni = RES.i; if (fps < FPS.cap * 0.62 && RES.i > 0) ni--; else if (fps > FPS.cap * 0.93 && RES.i < RES.steps.length - 1 && RES.steps[RES.i + 1] <= (devicePixelRatio || 1)) ni++;
   if (ni === RES.i) return; RES.i = ni; renderer.setPixelRatio(RES.steps[ni]); renderer.setSize(innerWidth, innerHeight);
   if (composer) { composer.setPixelRatio(RES.steps[ni]); composer.setSize(innerWidth, innerHeight); } setFxaa();
 }
@@ -5539,8 +5540,17 @@ initSel(); $('startBtn').addEventListener('click', () => start(1)); $('contBtn')
 
 // ---------- loop ----------
 let last = performance.now(), mmT = 0;
+// v144 (person, 12/11): phones were heating up -> frame cap (touch default 40fps, settings 30/40/60), menus 30, pause 10; touch shadow map every 2nd frame
+const FPS = { cap: 60, next: 0, n: 0 };
+try { const v = parseInt(localStorage.getItem('cz_fps'), 10); FPS.cap = [30, 40, 60].includes(v) ? v : (isTouch ? 40 : 60); } catch (_) { FPS.cap = isTouch ? 40 : 60; }
+function setFps(v) { FPS.cap = v; try { localStorage.setItem('cz_fps', String(v)); } catch (_) {} RES.t = 0; RES.n = 0; RES.settle = 4; document.querySelectorAll('#setOv [data-fps]').forEach(b => b.classList.toggle('on', +b.getAttribute('data-fps') === v)); }
+document.querySelectorAll('#setOv [data-fps]').forEach(b => b.onclick = () => setFps(+b.getAttribute('data-fps'))); setFps(FPS.cap);
+if (isTouch && renderer.shadowMap.enabled) renderer.shadowMap.autoUpdate = false;
 function frame(now) {
   requestAnimationFrame(frame);
+  { const cap = state.mode === 'play' ? FPS.cap : state.mode === 'pause' ? 10 : Math.min(30, FPS.cap), iv = 1000 / cap;
+    if (cap < 58) { if (now < FPS.next - 2) return; FPS.next = Math.max(FPS.next + iv, now - iv); } }
+  if (isTouch && renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = (FPS.n++ & 1) === 0;
   syncRotate();
   if (now - VIEW.chk > 400) { VIEW.chk = now; fitView(); }
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -5602,7 +5612,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { CUT, boardTrain, stage2Clear, stage4Clear, stage5Clear, boardBoat, stage7Clear, stage8Clear, stage9Clear, explodeBarrel, spawnStageBarrels, P, setWeapon, dogRig, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { FPS, CUT, boardTrain, stage2Clear, stage4Clear, stage5Clear, boardBoat, stage7Clear, stage8Clear, stage9Clear, explodeBarrel, spawnStageBarrels, P, setWeapon, dogRig, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
