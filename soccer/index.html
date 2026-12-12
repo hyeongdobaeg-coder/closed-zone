@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>천하제일 소림축구</title>
+  <meta name="claude:search" content="실시간 3D 무협 축구 모바일 게임 프로토타입. 타이틀·로비·선수 영입 화면이 앱 게임처럼 구성되고, SD 캐릭터 9명이 이색 경기장에서 필살기로 경기한다." />
+  <meta name="theme-color" content="#140a1f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="소림축구" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./art/icon-192.png" />
+  <link rel="icon" href="./art/icon-192.png" />
+  <script type="module" crossorigin src="./assets/index-CoffnhNf.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D9d9aJLW.css">
+</head>
+<body class="lobby">
+  <!-- 타이틀 -->
+  <div id="title" class="title">
+    <div class="tbg"></div>
+    <img class="tlogo2" src="./art/title-logo.png" alt="천하제일 소림축구" draggable="false" />
+    <div class="tlogo"><b>천하제일</b><em>소림축구</em><small>KUNG FU SOCCER</small></div>
+    <div class="tload"><i id="tloadbar"></i></div>
+    <div class="ttouch" id="ttouch">불러오는 중…</div>
+    <small class="tver">프로토타입 · 화면을 가로로 돌려 주세요</small>
+  </div>
+  <!-- 앱 -->
+  <div id="app" class="app">
+    <div class="appbar" id="appbar">
+      <button class="backbtn" id="back" aria-label="뒤로">◀</button>
+      <h2 class="scrtitle" id="scrtitle"></h2>
+      <div id="wallet" class="wallet"></div>
+    </div>
+    <main id="screen"></main>
+  </div>
+  <div class="grotate" id="grotate"><div class="phone">📱</div><b>폰을 가로로 돌려 주세요</b><small>이 게임은 가로 화면 전용이에요</small></div>
+  <div id="cutin" class="cutin hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+</body>
+</html>
