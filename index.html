@@ -4432,7 +4432,7 @@ function aimRay() {
   let minT = 0.15;
   if (player.fp) { camera.updateMatrixWorld(); aimCaster.setFromCamera(aimCentre, camera); }
   else if (!player.inCar) { // v147 (person, 12/12): 3rd-person aim = a fixed point on screen through the camera, so the crosshair stays put and the shot goes exactly where the view points (up/down included)
-    camera.updateMatrixWorld(); AIM3.y = 0.3 - Math.max(0, Math.min(cam.pitch, PITCH_MAX) - 0.28) * 0.6; // crosshair slides down the screen as the view tilts down (person: it must reach the ground)
+    camera.updateMatrixWorld(); { const x = Math.max(0, Math.min(cam.pitch, PITCH_MAX) - 0.2); AIM3.y = 0.3 - 0.62 * x * x / (x + 0.15); } // crosshair slides down the screen as the view tilts down (person: it must reach the ground)
     aimCaster.setFromCamera(aimTmp2.set(AIM3.x + aimCentre.x, AIM3.y + aimCentre.y), camera); minT = Math.hypot(camera.position.x - player.pos.x, camera.position.z - player.pos.z) + 0.35; }
   else { const f = player.facing; aimCaster.set(tmp.set(player.pos.x, 1.4, player.pos.z), tmp2.set(Math.sin(f), 0, Math.cos(f))); minT = 0.3; }
   const o = aimCaster.ray.origin, d = aimCaster.ray.direction;
@@ -5186,8 +5186,10 @@ function updateCamera(dt) {
   if (state.stage === 5 && !player.inCar && (S5.inT || player.pos.z < MZT + 2)) { const p = camera.position; if (p.z < MZT + 1) { p.y = Math.min(p.y, 6.2); p.x = Math.max(MX - 6.3, Math.min(MX + 6.3, p.x)); } if (S5.inT && p.z > MZT - 0.4) p.z = MZT - 0.4; camera.lookAt(pivot); }
   shakeCam(dt, 0.4);
   const up = Math.max(0, -cam.pitch - 0.1) * 4.2; // looking up: raise the aim point so the sky/rooftops come into view
-  const dn = player.inCar ? 0 : Math.max(0, Math.min(cam.pitch, 1.15) - 0.6), ah = 4 - dn * 5; // v145: looking down pulls the aim point toward the feet
-  camera.lookAt(pivot.x + Math.sin(cam.yaw) * ah, pivot.y - (player.inCar ? 0.2 : 1.05) - dn * 0.6 + up, pivot.z + Math.cos(cam.yaw) * ah);
+  if (player.inCar) camera.lookAt(pivot.x + Math.sin(cam.yaw) * 4, pivot.y - 0.2 + up, pivot.z + Math.cos(cam.yaw) * 4);
+  else { // v148 (person, 12/12 "중간에 걸림"): view tilt is now a straight function of the swipe (was ~1 deg per step mid-range, 5 deg near the bottom)
+    const pe = p - (h || 0) * 0.3, va = (pe <= 0.28 ? 14.6 + (pe - 0.28) * 38.5 : 14.6 + (Math.min(pe, PITCH_MAX) - 0.28) * 49.2) * Math.PI / 180, cv = Math.cos(va);
+    camera.lookAt(camera.position.x + Math.sin(cam.yaw) * cv, camera.position.y - Math.sin(va), camera.position.z + Math.cos(cam.yaw) * cv); }
 }
 
 function updateFx(dt) {
