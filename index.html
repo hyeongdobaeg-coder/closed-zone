@@ -4431,7 +4431,8 @@ const aimCaster = new THREE.Raycaster(), aimCentre = new THREE.Vector2(0, 0);
 function aimRay() {
   let minT = 0.15;
   if (player.fp) { camera.updateMatrixWorld(); aimCaster.setFromCamera(aimCentre, camera); }
-  else { const f = player.facing; aimCaster.set(tmp.set(player.pos.x, 1.4, player.pos.z), tmp2.set(Math.sin(f), 0, Math.cos(f))); minT = 0.3; }
+  else { const f = player.facing, e = player.inCar ? 0 : clamp((Math.min(cam.pitch, PITCH_MAX) - 0.3) * 0.95, -0.2, 0.8), ce = Math.cos(e); // v146 (person, 12/12): the gun now aims down/up with the view (was always level)
+    aimCaster.set(tmp.set(player.pos.x, 1.4, player.pos.z), tmp2.set(Math.sin(f) * ce, -Math.sin(e), Math.cos(f) * ce)); minT = 0.3; }
   const o = aimCaster.ray.origin, d = aimCaster.ray.direction;
   aimCaster.near = minT; aimCaster.far = 70;
   const wall = aimCaster.intersectObjects(solidMeshes, false)[0];
