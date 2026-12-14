@@ -2276,12 +2276,28 @@ function drawVillage(g, s, mini) {
   if (mini) { g.fillStyle = '#8a8a80'; for (const [x, z, w, d] of V4.houses) g.fillRect(P(x - w / 2), P(z - d / 2), w * s, d * s); g.fillStyle = '#b0a890'; g.fillRect(P(-9), P(-73), 18 * s, 10 * s); }
 }
 const vMapImg = document.createElement('canvas'); vMapImg.width = vMapImg.height = 400;
+// v149: tiled CC0 photo textures (Poly Haven) blended over a painted ground map; road = canvas pixels where red > green
+function detailGround(mat, gName, dName, gMean, dMean, opt) {
+  opt = opt || {}; const tl = new THREE.TextureLoader(), ld = (f, srgb) => { const t = tl.load('tex/' + f + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+  const U = { tG: { value: ld(gName + '_c', true) }, tD: { value: ld(dName + '_c', true) }, nG: { value: ld(gName + '_n') }, nD: { value: ld(dName + '_n') }, gMean: { value: new THREE.Vector3().fromArray(gMean) }, dMean: { value: new THREE.Vector3().fromArray(dMean) }, dScale: { value: opt.scale || 0.28 }, nStr: { value: opt.nStr || 0.9 } };
+  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vWPd;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWPd = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'varying vec3 vWPd;\nuniform sampler2D tG, tD, nG, nD; uniform vec3 gMean, dMean; uniform float dScale, nStr;\nfloat dRoad;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `vec4 spl = texture2D(map, vUv); dRoad = smoothstep(-0.005, 0.035, spl.r - spl.g);
+  vec2 tu = vWPd.xz * dScale; vec3 gc = pow(texture2D(tG, tu).rgb, vec3(2.2)) / gMean, dc = pow(texture2D(tD, tu * 0.85).rgb, vec3(2.2)) / dMean;
+  vec3 det = mix(vec3(1.0), mix(gc, dc, dRoad), 0.82); float far = smoothstep(18.0, 60.0, length(vWPd - cameraPosition));
+  diffuseColor.rgb *= mapTexelToLinear(spl).rgb * mix(det, vec3(1.0), far * 0.6);`)
+      .replace('#include <normal_fragment_maps>', `{ vec2 tu2 = vWPd.xz * dScale; vec3 nm = mix(texture2D(nG, tu2).xyz, texture2D(nD, tu2 * 0.85).xyz, dRoad) * 2.0 - 1.0;
+  nm.xy *= nStr * (1.0 - smoothstep(18.0, 60.0, length(vWPd - cameraPosition)));
+  vec3 wn = normalize(vec3(nm.x, nm.z, nm.y)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`); };
+  mat.customProgramCacheKey = () => 'dground';
+}
 function buildVillage() {
   const W = x => VX + x;
   // ground
   { const c = document.createElement('canvas'); c.width = c.height = 1024; drawVillage(c.getContext('2d'), 1024 / 200, false);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ map: t, roughness: 0.97 })); gnd.rotation.x = -Math.PI / 2; gnd.position.set(VX, 0, 0); gnd.receiveShadow = true; scene.add(gnd);
+    const gm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.97 }); if (!Q.low) detailGround(gm, 'v4grass', 'v4dirt', [0.1595, 0.1188, 0.0457], [0.2429, 0.2029, 0.1486]); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), gm); gnd.rotation.x = -Math.PI / 2; gnd.position.set(VX, 0, 0); gnd.receiveShadow = true; scene.add(gnd);
     const out = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x141a12, roughness: 1 })); out.rotation.x = -Math.PI / 2; out.position.set(VX, -0.5, 0); scene.add(out); }
   const wallM = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0xcfc6b0, roughness: 0.95 });
   const stoneM = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x7a766c, roughness: 1 });
