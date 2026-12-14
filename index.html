@@ -2276,28 +2276,35 @@ function drawVillage(g, s, mini) {
   if (mini) { g.fillStyle = '#8a8a80'; for (const [x, z, w, d] of V4.houses) g.fillRect(P(x - w / 2), P(z - d / 2), w * s, d * s); g.fillStyle = '#b0a890'; g.fillRect(P(-9), P(-73), 18 * s, 10 * s); }
 }
 const vMapImg = document.createElement('canvas'); vMapImg.width = vMapImg.height = 400;
-// v149: tiled CC0 photo textures (Poly Haven) blended over a painted ground map; road = canvas pixels where red > green
-function detailGround(mat, gName, dName, gMean, dMean, opt) {
-  opt = opt || {}; const tl = new THREE.TextureLoader(), ld = (f, srgb) => { const t = tl.load('tex/' + f + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
-  const U = { tG: { value: ld(gName + '_c', true) }, tD: { value: ld(dName + '_c', true) }, nG: { value: ld(gName + '_n') }, nD: { value: ld(dName + '_n') }, gMean: { value: new THREE.Vector3().fromArray(gMean) }, dMean: { value: new THREE.Vector3().fromArray(dMean) }, dScale: { value: opt.scale || 0.28 }, nStr: { value: opt.nStr || 0.9 } };
+// v149/v150: tiled CC0 photo textures (Poly Haven) blended over a painted ground map. Canvas pixel class picks the texture:
+// green (g above r,b) → grn, warm (r > g) → warm, anything neutral/grey → grey. Each entry is [file, linear mean colour].
+const DG_TEX = {};
+function detailGround(mat, grn, warm, grey, opt) {
+  opt = opt || {}; const tl = new THREE.TextureLoader(), ld = f => DG_TEX[f] || (DG_TEX[f] = (() => { const t = tl.load('tex/' + f + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })());
+  const v3 = a => new THREE.Vector3().fromArray(a);
+  const U = { tA: { value: ld(grn[0] + '_c') }, tB: { value: ld(warm[0] + '_c') }, tC: { value: ld(grey[0] + '_c') }, nA: { value: ld(grn[0] + '_n') }, nB: { value: ld(warm[0] + '_n') }, nC: { value: ld(grey[0] + '_n') },
+    mA: { value: v3(grn[1]) }, mB: { value: v3(warm[1]) }, mC: { value: v3(grey[1]) }, dScale: { value: opt.scale || 0.28 }, nStr: { value: opt.nStr || 0.9 }, dAmt: { value: opt.amt || 0.82 } };
   mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec3 vWPd;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWPd = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vWPd;\nuniform sampler2D tG, tD, nG, nD; uniform vec3 gMean, dMean; uniform float dScale, nStr;\nfloat dRoad;\n' + sh.fragmentShader
-      .replace('#include <map_fragment>', `vec4 spl = texture2D(map, vUv); dRoad = smoothstep(-0.005, 0.035, spl.r - spl.g);
-  vec2 tu = vWPd.xz * dScale; vec3 gc = pow(texture2D(tG, tu).rgb, vec3(2.2)) / gMean, dc = pow(texture2D(tD, tu * 0.85).rgb, vec3(2.2)) / dMean;
-  vec3 det = mix(vec3(1.0), mix(gc, dc, dRoad), 0.82); float far = smoothstep(18.0, 60.0, length(vWPd - cameraPosition));
-  diffuseColor.rgb *= mapTexelToLinear(spl).rgb * mix(det, vec3(1.0), far * 0.6);`)
-      .replace('#include <normal_fragment_maps>', `{ vec2 tu2 = vWPd.xz * dScale; vec3 nm = mix(texture2D(nG, tu2).xyz, texture2D(nD, tu2 * 0.85).xyz, dRoad) * 2.0 - 1.0;
+    sh.fragmentShader = 'varying vec3 vWPd;\nuniform sampler2D tA, tB, tC, nA, nB, nC; uniform vec3 mA, mB, mC; uniform float dScale, nStr, dAmt;\nvec3 dW;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `vec4 spl = texture2D(map, vUv);
+  float wB = smoothstep(-0.005, 0.035, spl.r - spl.g), wA = smoothstep(0.0, 0.03, spl.g - max(spl.r, spl.b)) * (1.0 - wB); dW = vec3(wA, wB, max(0.0, 1.0 - wA - wB));
+  vec2 tu = vWPd.xz * dScale; float far = smoothstep(18.0, 60.0, length(vWPd - cameraPosition));
+  vec3 det = dW.x * pow(texture2D(tA, tu).rgb, vec3(2.2)) / mA + dW.y * pow(texture2D(tB, tu * 0.85).rgb, vec3(2.2)) / mB + dW.z * pow(texture2D(tC, tu * 0.7).rgb, vec3(2.2)) / mC;
+  diffuseColor.rgb *= mapTexelToLinear(spl).rgb * mix(vec3(1.0), det, dAmt * (1.0 - far * 0.6));`)
+      .replace('#include <normal_fragment_maps>', `{ vec2 tu2 = vWPd.xz * dScale; vec3 nm = (dW.x * texture2D(nA, tu2).xyz + dW.y * texture2D(nB, tu2 * 0.85).xyz + dW.z * texture2D(nC, tu2 * 0.7).xyz) * 2.0 - 1.0;
   nm.xy *= nStr * (1.0 - smoothstep(18.0, 60.0, length(vWPd - cameraPosition)));
   vec3 wn = normalize(vec3(nm.x, nm.z, nm.y)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`); };
   mat.customProgramCacheKey = () => 'dground';
 }
+const DGT = { grass: ['v4grass', [0.1595, 0.1188, 0.0457]], dirt: ['v4dirt', [0.2429, 0.2029, 0.1486]], sand: ['g_sand', [0.2309, 0.1758, 0.109]], forest: ['g_forest', [0.1533, 0.1077, 0.0612]],
+  gravel: ['g_gravel', [0.3034, 0.2399, 0.1518]], planks: ['g_planks', [0.1228, 0.0899, 0.0609]], asph: ['asph', [0.0207, 0.0211, 0.0182]], conc: ['conc', [0.4907, 0.4907, 0.4907]] };
 function buildVillage() {
   const W = x => VX + x;
   // ground
   { const c = document.createElement('canvas'); c.width = c.height = 1024; drawVillage(c.getContext('2d'), 1024 / 200, false);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-    const gm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.97 }); if (!Q.low) detailGround(gm, 'v4grass', 'v4dirt', [0.1595, 0.1188, 0.0457], [0.2429, 0.2029, 0.1486]); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), gm); gnd.rotation.x = -Math.PI / 2; gnd.position.set(VX, 0, 0); gnd.receiveShadow = true; scene.add(gnd);
+    const gm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.97 }); if (!Q.low) detailGround(gm, DGT.grass, DGT.dirt, DGT.dirt); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), gm); gnd.rotation.x = -Math.PI / 2; gnd.position.set(VX, 0, 0); gnd.receiveShadow = true; scene.add(gnd);
     const out = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x141a12, roughness: 1 })); out.rotation.x = -Math.PI / 2; out.position.set(VX, -0.5, 0); scene.add(out); }
   const wallM = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0xcfc6b0, roughness: 0.95 });
   const stoneM = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x7a766c, roughness: 1 });
@@ -2543,7 +2550,7 @@ function buildMountain() {
   const W = x => MX + x;
   { const c = document.createElement('canvas'); c.width = c.height = 1024; drawMountain(c.getContext('2d'), 1024 / 340, false);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 })); gnd.rotation.x = -Math.PI / 2; gnd.position.set(MX, 0, -70); gnd.receiveShadow = true; scene.add(gnd);
+    const gm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 }); if (!Q.low) detailGround(gm, DGT.forest, DGT.dirt, DGT.asph); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(340, 340), gm); gnd.rotation.x = -Math.PI / 2; gnd.position.set(MX, 0, -70); gnd.receiveShadow = true; scene.add(gnd);
     const out = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ color: 0x10140e, roughness: 1 })); out.rotation.x = -Math.PI / 2; out.position.set(MX, -0.03, -70); scene.add(out); }
   const rock = new THREE.MeshStandardMaterial({ color: 0x2a2c28, roughness: 1, flatShading: true });
   const conc = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x8a8a84, roughness: 0.95 });
@@ -2652,7 +2659,7 @@ function buildPort() {
   { const c = document.createElement('canvas'); c.width = 1024; c.height = 1280; drawPort(c.getContext('2d'), 6.4, false);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
     const geo = new THREE.PlaneGeometry(160, 150), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.75);
-    const gnd = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 })); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0, 15); gnd.receiveShadow = true; scene.add(gnd); }
+    const gm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }); if (!Q.low) detailGround(gm, DGT.asph, DGT.planks, DGT.asph); const gnd = new THREE.Mesh(geo, gm); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0, 15); gnd.receiveShadow = true; scene.add(gnd); }
   // sea
   S6.water = new THREE.Mesh(new THREE.PlaneGeometry(700, 400), new THREE.MeshStandardMaterial({ color: 0x0a1a24, roughness: 0.12, metalness: 0.8, envMap: ENV, envMapIntensity: 1.1 }));
   S6.water.rotation.x = -Math.PI / 2; S6.water.position.set(W(0), -0.9, -260); scene.add(S6.water);
@@ -2735,7 +2742,7 @@ function buildIsland() {
   const W = x => LX + x;
   { const c = document.createElement('canvas'); c.width = 1024; c.height = 1152; drawIsland(c.getContext('2d'), 6.4, false);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(160, 180), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0, 0); gnd.receiveShadow = true; scene.add(gnd); }
+    const gm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); if (!Q.low) detailGround(gm, DGT.grass, DGT.sand, DGT.asph); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(160, 180), gm); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0, 0); gnd.receiveShadow = true; scene.add(gnd); }
   S7.water = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ color: 0x0a1a1c, roughness: 0.12, metalness: 0.8, envMap: ENV, envMapIntensity: 1.1 }));
   S7.water.rotation.x = -Math.PI / 2; S7.water.position.set(W(0), -0.9, 0); scene.add(S7.water);
   const conc = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x8a8a86, roughness: 0.95 }), steel = new THREE.MeshStandardMaterial({ color: 0x8a9098, roughness: 0.45, metalness: 0.8, envMap: ENV, envMapIntensity: 0.5 });
@@ -2890,7 +2897,7 @@ function buildBase() {
   const W = x => GX9 + x;
   { const c = document.createElement('canvas'); c.width = 1080; c.height = 1140; drawBase(c.getContext('2d'), 6, false);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(180, 190), new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 })); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0, -5); gnd.receiveShadow = true; scene.add(gnd); }
+    const gm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 }); if (!Q.low) detailGround(gm, DGT.gravel, DGT.dirt, DGT.asph); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(180, 190), gm); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0, -5); gnd.receiveShadow = true; scene.add(gnd); }
   const conc = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x8a8a80, roughness: 0.95 }), olive = new THREE.MeshStandardMaterial({ color: 0x4a5236, roughness: 0.8, metalness: 0.2 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x7a8088, roughness: 0.45, metalness: 0.8, envMap: ENV, envMapIntensity: 0.5 }), dark = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.6, metalness: 0.5 });
   const sand = new THREE.MeshStandardMaterial({ color: 0x8a7a56, roughness: 1 });
@@ -2974,7 +2981,7 @@ function buildRoof() {
   const W = x => FX10 + x;
   { const c = document.createElement('canvas'); c.width = 840; c.height = 840; drawRoof(c.getContext('2d'), 12, false);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 })); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0.01, 0); gnd.receiveShadow = true; scene.add(gnd); }
+    const gm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }); if (!Q.low) detailGround(gm, DGT.conc, DGT.conc, DGT.conc, { amt: 0.7 }); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), gm); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0.01, 0); gnd.receiveShadow = true; scene.add(gnd); }
   const conc = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0x8a8a84, roughness: 0.95 }), steel = new THREE.MeshStandardMaterial({ color: 0x7a8088, roughness: 0.45, metalness: 0.8, envMap: ENV, envMapIntensity: 0.5 }), dark = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.6, metalness: 0.5 });
   // building body below the roof edge + parapet
   aBox(72, 60, 72, conc, W(0), -30.2, 0, false, true);
