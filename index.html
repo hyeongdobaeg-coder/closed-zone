@@ -2297,8 +2297,36 @@ function detailGround(mat, grn, warm, grey, opt) {
   vec3 wn = normalize(vec3(nm.x, nm.z, nm.y)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }`); };
   mat.customProgramCacheKey = () => 'dground';
 }
+// v151: world-space triplanar photo detail (CC0 plaster) for every painted-wall material (aptWallTex) — walls of houses, apartments, station, base, roof
+function detailTri(mat, tx, opt) {
+  opt = opt || {}; const tl = new THREE.TextureLoader(), ld = f => DG_TEX[f] || (DG_TEX[f] = (() => { const t = tl.load('tex/' + f + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })());
+  const U = { tW: { value: ld(tx[0] + '_c') }, nW: { value: ld(tx[0] + '_n') }, mW: { value: new THREE.Vector3().fromArray(tx[1]) }, wScale: { value: opt.scale || 0.45 }, wAmt: { value: opt.amt || 0.75 }, wN: { value: opt.nStr || 0.7 } };
+  const prev = mat.onBeforeCompile && Object.prototype.hasOwnProperty.call(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
+  mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vWPt, vWNt;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWPt = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNt = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = 'varying vec3 vWPt, vWNt;\nuniform sampler2D tW, nW; uniform vec3 mW; uniform float wScale, wAmt, wN;\nvec3 tBw;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  { vec3 bw = pow(abs(vWNt), vec3(4.0)); tBw = bw / (bw.x + bw.y + bw.z); vec3 p = vWPt * wScale; float far = smoothstep(14.0, 45.0, length(vWPt - cameraPosition));
+    vec3 det = (tBw.x * pow(texture2D(tW, p.zy).rgb, vec3(2.2)) + tBw.y * pow(texture2D(tW, p.xz).rgb, vec3(2.2)) + tBw.z * pow(texture2D(tW, p.xy).rgb, vec3(2.2))) / mW;
+    diffuseColor.rgb *= mix(vec3(1.0), det, wAmt * (1.0 - far * 0.7)); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 p = vWPt * wScale; float k = wN * (1.0 - smoothstep(14.0, 45.0, length(vWPt - cameraPosition)));
+    vec3 a = texture2D(nW, p.zy).xyz * 2.0 - 1.0, b = texture2D(nW, p.xz).xyz * 2.0 - 1.0, c = texture2D(nW, p.xy).xyz * 2.0 - 1.0;
+    vec3 wn = normalize(vWNt + k * (tBw.x * vec3(0.0, a.y, a.x) + tBw.y * vec3(b.x, 0.0, b.y) + tBw.z * vec3(c.x, c.y, 0.0)));
+    normal = normalize(normal + (viewMatrix * vec4(wn - vWNt, 0.0)).xyz); }`); };
+  const pk = mat.customProgramCacheKey && Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dtri'; mat.userData.dt = 1; mat.needsUpdate = true;
+}
+// patch every material that uses the painted wall / floor canvases (they are created all over the stage builders)
+function detailPass() {
+  if (Q.low) return;
+  scene.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) { if (!m || !m.isMeshStandardMaterial || m.userData.dt) continue;
+      if (m.map === aptWallTex) detailTri(m, DGT.plaster);
+      else if (m.map === aptFloorTex) { detailGround(m, DGT.tiles, DGT.tiles, DGT.tiles, { amt: 0.7 }); m.userData.dt = 1; m.needsUpdate = true; } } });
+}
 const DGT = { grass: ['v4grass', [0.1595, 0.1188, 0.0457]], dirt: ['v4dirt', [0.2429, 0.2029, 0.1486]], sand: ['g_sand', [0.2309, 0.1758, 0.109]], forest: ['g_forest', [0.1533, 0.1077, 0.0612]],
-  gravel: ['g_gravel', [0.3034, 0.2399, 0.1518]], planks: ['g_planks', [0.1228, 0.0899, 0.0609]], asph: ['asph', [0.0207, 0.0211, 0.0182]], conc: ['conc', [0.4907, 0.4907, 0.4907]] };
+  gravel: ['g_gravel', [0.3034, 0.2399, 0.1518]], planks: ['g_planks', [0.1228, 0.0899, 0.0609]], asph: ['asph', [0.0207, 0.0211, 0.0182]], conc: ['conc', [0.4907, 0.4907, 0.4907]], plaster: ['g_plaster', [0.4152, 0.3736, 0.3582]], tiles: ['g_tiles', [0.0715, 0.0605, 0.042]] };
 function buildVillage() {
   const W = x => VX + x;
   // ground
@@ -2823,7 +2851,7 @@ function buildLab() {
   const W = x => LX8 + x;
   { const c = document.createElement('canvas'); c.width = 960; c.height = 992; drawLab(c.getContext('2d'), 8, false);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
-    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(120, 124), new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0.2, envMap: ENV, envMapIntensity: 0.35 })); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0.01, 0); gnd.receiveShadow = true; scene.add(gnd);
+    const gm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, metalness: 0.2, envMap: ENV, envMapIntensity: 0.35 }); if (!Q.low) detailGround(gm, DGT.tiles, DGT.tiles, DGT.tiles, { amt: 0.55, scale: 0.4 }); const gnd = new THREE.Mesh(new THREE.PlaneGeometry(120, 124), gm); gnd.rotation.x = -Math.PI / 2; gnd.position.set(W(0), 0.01, 0); gnd.receiveShadow = true; scene.add(gnd);
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(120, 124), new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.9, side: THREE.DoubleSide })); ceil.rotation.x = Math.PI / 2; ceil.position.set(W(0), H8, 0); scene.add(ceil); }
   const wm = new THREE.MeshStandardMaterial({ map: aptWallTex, color: 0xb8bcbc, roughness: 0.75 }), dark = new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.5, metalness: 0.6 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x8a9098, roughness: 0.35, metalness: 0.85, envMap: ENV, envMapIntensity: 0.5 });
@@ -5545,7 +5573,7 @@ function start(n) {
   music.on = true; startMusic();
   state.hell = hellPick(); state.hpPrev = null;
   CUT.on = false; CUT.done = null; $('cutFx').hidden = true;
-  reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); if (n === 5) setupStage5(); if (n === 6) setupStage6(); if (n === 7) setupStage7(); if (n === 8) setupStage8(); if (n === 9) setupStage9(); if (n === 10) setupStage10(); spawnStageBarrels(n); updateHud(true);
+  reset(); state.stage = n; if (n === 2) setupStage2(); if (n === 3) setupStage3(); if (n === 4) setupStage4(); if (n === 5) setupStage5(); if (n === 6) setupStage6(); if (n === 7) setupStage7(); if (n === 8) setupStage8(); if (n === 9) setupStage9(); if (n === 10) setupStage10(); spawnStageBarrels(n); detailPass(); updateHud(true);
   $('screen').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('prompt').hidden = true; $('reload').hidden = true;
   $('hurt').style.opacity = 0;
   state.mode = 'play';
