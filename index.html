@@ -3612,8 +3612,8 @@ function updateStage7(dt) {
   $('gasFx').style.opacity = Math.min(0.9, (S7.filter < 30 ? (30 - S7.filter) / 30 * 0.75 : 0) + (S7.inCloud ? 0.45 : 0));
 }
 // ---------- realistic street props (Poly Haven CC0, simplified + webp in models/props.json); loaded after the game starts, instanced ----------
-const PROP_H = { barrier: 0.95, hydrant: 0.85, ubox: 1.5, barrel: 1.0, trash: 1.0, bag: 0.6, box: 0.5, crate: 0.75, jerry: 0.5, ccar: 1.5, tyre: 0.45 };
-const PROP_COL = { barrier: 1, hydrant: 1, ubox: 1, barrel: 1, trash: 1, crate: 1, ccar: 1, box: 1, tyre: 1, jerry: 1 }; // v136 (person): boxes, tyres, jerrycans block too (bags stay walk-through)
+const PROP_H = { barrier: 0.95, hydrant: 0.85, ubox: 1.5, barrel: 1.0, trash: 1.0, bag: 0.6, box: 0.5, crate: 0.75, jerry: 0.5, ccar: 1.5, tyre: 0.45, boulder: 1.5, stump: 0.6, log: 0.75, rock: 0.45 };
+const PROP_COL = { barrier: 1, hydrant: 1, ubox: 1, barrel: 1, trash: 1, crate: 1, ccar: 1, box: 1, tyre: 1, jerry: 1, boulder: 1, stump: 1, log: 1 }; // v136 (person): boxes, tyres, jerrycans block too (bags stay walk-through)
 function loadProps() {
   if (!THREE.GLTFLoader) return;
   fetch('models/props.json').then(r => r.json()).then(async j => {
@@ -3629,7 +3629,7 @@ function loadProps() {
       P[k] = { parts, w: sz.x * s, d: sz.z * s };
     }
     placeProps(P);
-  }).catch(() => {});
+  }).catch(e => console.warn('props', e));
 }
 function placeProps(P) {
   const list = {}; const put = (k, x, z, ry, col) => { const p = P[k]; if (!p) return false; const c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), w = p.w * c + p.d * sn, d = p.w * sn + p.d * c;
@@ -3657,6 +3657,12 @@ function placeProps(P) {
   // port (stage 6): crates and barrels on the container yard, tyres as fenders
   for (let k = 0; k < 30; k++) { const x = PX + rr(-76, 76), z = rr(-56, 70); if (Math.abs(x - PX) < 12 && z < -36) continue; const q = R(); put(q < 0.45 ? 'crate' : q < 0.65 ? 'box' : q < 0.8 ? 'tyre' : 'barrel', x, z, rr(0, 6)); }
   for (let x = -70; x <= 70; x += 12) if (Math.abs(x) > 10) put('tyre', PX + x, -59.4, Math.PI / 2, 0);
+  // v154: CC0 Poly Haven boulders, stumps, fallen logs and rocks (high-poly scans cut to ~1.5k tris with the detail baked into normal maps) for the outdoor nature stages
+  const nat = (cx, n, ok) => { for (const [k, c] of [['boulder', n[0]], ['stump', n[1]], ['log', n[2]], ['rock', n[3]]]) for (let i = 0, t = 0; i < c && t < c * 8; t++) { const x = cx + rr(-80, 80), z = rr(ok.z0, ok.z1); if (!ok.f(x - cx, z)) continue; if (put(k, x, z, rr(0, 6))) i++; } };
+  const inPad = (x, z) => V4.paddies.some(([x0, x1, z0, z1]) => x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1);
+  nat(VX, [10, 8, 6, 22], { z0: -82, z1: 74, f: (x, z) => Math.abs(x) > 5 && Math.abs(z) > 5 && !inPad(x, z) && !(Math.abs(x) < 17 && z < -40) && Math.hypot(x - LZX, z - LZZ) > 12 });
+  nat(MX, [18, 12, 10, 26], { z0: -58, z1: 84, f: (x, z) => !(x > -14 && x < 4) && !(x > 10 && x < 76 && z > -50 && z < 34) });
+  nat(LX, [12, 6, 8, 22], { z0: -54, z1: 86, f: (x, z) => Math.abs(x) > 6 && Math.abs(z) > 6 });
   // build instanced meshes
   const m4 = new THREE.Matrix4(), q4 = new THREE.Matrix4();
   for (const [k, arr] of Object.entries(list)) for (const part of P[k].parts) {
