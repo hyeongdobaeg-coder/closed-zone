@@ -1504,11 +1504,46 @@ function hitFlash(z, k) {
   z.flash = Math.max(z.flash || 0, k || 0.1);
 }
 function updateFlashes(dt) {
+  for (const z of zombies) if (z.zU && !z.dead) z.zU.zInv.value.copy(z.h.g.matrixWorld).invert();
   for (const z of zombies) { if (!z.fm || z.flash === undefined) continue;
     if (z.flash > 0) { z.flash -= dt; const t = Math.max(0, z.flash) / 0.1; for (const m of z.fm) m.emissive.copy(m.userData.e0).lerp(FLASHC, Math.min(1, t) * 0.85); }
     else { for (const m of z.fm) m.emissive.copy(m.userData.e0); z.flash = undefined; } }
 }
 const FLASHC = new THREE.Color(1, 0.92, 0.85);
+// v153: zombie skin shader — blotchy grime, wet blood drool down the chest, and bullet wounds that stay where they were hit
+// (positions kept in the zombie's own root space, so wounds ride along with the walking body). Own material copies per zombie.
+const ZW_MAX = 6;
+function zSkin(z) {
+  if (Q.low || !z.h.real) return;
+  const U = { zInv: { value: new THREE.Matrix4() }, zW: { value: Array.from({ length: ZW_MAX }, () => new THREE.Vector4()) }, zN: { value: 0 }, zSeed: { value: Math.random() * 50 } };
+  z.zU = U; z.wi = 0; z.fm = [];
+  z.h.g.traverse(o => { if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial || o.material.name === 'Eye') return;
+    const m = o.material.clone(); o.material = m; if (m.emissive) { m.userData.e0 = m.emissive.clone(); z.fm.push(m); }
+    m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+      sh.vertexShader = 'uniform mat4 zInv; varying vec3 vZR;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvZR = (zInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = `uniform vec4 zW[${ZW_MAX}]; uniform int zN; uniform float zSeed; varying vec3 vZR; float zMask, zG;
+float zH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float zNz(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(zH(i), zH(i + vec3(1, 0, 0)), f.x), mix(zH(i + vec3(0, 1, 0)), zH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(zH(i + vec3(0, 0, 1)), zH(i + vec3(1, 0, 1)), f.x), mix(zH(i + vec3(0, 1, 1)), zH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+` + sh.fragmentShader
+        .replace('#include <map_fragment>', `#include <map_fragment>
+  { vec3 q = vZR + zSeed; zG = zNz(q * 5.0) * 0.6 + zNz(q * 17.0) * 0.4; diffuseColor.rgb *= mix(0.55, 1.05, zG);
+    float drip = smoothstep(0.62, 0.85, zNz(vec3(vZR.x * 16.0, vZR.y * 1.8, vZR.z * 16.0) + zSeed)) * smoothstep(0.85, 1.45, vZR.y) * smoothstep(-0.02, 0.06, vZR.z);
+    zMask = drip * 0.8;
+    for (int i = 0; i < ${ZW_MAX}; i++) { if (i >= zN) break; vec4 w = zW[i]; float a = atan(vZR.x, vZR.z) - w.x; a = abs(mod(a + 3.14159, 6.28318) - 3.14159);
+      float d = length(vec2(vZR.y - w.y, a * 0.2)) + (zNz(vZR * 40.0 + float(i)) - 0.5) * 0.035;
+      zMask = max(zMask, 1.0 - smoothstep(w.z * 0.45, w.z, d)); }
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.004, 0.003) * (0.6 + zG * 0.6), zMask * 0.92); }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor * mix(0.8, 1.0, zG), 0.18, zMask);`); };
+    m.customProgramCacheKey = () => 'zskin'; });
+}
+// a bullet/blade hit at world point p leaves a wound (oldest replaced once ZW_MAX are used)
+function zWound(z, p, r) {
+  if (!z.zU || !p) return; z.h.g.updateMatrixWorld(); const q = p.clone().applyMatrix4(tmpM4.copy(z.h.g.matrixWorld).invert());
+  const w = z.zU.zW.value[z.wi % ZW_MAX]; w.set(Math.atan2(q.x, q.z), clamp(q.y, 0.2, 1.75), r || 0.09, 0); z.wi++; z.zU.zN.value = Math.min(ZW_MAX, z.wi);
+}
+const tmpM4 = new THREE.Matrix4();
 function spawnZombie(pos) {
   if (MODELS.walker) {
     const h = zombieVisual(); h.g.position.copy(pos); h.g.scale.setScalar(rand(0.93, 1.06)); scene.add(h.g);
@@ -1517,7 +1552,7 @@ function spawnZombie(pos) {
     if (h.model === 'zpump' && !z.boss) { z.hp = 6; z.speed = rand(1.9, 2.3); }
     if (state.stage === 7 && !ZFORCE_COP && !ZFORCE_MODEL && !ZPLAIN && h.real && !z.kind && Math.random() < 0.25) gasify(z);
     if (state.stage === 9 && !ZFORCE_COP && !ZFORCE_MODEL && !ZPLAIN && h.real && z.kind !== 'crawl' && z.kind !== 'tank' && !z.soldier && Math.random() < 0.5) soldierize(z);
-    zombies.push(z); return z;
+    zSkin(z); zombies.push(z); return z;
   }
   const skin = pick(zSkins), shirt = pick(zShirts);
   const h = rig({ female: Math.random() < 0.35, skin, top: shirt, sleeve: Math.random() < 0.5 ? skin : shirt, bottom: pick(zPants), shoe: zPants[0], hair: pick(zHair), eye: eyeMat });
@@ -4616,7 +4651,7 @@ function meleeDamage(step) {
     const dx = z.pos.x - player.pos.x, dz = z.pos.z - player.pos.z, d = Math.hypot(dx, dz);
     if (d > range || (d > 1.0 && (dx * fx + dz * fz) / d < 0.4)) continue;
     if (z.sleep) { z.sleep = false; z.hp = 0; quiet++; }
-    z.hp -= dmg * ATK(); z.alert = 8; n++; hitFlash(z, step === 2 ? 0.14 : 0.1);
+    z.hp -= dmg * ATK(); z.alert = 8; n++; zWound(z, new V3(player.pos.x, 0, player.pos.z).lerp(z.pos, 0.9).setY(rand(0.9, 1.5)), 0.16); hitFlash(z, step === 2 ? 0.14 : 0.1);
     const hp = new V3(z.pos.x, 1.3, z.pos.z); blood(hp, 10); sparks(hp, step === 2 ? 4 : 6);
     const nx = d > 0.01 ? dx / d : fx, nz = d > 0.01 ? dz / d : fz;
     if (z.hp <= 0) { z.fly = new V3(nx * push * 1.3, 0, nz * push * 1.3); killZombie(z, null); killed++; }
@@ -4664,7 +4699,7 @@ function shoot() {
   if (tgt) {
     const end = aim.point; tracer(origin, end);
     const head = aim.head; crossHit(head);
-    tgt.hp -= (head ? 3 : 1) * ATK(); tgt.alert = 8; hitFlash(tgt, head ? 0.12 : 0.08); if (tgt.h.real && tgt.hp > 0 && !tgt.boss && tgt.punchT <= 0 && tgt.h.rec.actions.HitRecieve) { tgt.h.rec.cur = null; fadeTo(tgt.h.rec, 'HitRecieve', 0.06, true); tgt.punchT = 0.45; } blood(end, head ? 10 : 5); sfx.hit();
+    tgt.hp -= (head ? 3 : 1) * ATK(); tgt.alert = 8; zWound(tgt, end, head ? 0.07 : 0.09); hitFlash(tgt, head ? 0.12 : 0.08); if (tgt.h.real && tgt.hp > 0 && !tgt.boss && tgt.punchT <= 0 && tgt.h.rec.actions.HitRecieve) { tgt.h.rec.cur = null; fadeTo(tgt.h.rec, 'HitRecieve', 0.06, true); tgt.punchT = 0.45; } blood(end, head ? 10 : 5); sfx.hit();
     tmp.set(tgt.pos.x - player.pos.x, 0, tgt.pos.z - player.pos.z).normalize().multiplyScalar(tgt.boss ? 0.04 : 0.35); tgt.pos.add(tmp);
     if (tgt.hp <= 0) killZombie(tgt, head ? '헤드샷' : null);
   } else {
@@ -4688,7 +4723,7 @@ function shotgunBlast(origin) {
   }
   if (hitMap.size) crossHit(false);
   for (const [z, dmg] of hitMap) {
-    z.hp -= dmg * ATK(); z.alert = 8; hitFlash(z, 0.12); blood(new V3(z.pos.x, 1.2, z.pos.z), 4 + dmg * 3); sfx.hit();
+    z.hp -= dmg * ATK(); z.alert = 8; hitFlash(z, 0.12); zWound(z, new V3(origin.x, rand(0.9, 1.5), origin.z).lerp(z.pos, 0.97).setY(rand(0.8, 1.5)), 0.1 + dmg * 0.03); blood(new V3(z.pos.x, 1.2, z.pos.z), 4 + dmg * 3); sfx.hit();
     tmp.set(z.pos.x - player.pos.x, 0, z.pos.z - player.pos.z).normalize().multiplyScalar(z.boss ? 0.15 : Math.min(2.2, 0.4 * dmg)); z.pos.add(tmp); collide(z.pos, 0.4); if (!z.boss) z.stun = Math.max(z.stun || 0, 0.5);
     if (z.hp <= 0) killZombie(z, dmg >= 4 ? '산탄 직격' : null);
   }
@@ -5681,7 +5716,7 @@ window.hitFlash = hitFlash;
 window.__light = (x, z) => { const l = new THREE.PointLight(0xfff0dd, 6, 12, 1.5); l.position.set(x, 2.6, z); scene.add(l); };
 window.__sfx = () => sfx;
 window.__mus = () => ({ cur: trkCur, loaded: Object.keys(trk), gains: Object.fromEntries(Object.entries(trk).map(([k, g]) => [k, +g.gain.value.toFixed(2)])), ac: AC && AC.state });
-window.__game = { FPS, CUT, boardTrain, stage2Clear, stage4Clear, stage5Clear, boardBoat, stage7Clear, stage8Clear, stage9Clear, explodeBarrel, spawnStageBarrels, P, setWeapon, dogRig, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY };
+window.__game = { FPS, CUT, boardTrain, stage2Clear, stage4Clear, stage5Clear, boardBoat, stage7Clear, stage8Clear, stage9Clear, explodeBarrel, spawnStageBarrels, P, setWeapon, dogRig, stage10Clear, endingFinish, S10, FX10, setupStage10, spawnMother, startPhase2, startPhase3, hitEgg, S9, GX9, L9, setupStage9, insertFuses, spawnJuggernaut, turretFire, basePower, car, S8, LX8, L8, setupStage8, insertDrives, spawnAlpha, spawnCrawler, revive, S7, LX, L7, setupStage7, insertCards, spawnExperiment, gasCloud, S4, loadHeliModel, spawnBoss, spawnFarmerBoss, spawnDrowned, S6, PX, setupStage6, explodeBarrel, S5, MX, MZT, MZE, setupStage5, toggleLight, startGen, powerStation, S4, VX, setupStage4, S3, setupStage3, start, spawnDog, setInside, killZombie, spawnZombie, vmFx, aimRay, camera, state, player, car, zombies, pickups, scene, renderer, SAMPLES, APT, cam, doAction, rideTo, currentAction, win, gameOver, QUALITY, zWound };
 window.__remix = { QUALITY, loadPhotorealEnv, applyEnv, showCombo, flashCrit, rollDust, blood, sparks, slashTrail };
 })();
 </script>
