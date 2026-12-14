@@ -2300,14 +2300,15 @@ function detailGround(mat, grn, warm, grey, opt) {
 // v151: world-space triplanar photo detail (CC0 plaster) for every painted-wall material (aptWallTex) — walls of houses, apartments, station, base, roof
 function detailTri(mat, tx, opt) {
   opt = opt || {}; const tl = new THREE.TextureLoader(), ld = f => DG_TEX[f] || (DG_TEX[f] = (() => { const t = tl.load('tex/' + f + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })());
-  const U = { tW: { value: ld(tx[0] + '_c') }, nW: { value: ld(tx[0] + '_n') }, mW: { value: new THREE.Vector3().fromArray(tx[1]) }, wScale: { value: opt.scale || 0.45 }, wAmt: { value: opt.amt || 0.75 }, wN: { value: opt.nStr || 0.7 } };
+  const U = { tW: { value: ld(tx[0] + '_c') }, nW: { value: ld(tx[0] + '_n') }, mW: { value: new THREE.Vector3().fromArray(tx[1]) }, wScale: { value: opt.scale || 0.45 }, wAmt: { value: opt.amt || 0.75 }, wN: { value: opt.nStr || 0.7 }, wLum: { value: opt.lum ? 1 : 0 } };
   const prev = mat.onBeforeCompile && Object.prototype.hasOwnProperty.call(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
   mat.onBeforeCompile = (sh, r) => { if (prev) prev.call(mat, sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec3 vWPt, vWNt;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWPt = (modelMatrix * vec4(transformed, 1.0)).xyz; vWNt = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = 'varying vec3 vWPt, vWNt;\nuniform sampler2D tW, nW; uniform vec3 mW; uniform float wScale, wAmt, wN;\nvec3 tBw;\n' + sh.fragmentShader
+    sh.fragmentShader = 'varying vec3 vWPt, vWNt;\nuniform sampler2D tW, nW; uniform vec3 mW; uniform float wScale, wAmt, wN, wLum;\nvec3 tBw;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
   { vec3 bw = pow(abs(vWNt), vec3(4.0)); tBw = bw / (bw.x + bw.y + bw.z); vec3 p = vWPt * wScale; float far = smoothstep(14.0, 45.0, length(vWPt - cameraPosition));
     vec3 det = (tBw.x * pow(texture2D(tW, p.zy).rgb, vec3(2.2)) + tBw.y * pow(texture2D(tW, p.xz).rgb, vec3(2.2)) + tBw.z * pow(texture2D(tW, p.xy).rgb, vec3(2.2))) / mW;
+    det = mix(det, vec3(dot(det * mW, vec3(0.2126, 0.7152, 0.0722)) / dot(mW, vec3(0.2126, 0.7152, 0.0722))), wLum);
     diffuseColor.rgb *= mix(vec3(1.0), det, wAmt * (1.0 - far * 0.7)); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { vec3 p = vWPt * wScale; float k = wN * (1.0 - smoothstep(14.0, 45.0, length(vWPt - cameraPosition)));
@@ -2323,10 +2324,15 @@ function detailPass() {
   scene.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of ms) { if (!m || !m.isMeshStandardMaterial || m.userData.dt) continue;
       if (m.map === aptWallTex) detailTri(m, DGT.plaster);
+      else if (m === barrelMat) detailTri(m, DGT.rpaint, { scale: 1.1, amt: 0.85 });
+      else if (m === wreckMat) detailTri(m, DGT.rust, { scale: 0.7, amt: 0.85, lum: 1 });
+      else if (m === aptMats.steel) detailTri(m, DGT.plate, { scale: 0.9, amt: 0.6, lum: 1 });
+      else if (m === aptMats.dark) detailTri(m, DGT.rust, { scale: 0.8, amt: 0.5, lum: 1 });
+      else if (m === aptMats.wood || m === aptMats.card) detailTri(m, DGT.planks, { scale: 0.8, amt: 0.75, lum: 1 });
       else if (m.map === aptFloorTex) { detailGround(m, DGT.tiles, DGT.tiles, DGT.tiles, { amt: 0.7 }); m.userData.dt = 1; m.needsUpdate = true; } } });
 }
 const DGT = { grass: ['v4grass', [0.1595, 0.1188, 0.0457]], dirt: ['v4dirt', [0.2429, 0.2029, 0.1486]], sand: ['g_sand', [0.2309, 0.1758, 0.109]], forest: ['g_forest', [0.1533, 0.1077, 0.0612]],
-  gravel: ['g_gravel', [0.3034, 0.2399, 0.1518]], planks: ['g_planks', [0.1228, 0.0899, 0.0609]], asph: ['asph', [0.0207, 0.0211, 0.0182]], conc: ['conc', [0.4907, 0.4907, 0.4907]], plaster: ['g_plaster', [0.4152, 0.3736, 0.3582]], tiles: ['g_tiles', [0.0715, 0.0605, 0.042]] };
+  gravel: ['g_gravel', [0.3034, 0.2399, 0.1518]], planks: ['g_planks', [0.1228, 0.0899, 0.0609]], asph: ['asph', [0.0207, 0.0211, 0.0182]], conc: ['conc', [0.4907, 0.4907, 0.4907]], plaster: ['g_plaster', [0.4152, 0.3736, 0.3582]], tiles: ['g_tiles', [0.0715, 0.0605, 0.042]], rpaint: ['g_rpaint', [0.1637, 0.0427, 0.0216]], rust: ['g_rust', [0.4209, 0.2941, 0.1373]], plate: ['g_plate', [0.046, 0.0301, 0.0088]] };
 function buildVillage() {
   const W = x => VX + x;
   // ground
