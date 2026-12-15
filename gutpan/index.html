@@ -78,6 +78,21 @@ button:active{transform:scale(.97)}
 .topbar{display:flex;align-items:center;gap:8px;height:40px}
 .pill{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 3px;background:#12091ed9;border:1.5px solid #f2c14e66;border-radius:999px;font:900 17px 'Noto Sans KR',sans-serif;color:#fff}
 .pill img{height:30px;width:auto;border-radius:50%}
+#title.v2{padding:0;justify-content:center;align-items:center;background:url(img/start_bg.jpg) center/cover #170c26}
+#title.v2 .home{display:none}
+.home2{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.h2box{position:relative;width:min(100vw,calc(100vh*941/1672));width:min(100vw,calc(100dvh*941/1672));aspect-ratio:941/1672;flex:none}
+.h2img{display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
+.h2box .hot{position:absolute;min-height:0;padding:0;margin:0;background:transparent;border:0;border-radius:14px;-webkit-tap-highlight-color:transparent;box-shadow:none}
+.h2box .hot.rd{border-radius:50%}
+.h2box .hot:active{background:#fff2}
+.h2num{position:absolute;display:flex;align-items:center;justify-content:flex-end;padding-right:1%;background:#0e0a0c;border-radius:4px;font:900 clamp(12px,4.2vw,20px) 'Noto Sans KR',sans-serif;color:#fff;pointer-events:none}
+.h2heart{position:absolute;display:flex;align-items:center;gap:4px;min-height:0;height:auto;padding:3px 10px 3px 8px;background:#12091ed9;border:1.5px solid #ff7a9a88;border-radius:999px;font:900 15px 'Noto Sans KR',sans-serif;color:#fff;width:auto}
+.h2heart b{color:#ff5a7a;font-size:17px;line-height:1}.h2heart small{font:700 11px 'Noto Sans KR',sans-serif;color:#ffd0da}
+.h2song{position:absolute;display:flex;align-items:center;justify-content:center;min-height:0;padding:0 8px;background:#1a0b24cc;border:1.5px solid #f2c14e99;border-radius:999px;color:#ffe9b0;font:700 clamp(11px,3.3vw,15px) 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden}
+.h2song span{overflow:hidden;text-overflow:ellipsis}
+.h2badge{position:absolute;right:6%;top:4%;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e0412f;color:#fff;font:900 11px/18px 'Noto Sans KR',sans-serif;font-style:normal;display:none}
+.h2badge.on{display:block}
 .hpill{min-height:0;padding:0 10px 0 8px;gap:4px;font:900 17px 'Noto Sans KR',sans-serif;color:#fff;background:#12091ed9}
 .hico{color:#ff5a7a;font-size:20px;line-height:1}
 .hpill small{font:700 12px 'Noto Sans KR',sans-serif;color:#ffd0da}
@@ -148,7 +163,26 @@ button:active{transform:scale(.97)}
 <button id="pbtn" aria-label="잠깐 멈춤">❚❚</button>
 <div id="toast" role="status"></div>
 
-<section class="ov on" id="title">
+<section class="ov on v2" id="title">
+<div class="home2" id="home2">
+  <div class="h2box" id="h2box">
+   <img class="h2img" src="img/start.jpg" alt="용한 굿판, 무당 리듬게임. 무당과 달걀귀신, 물귀신, 처녀귀신, 도깨비 대장">
+   <h1 class="vh">용한 굿판 · 무당 리듬게임</h1>
+   <span class="h2num" id="w2gold" style="left:20%;top:1.7%;width:13.8%;height:2.6%">0</span>
+   <span class="h2num" id="w2gem" style="left:64.1%;top:1.7%;width:11.2%;height:2.6%">0</span>
+   <button class="hot" data-to="bshop" aria-label="금화 더 받기" style="left:34.5%;top:1.2%;width:6.6%;height:3.6%"></button>
+   <button class="hot" data-to="bshop" aria-label="보석 더 받기" style="left:75.6%;top:1.2%;width:6.6%;height:3.6%"></button>
+   <button class="hot" data-to="bset" aria-label="설정" style="left:86.9%;top:.6%;width:9%;height:4.9%"></button>
+   <button class="h2heart" id="h2heart" aria-label="하트" style="left:12.5%;top:5.9%"><b>♥</b><span id="h2hnum">3</span><small id="h2htime"></small></button>
+   <button class="h2song" id="h2song" style="left:32%;top:62.6%;width:36%;height:3.6%"><span id="h2sname"></span></button>
+   <button class="hot" data-to="go" aria-label="게임 시작" style="left:16%;top:67.6%;width:69%;height:9.6%"></button>
+   <button class="hot rd" data-to="bmode" aria-label="게임 모드, 곡 선택" style="left:3.2%;top:80.4%;width:18.1%;height:10.2%"></button>
+   <button class="hot rd" data-to="brank" aria-label="랭킹" style="left:22.8%;top:80.4%;width:18.1%;height:10.2%"></button>
+   <button class="hot rd" data-to="bach" aria-label="보상함" style="left:42.5%;top:80.4%;width:18.1%;height:10.2%"><i class="h2badge" id="h2badge"></i></button>
+   <button class="hot rd" data-to="bshop" aria-label="상점" style="left:61.6%;top:80.4%;width:18.1%;height:10.2%"></button>
+   <button class="hot rd" data-to="bset" aria-label="설정" style="left:80.2%;top:80.4%;width:18.1%;height:10.2%"></button>
+  </div>
+ </div>
  <div class="home" id="home">
   <div class="topbar">
    <button class="pill hpill" id="bheart" aria-label="하트"><b class="hico">♥</b><span id="hnum">3</span><small id="htime"></small></button>
@@ -205,6 +239,7 @@ button:active{transform:scale(.97)}
       <button id="m1" aria-pressed="false">연습 굿</button>
     </div>
     <p class="small" id="mdesc"></p>
+    <div class="seg" role="group" aria-label="난이도"><button id="dd0">쉬움</button><button id="dd1">보통</button><button id="dd2">어려움</button></div>
     <div class="songs" id="songs" role="group" aria-label="곡 고르기"></div>
     <button id="mdone">이 곡으로 하기</button>
   </div>
@@ -295,7 +330,7 @@ button:active{transform:scale(.97)}
       <li><strong>쿵푸 장터 · 몽이의 장난 · 산사의 종소리 · 북의 폭풍 · 메리 메리 크리스마스 · 오늘도 이상 무 · 진상 진상:</strong> 만든 분이 일레븐랩스로 직접 만든 곡이에요. 게임에 맞게 길이를 다듬고, 음 높이는 그대로 둔 채 1.25배 빠르게 틀어요.</li>
       <li><strong>효과음:</strong> 두드릴 때 나는 소리는 곡에 맞춰 네 가지(굿판 소리, 댄스 드럼, 크리스마스 방울, 통통 튀는 소리)로 나뉘고, 모두 코드로 합성했어요.</li>
       <li><strong>대표 그림:</strong> 만든 분이 직접 준비한 「용한 굿판」 그림이에요.</li>
-      <li><strong>시작 화면:</strong> 제목, 귀신, 게임 시작 버튼, 메뉴 버튼, 아래 띠, 금화·보석 아이콘은 만든 분이 직접 준비한 시작 화면 디자인에서 잘라 썼어요. 가운데 무당 옷 입은 몽이는 코드로 직접 그렸어요.</li>
+      <li><strong>시작 화면:</strong> 만든 분이 직접 준비한 「용한 굿판」 시작 화면 그림을 그대로 쓰고, 금화·보석 숫자와 하트, 지금 고른 곡만 그 위에 얹었어요.</li>
       <li><strong>게임 안 귀신:</strong> 만든 분의 대표 그림에서 달걀귀신, 물귀신, 처녀귀신, 도깨비 대장을 잘라 썼어요.</li>
       <li><strong>게임 안 그림:</strong> 밤하늘, 기와집, 금줄, 버튼, 혼불, 몽이는 코드로 직접 그렸어요.</li>
       <li><strong>글꼴:</strong> Gugi, Noto Sans KR (Google Fonts, SIL Open Font License)</li>
@@ -874,6 +909,18 @@ $('#had').onclick=()=>{tapUI();giveAdHeart()};
 $('#hpass').onclick=()=>{tapUI();$('#hpassn').textContent='광고 패스(1,800원) 결제는 아직 준비 중이에요. 결제가 연결되면 여기서 살 수 있어요.'};
 $('#hback').onclick=()=>{tapUI();home()};
 setInterval(updHeart,1000);
+
+// ---------- start screen v2 ----------
+document.querySelectorAll('.h2box .hot').forEach(b=>b.onclick=()=>{const t=$('#'+b.dataset.to);if(t)t.click()});
+$('#h2heart').onclick=()=>$('#bheart').click();
+$('#h2song').onclick=()=>$('#bmode').click();
+[0,1,2].forEach(i=>$('#dd'+i).onclick=()=>{tapUI();setDiff(i)});
+function upd2(){try{$('#w2gold').textContent=wal.gold.toLocaleString('ko-KR');$('#w2gem').textContent=wal.gems.toLocaleString('ko-KR');
+  const n=$('#bach').dataset.n;$('#h2badge').textContent=n||'';$('#h2badge').classList.toggle('on',!!n);
+  $('#h2hnum').textContent=HT.n;$('#h2htime').textContent=HT.n<HMAX?mmss(hLeft()):'';
+  const so=SONGS[si];$('#h2sname').textContent='♪ '+so.n+' · '+DN[diff]+(mode?' · 연습':'')+' ▸';
+  [0,1,2].forEach(i=>$('#dd'+i).setAttribute('aria-pressed',diff==i))}catch(e){}}
+setInterval(upd2,500);
 $('#go').onclick=()=>{ensureAudio();ac.resume();if(!seenHow){show('howto')}else tryStart()};
 $('#bhow').onclick=()=>show('howto');
 // ---- start screen: wallet, ranking, achievements (all on this phone) ----
