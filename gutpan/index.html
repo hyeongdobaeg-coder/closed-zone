@@ -78,6 +78,12 @@ button:active{transform:scale(.97)}
 .topbar{display:flex;align-items:center;gap:8px;height:40px}
 .pill{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 3px;background:#12091ed9;border:1.5px solid #f2c14e66;border-radius:999px;font:900 17px 'Noto Sans KR',sans-serif;color:#fff}
 .pill img{height:30px;width:auto;border-radius:50%}
+.hpill{min-height:0;padding:0 10px 0 8px;gap:4px;font:900 17px 'Noto Sans KR',sans-serif;color:#fff;background:#12091ed9}
+.hico{color:#ff5a7a;font-size:20px;line-height:1}
+.hpill small{font:700 12px 'Noto Sans KR',sans-serif;color:#ffd0da}
+.hrow{display:flex;justify-content:center;gap:10px;margin:6px 0 4px;font-size:40px;line-height:1}
+.hrow span{color:#ff5a7a;text-shadow:0 0 12px #ff5a7a88}.hrow span.off{color:#ffffff30;text-shadow:none}
+#adov .card{text-align:center}#adcount{font:400 48px Gugi,sans-serif;color:var(--gold);margin:8px 0}
 .gear{margin-left:auto;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;background:none}
 .gear img{width:100%;height:100%;display:block;border-radius:50%}
 .hero{position:relative;margin:0 -10px;overflow:hidden}
@@ -145,6 +151,7 @@ button:active{transform:scale(.97)}
 <section class="ov on" id="title">
  <div class="home" id="home">
   <div class="topbar">
+   <button class="pill hpill" id="bheart" aria-label="하트"><b class="hico">♥</b><span id="hnum">3</span><small id="htime"></small></button>
    <div class="pill" aria-label="금화"><img src="img/t_gold.png" alt=""><span id="wgold">0</span></div>
    <div class="pill" aria-label="보석"><img src="img/t_gem.png" alt=""><span id="wgem">0</span></div>
    <button class="gear" id="bset" aria-label="설정"><img src="img/t_gear.png" alt=""></button>
@@ -257,6 +264,7 @@ button:active{transform:scale(.97)}
       <li><b>2</b><span>금색 줄로 이어진 혼불 두 개는 두 손가락으로 같이 두드려요. 길에 지나가는 금색 선이 큰 박자예요.</span></li>
       <li><b>3</b><span>잘 맞히면 귀신 기운이 깎여서 쫓겨나요. 무당 생명은 시간이 지나면 계속 줄어요. 맞히면 조금 차고, 콤보가 길수록 더 많이 차요. 놓치면 확 줄고, 다 줄면 그 자리에서 굿이 끝나요.</span></li>
       <li><b>4</b><span>아이폰이 무음 모드면 소리가 안 날 수 있어요. 박자가 어긋나게 느껴지면 설정의 <strong>박자 맞추기</strong>에서 소리에 맞춰 톡톡 두드려 주세요.</span></li>
+      <li><b>5</b><span>굿 한 판에 <strong>하트</strong> 하나를 써요. 하트는 최대 세 개이고, 30분마다 하나씩 다시 차요. 다 쓰면 광고를 보고 하루에 세 개까지 더 받을 수 있어요.</span></li>
     </ul>
     <button id="hgo">알겠어요, 시작!</button>
     <div class="row"><button class="alt" id="hback">처음 화면</button></div>
@@ -302,6 +310,26 @@ button:active{transform:scale(.97)}
     <h2>잠깐 쉬는 중</h2>
     <button id="resume">계속하기</button>
     <div class="row"><button class="alt" id="retry">처음부터</button><button class="alt" id="quit">그만하기</button></div>
+  </div>
+</section>
+
+<section class="ov" id="hearts">
+  <div class="card">
+    <h2>하트</h2>
+    <div class="hrow" id="hrow"></div>
+    <p id="hmsg"></p>
+    <button id="had">광고 보고 하트 받기</button>
+    <p class="small" id="hadn"></p>
+    <button class="alt" id="hpass">광고 패스 1,800원</button>
+    <p class="small" id="hpassn">광고 없이 바로 하트를 받아요. 결제는 아직 준비 중이에요.</p>
+    <div class="row"><button class="alt" id="hback">닫기</button></div>
+  </div>
+</section>
+<section class="ov" id="adov">
+  <div class="card">
+    <h2>광고</h2>
+    <p class="small">광고 자리예요. 실제 광고는 아직 연결 전이라 잠깐 기다리면 하트를 드려요.</p>
+    <div id="adcount">5</div>
   </div>
 </section>
 
@@ -802,7 +830,7 @@ function frame(now){
 }
 
 /* ---------- UI ---------- */
-const ovs=['title','howto','sync','credits','pause','result','modes','ranks','achs','shop','setting'];
+const ovs=['hearts','adov','title','howto','sync','credits','pause','result','modes','ranks','achs','shop','setting'];
 function show(id){ovs.forEach(o=>$('#'+o).classList.toggle('on',o==id))}
 function updBest(){const b=best[bkey()];$('#best').textContent=b?`${SONGS[si].n} ${DN[diff]} 최고 점수 ${b.toLocaleString('ko-KR')}`:(si==0&&diff==1?'처음이면 쉬움부터 해 봐도 좋아요':`${SONGS[si].n} ${DN[diff]}, 아직 기록이 없어요`)}
 function songLen(so){const e=so.file?SD[so.id].end:NB*BAR,m=Math.floor(e/60),s=Math.round(e%60);return m+'분'+(s?' '+s+'초':'')}
@@ -814,7 +842,39 @@ function setOff(v){offset=Math.max(-300,Math.min(400,v));$('#offv').textContent=
 const tapUI=()=>{ensureAudio();ac.resume();wood(ac.currentTime,master)};
 $('#songs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tapUI();setSong(+b.dataset.i)};
 $('#d0').onclick=()=>{tapUI();setDiff(0)};$('#d1').onclick=()=>{tapUI();setDiff(1)};$('#d2').onclick=()=>{tapUI();setDiff(2)};
-$('#go').onclick=()=>{ensureAudio();ac.resume();if(!seenHow){show('howto')}else start()};
+
+// ---------- hearts ----------
+const HMAX=3,HREG=30*60*1000,ADMAX=3;
+let hs0={n:HMAX,t:Date.now(),day:'',ad:0,pass:false};
+try{const x=JSON.parse(localStorage.getItem('ygp_heart')||'null');if(x&&typeof x.n=='number')hs0=Object.assign(hs0,x)}catch(e){}
+const HT=hs0;
+const hSave=()=>{try{localStorage.setItem('ygp_heart',JSON.stringify(HT))}catch(e){}};
+function today(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function hTick(){const now=Date.now();if(HT.day!=today()){HT.day=today();HT.ad=0}
+  if(HT.n>=HMAX){HT.t=now}else{while(HT.n<HMAX&&now-HT.t>=HREG){HT.n++;HT.t+=HREG}if(HT.n>=HMAX)HT.t=now}}
+function hLeft(){return Math.max(0,HREG-(Date.now()-HT.t))}
+function mmss(ms){const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function updHeart(){hTick();$('#hnum').textContent=HT.n;$('#htime').textContent=HT.n<HMAX?mmss(hLeft()):'';
+  if($('#hearts').classList.contains('on')){$('#hrow').innerHTML=[0,1,2].map(i=>`<span class="${i<HT.n?'':'off'}">♥</span>`).join('');
+    $('#hmsg').textContent=HT.n>=HMAX?'하트가 가득 찼어요.':`다음 하트까지 ${mmss(hLeft())}`+(HT.n==0?' · 하트가 있어야 굿을 시작해요.':'');
+    const left=ADMAX-HT.ad;$('#had').disabled=left<=0||HT.n>=HMAX;$('#had').textContent=HT.pass?'광고 없이 하트 받기':'광고 보고 하트 받기';
+    $('#hadn').textContent=left>0?`오늘 ${left}번 더 받을 수 있어요.`:'오늘 받을 수 있는 하트를 다 받았어요. 내일 다시 받을 수 있어요.'}}
+function useHeart(){hTick();if(HT.n<=0)return false;if(HT.n>=HMAX)HT.t=Date.now();HT.n--;hSave();updHeart();return true}
+function openHearts(){updHeart();show('hearts');updHeart()}
+// rewarded ad: uses Google's game ad call when the site has it, otherwise a 5-second stand-in
+function rewardAd(cb){
+  if(typeof window.adBreak=='function'){let ok=false;window.adBreak({type:'reward',name:'heart',beforeReward:sh=>sh(),adViewed:()=>{ok=true},adDismissed:()=>{},adBreakDone:()=>cb(ok)});return}
+  show('adov');let n=5;$('#adcount').textContent=n;const iv=setInterval(()=>{n--;$('#adcount').textContent=n;if(n<=0){clearInterval(iv);cb(true)}},1000)}
+function giveAdHeart(){hTick();if(HT.ad>=ADMAX||HT.n>=HMAX)return;
+  const done=ok=>{if(ok){HT.ad++;HT.n=Math.min(HMAX,HT.n+1);if(HT.n>=HMAX)HT.t=Date.now();hSave()}openHearts()};
+  if(HT.pass)done(true);else rewardAd(done)}
+function tryStart(){if(!useHeart()){openHearts();return}start()}
+$('#bheart').onclick=()=>{tapUI();openHearts()};
+$('#had').onclick=()=>{tapUI();giveAdHeart()};
+$('#hpass').onclick=()=>{tapUI();$('#hpassn').textContent='광고 패스(1,800원) 결제는 아직 준비 중이에요. 결제가 연결되면 여기서 살 수 있어요.'};
+$('#hback').onclick=()=>{tapUI();home()};
+setInterval(updHeart,1000);
+$('#go').onclick=()=>{ensureAudio();ac.resume();if(!seenHow){show('howto')}else tryStart()};
 $('#bhow').onclick=()=>show('howto');
 // ---- start screen: wallet, ranking, achievements (all on this phone) ----
 const TON=()=>$('#title').classList.contains('on');
@@ -932,7 +992,7 @@ $('#achback').onclick=()=>home();
 $('#bshop').onclick=()=>{tapUI();show('shop')};$('#shback').onclick=()=>home();
 $('#bset').onclick=()=>{tapUI();updHs();show('setting')};$('#setback').onclick=()=>home();
 
-$('#hgo').onclick=()=>{seenHow=true;save();start()};
+$('#hgo').onclick=()=>{seenHow=true;save();tryStart()};
 $('#hback').onclick=()=>{seenHow=true;save();home()};
 $('#bsync').onclick=()=>{setOff(offset);$('#ocalt').textContent='';$('#ocal').textContent='탭으로 자동 맞추기';show('sync')};
 
@@ -960,7 +1020,7 @@ function updHs(){$('#bhs').textContent='타격음: '+['끄기','작게','보통'
 $('#bhs').onclick=()=>{ensureAudio();ac.resume();hsVol=(hsVol+2)%3;save();updHs();if(hsVol){const k=KITS[kitOf(SONGS[si])],b=hsBus();k.forEach((f,i)=>f(ac.currentTime+.05+i*.18,b))}};
 $('#bcred').onclick=()=>show('credits');$('#cback').onclick=()=>home();
 $('#pbtn').onclick=pause;$('#resume').onclick=resume;
-$('#retry').onclick=()=>{state='title';ac.resume();start()};
+$('#retry').onclick=()=>{state='title';ac.resume();if(!useHeart()){openHearts();return}start()};
 $('#quit').onclick=quit;$('#again').onclick=start;$('#rhome').onclick=quit;
 
 function laneAt(x,y){const f=y>=HY?1:Math.max(.25,(y-GH)/(HY-GH)),w=wAt(f);return Math.max(0,Math.min(3,Math.floor((x-(W/2-w/2))/(w/4))))}
