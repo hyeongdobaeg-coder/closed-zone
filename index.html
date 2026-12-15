@@ -771,11 +771,61 @@ function building(cx, cz, w, d, h) {
 
 const trunkGeo = new THREE.CylinderGeometry(0.22, 0.3, 2.4, 6), leafGeo = new THREE.ConeGeometry(1.6, 3.6, 7);
 const trunkMat = new THREE.MeshStandardMaterial({ color: 0x2e2620 }), leafMat = new THREE.MeshStandardMaterial({ color: 0x1c2a1c });
+// v157: real trees (Poly Haven CC0 fir_tree_01 / pine_tree_01, baked on the desktop GPU into low-poly trunks + 3 crossed impostor cards; models/trees.json).
+// Cone trees stay as the fallback (low quality / before the file loads). Instanced per variant and per stage region; far regions are hidden.
+const TREES = { list: [], V: null, reg: {} }; window.__TREES = TREES;
 function tree(x, z) {
   const t = new THREE.Mesh(trunkGeo, trunkMat); t.position.set(x, 1.2, z);
   const l = new THREE.Mesh(leafGeo, leafMat); l.position.set(x, 3.8, z); l.rotation.y = Math.random() * 3;
   t.castShadow = l.castShadow = true; scene.add(t, l); addCol(x, z, 0.6, 0.6);
+  const e = { x, z, t, l, k: Math.random(), s: 0.36 + Math.random() * 0.14, ry: Math.random() * 6.283 }; TREES.list.push(e); if (TREES.V) treeReal(e);
 }
+function treeReal(e) {
+  const V = TREES.V, v = V[Math.min(V.length - 1, Math.floor(e.k * V.length))], rk = Math.round(e.x / 700);
+  let R = TREES.reg[rk]; if (!R) { R = TREES.reg[rk] = { g: new THREE.Group(), cx: rk * 700, im: new Map() }; scene.add(R.g); }
+  let I = R.im.get(v); if (!I) {
+    const mk = (geo, mat, sh) => { const m = new THREE.InstancedMesh(geo, mat, 160); m.count = 0; m.frustumCulled = false; m.castShadow = sh; m.receiveShadow = true; if (sh && mat.alphaTest) m.customDepthMaterial = v.depth; R.g.add(m); return m; };
+    I = { tr: mk(v.tgeo, v.tmat, true), cd: mk(v.cgeo, v.cmat, true) }; R.im.set(v, I);
+  }
+  if (I.tr.count >= 160) return;
+  const m4 = new THREE.Matrix4().compose(new V3(e.x, 0, e.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), e.ry), new V3(e.s, e.s, e.s));
+  for (const im of [I.tr, I.cd]) { im.setMatrixAt(im.count++, m4); im.instanceMatrix.needsUpdate = true; }
+  e.t.visible = e.l.visible = false;
+}
+function loadTrees() {
+  if (Q.low || !THREE.GLTFLoader) return;
+  fetch('models/trees.json').then(r => r.json()).then(async j => {
+    const loader = new THREE.GLTFLoader(), V = [];
+    for (const [k, d] of Object.entries(j)) {
+      const bin = atob(d.trunk), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      const g = await new Promise(res => loader.parse(buf.buffer, '', res, () => res(null))); if (!g) continue;
+      let tgeo = null, tmat = null; g.scene.updateMatrixWorld(true);
+      g.scene.traverse(o => { if (o.isMesh && !tgeo) { tgeo = o.geometry.clone().applyMatrix4(o.matrixWorld); tmat = o.material; } });
+      if (!tgeo) continue; tmat.envMap = ENV; tmat.envMapIntensity = 0.3; tmat.color.setScalar(0.85); if (tmat.map) { tmat.emissiveMap = tmat.map; tmat.emissive = new THREE.Color(0.1, 0.1, 0.1); }
+      const img = new Image(); img.src = d.atlas; await img.decode().catch(() => {});
+      const tex = new THREE.Texture(img); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4; tex.needsUpdate = true;
+      // 3 cards, each drawn front + back with up-leaning normals so both sides light the same
+      const P = [], N = [], U = [], ix = [];
+      d.views.forEach((a, i) => {
+        const dx = Math.sin(a), dz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a), hw = d.cw / 2, y0 = d.cz - d.ch / 2, y1 = d.cz + d.ch / 2, [u0, u1] = d.u[i];
+        for (const sd of [1, -1]) {
+          const b = P.length / 3, n = new V3(dx * sd * 0.35, 1, dz * sd * 0.35).normalize();
+          P.push(-rx * hw, y0, -rz * hw, rx * hw, y0, rz * hw, rx * hw, y1, rz * hw, -rx * hw, y1, -rz * hw);
+          for (let q = 0; q < 4; q++) N.push(n.x, n.y, n.z);
+          U.push(u0, 0, u1, 0, u1, 1, u0, 1);
+          if (sd > 0) ix.push(b, b + 1, b + 2, b, b + 2, b + 3); else ix.push(b, b + 2, b + 1, b, b + 3, b + 2);
+        }
+      });
+      const cgeo = new THREE.BufferGeometry(); cgeo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); cgeo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); cgeo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); cgeo.setIndex(ix);
+      const cmat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.42, roughness: 1, metalness: 0, color: new THREE.Color(0.8, 0.8, 0.8), emissive: new THREE.Color(0.2, 0.22, 0.2), emissiveMap: tex }); // faint self-light so crowns read against the night sky
+      const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.42 });
+      V.push({ k, tgeo, tmat, cgeo, cmat, depth });
+    }
+    if (!V.length) return; TREES.V = V; for (const e of TREES.list) treeReal(e);
+    window.__trees = TREES.list.length;
+  }).catch(e => console.warn('trees', e));
+}
+function treeCull() { if (!TREES.V) return; const px = camera.position.x; for (const R of Object.values(TREES.reg)) R.g.visible = Math.abs(px - R.cx) < 420; }
 
 for (const b of blocks) {
   if (b.type === 'b') {
@@ -5642,7 +5692,7 @@ function start(n) {
 $('cutSkip').addEventListener('click', e => { e.stopPropagation(); endCut(); });
 initSel(); $('startBtn').addEventListener('click', () => start(1)); $('contBtn').addEventListener('click', continueGame); refreshCont(); $('st2Btn').addEventListener('click', () => { if (s1Cleared()) stageAd(() => start(2)); }); refreshSt2();
 { const b = $('startBtn'); b.disabled = true; b.textContent = '불러오는 중…';
-  loadModels().then(() => { setupHero(); setupSurv(); setTimeout(loadProps, 50); setTimeout(loadZExtra, 600); setTimeout(loadHeliModel, 300); setTimeout(loadBoatModel, 900); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
+  loadModels().then(() => { setupHero(); setupSurv(); setTimeout(loadProps, 50); setTimeout(loadTrees, 400); setTimeout(loadZExtra, 600); setTimeout(loadHeliModel, 300); setTimeout(loadBoatModel, 900); if (state.mode === 'title') reset(); try { renderer.compile(scene, camera); } catch (_) {} b.disabled = false; b.textContent = '생존 시작'; $('st2Btn').disabled = !s1Cleared(); refreshSt2(); $('contBtn').disabled = false;
     /* night look (person, 12/5): sunset sky env disabled */ }); }
 
 // ---------- loop ----------
@@ -5677,7 +5727,7 @@ function frame(now) {
     // idle orbit on title
     if (state.mode === 'title') cam.yaw += dt * 0.08;
   }
-  updateFx(dt);
+  updateFx(dt); treeCull();
   { const ind = (player.floor | 0) > 0 || state.stage === 8 || (state.stage === 5 && S5.inT); const want = (player.floor | 0) === 22 ? 1.12 : ind ? 1.5 : 1.78; // person (12/7): brighter night outdoors only; subway/indoors stay as before
     renderer.toneMappingExposure += (want - renderer.toneMappingExposure) * Math.min(1, dt * 3); }
   updateCut(dt);
