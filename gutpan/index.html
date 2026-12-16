@@ -78,7 +78,7 @@ button:active{transform:scale(.97)}
 .topbar{display:flex;align-items:center;gap:8px;height:40px}
 .pill{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 3px;background:#12091ed9;border:1.5px solid #f2c14e66;border-radius:999px;font:900 17px 'Noto Sans KR',sans-serif;color:#fff}
 .pill img{height:30px;width:auto;border-radius:50%}
-#title.v2{inset:0;padding:0;overflow:hidden;background:url(img/start2_top.jpg) center top/100% auto no-repeat,#1c0d2c}
+#title.v2{inset:0 0 auto 0;height:100%;padding:0;overflow:hidden;background:url(img/start2_top.jpg) center top/100% auto no-repeat,#1c0d2c}
 #title.v2 .home{display:none}
 .home2{position:absolute;inset:0}
 .h2box{position:absolute;left:0;top:0;width:100%;aspect-ratio:936/1681}
@@ -921,11 +921,18 @@ function upd2(){try{$('#w2gold').textContent=wal.gold.toLocaleString('ko-KR');$(
   $('#h2hnum').textContent=HT.n;$('#h2htime').textContent=HT.n<HMAX?mmss(hLeft()):'';
   const so=SONGS[si];$('#h2sname').textContent='♪ '+so.n+' · '+DN[diff]+(mode?' · 연습':'')+' ▸';
   [0,1,2].forEach(i=>$('#dd'+i).setAttribute('aria-pressed',diff==i))}catch(e){}}
-setInterval(upd2,500);
-function lay2(){const b=$('#h2box');if(!b)return;const vw=innerWidth,vh=innerHeight,st=parseFloat(getComputedStyle($('#sa')).paddingTop)||0;
+setInterval(upd2,500);setInterval(()=>{const r=document.documentElement;if(!r)return;if(!TON()){if(r.style.background)r.style.background=''}else if(!r.style.background)lay2()},300);
+function lay2(){const b=$('#h2box');if(!b)return;const vw=innerWidth,st=parseFloat(getComputedStyle($('#sa')).paddingTop)||0;
+  // iPhone home-screen apps can leave a strip under the page: draw down to the real screen bottom
+  let vh=innerHeight;const mm=q=>!!(window.matchMedia&&matchMedia(q).matches),sa=navigator.standalone||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)');
+  if(sa&&window.screen&&screen.height>vh&&screen.height-vh<140&&Math.abs(screen.width-vw)<4)vh=screen.height;
   let s=Math.max(vw/936,vh/1681);s=Math.min(s,vw/826,(vh-st-12)/1445);const w=936*s,h=1681*s;
   let top=vh-h;if(top+50*s<st+4)top=Math.min(st+4-50*s,vh-4-1495*s);
-  b.style.width=w+'px';b.style.height=h+'px';b.style.left=((vw-w)/2)+'px';b.style.top=top+'px';const t=$('#title');t.style.backgroundSize=w+'px auto';t.style.backgroundPosition=((vw-w)/2)+'px '+(top-170*s+1)+'px'}
+  const left=(vw-w)/2,t=$('#title');t.style.height=vh+'px';
+  b.style.width=w+'px';b.style.height=h+'px';b.style.left=left+'px';b.style.top=top+'px';
+  t.style.backgroundSize=w+'px auto';t.style.backgroundPosition=left+'px '+(top-170*s+1)+'px';
+  // same picture behind the page, so any strip the phone leaves below still shows it
+  if(document.documentElement)document.documentElement.style.background=`#1c0d2c url(img/start2.jpg) ${left}px ${top}px/${w}px auto no-repeat`}
 addEventListener('resize',lay2);addEventListener('orientationchange',()=>setTimeout(lay2,300));lay2();setTimeout(lay2,500);
 
 $('#go').onclick=()=>{ensureAudio();ac.resume();if(!seenHow){show('howto')}else tryStart()};
