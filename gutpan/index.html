@@ -286,7 +286,8 @@ button:active{transform:scale(.97)}
   <div class="card">
     <h2>설정</h2>
     <div class="row"><button class="alt" id="bhow">하는 법</button><button class="alt" id="bsync">박자 맞추기</button></div>
-    <div class="row"><button class="alt" id="bhs">타격음: 보통</button><button class="alt" id="bcred">만든 재료</button></div>
+    <div class="row"><button class="alt" id="bhs">타격음: 보통</button><button class="alt" id="bbgm">홈 음악: 켜짐</button></div>
+    <div class="row"><button class="alt" id="bcred">만든 재료</button></div>
     <p class="small" id="hsnote"></p>
     <div class="row"><button id="setback">처음 화면</button></div>
   </div>
@@ -330,6 +331,7 @@ button:active{transform:scale(.97)}
       <li><strong>굿판 장단 (기본 곡):</strong> 장구, 징, 꽹과리, 태평소 느낌 소리를 게임 코드 안에서 직접 합성했어요.</li>
       <li><strong>혼불 러시 · 방울 비트 · 도깨비 스텝 · 부채 터보 · 굿판 트랜스 · 징 드롭 · 장구 하이퍼 · 달빛 펌프:</strong> 만든 분이 일레븐랩스로 직접 만든 펌프풍 댄스곡이에요. 원래 빠르기 그대로 쓰고, 긴 곡은 80초쯤에서 잘랐어요.</li>
       <li><strong>쿵푸 장터 · 몽이의 장난 · 산사의 종소리 · 북의 폭풍 · 메리 메리 크리스마스 · 오늘도 이상 무 · 진상 진상:</strong> 만든 분이 일레븐랩스로 직접 만든 곡이에요. 게임에 맞게 길이를 다듬고, 음 높이는 그대로 둔 채 1.25배 빠르게 틀어요.</li>
+      <li><strong>처음 화면 음악:</strong> 만든 분이 일레븐랩스로 만든 「산사의 종소리」를 원래 빠르기로 반복해서 틀어요. 설정에서 끌 수 있어요.</li>
       <li><strong>효과음:</strong> 두드릴 때 나는 소리는 곡에 맞춰 네 가지(굿판 소리, 댄스 드럼, 크리스마스 방울, 통통 튀는 소리)로 나뉘고, 모두 코드로 합성했어요.</li>
       <li><strong>대표 그림:</strong> 만든 분이 직접 준비한 「용한 굿판」 그림이에요.</li>
       <li><strong>시작 화면:</strong> 만든 분이 직접 준비한 「용한 굿판」 시작 화면 그림을 쓰고, 금화·보석 숫자와 하트, 지금 고른 곡만 그 위에 얹었어요.</li>
@@ -474,7 +476,7 @@ function gong(t,dst){tone('sine',392,0,t,.004,.5,.14,dst);tone('sine',395.5,0,t,
 function janggu(t,dst){tone('sine',170,70,t,.002,.22,.55,dst);noise(t,.045,.3,'bandpass',2600,1.4,dst)}
 function jingTap(t,dst){[[178,1],[267,.4],[356,.3]].forEach(([f,a])=>tone('sine',f*1.01,f,t,.004,.6,.14*a,dst));noise(t,.06,.08,'lowpass',900,1,dst)}
 // hit-sound kits: each song gets percussion that sits with its music
-let hsVol=2;
+let hsVol=2,bgmOn=true;
 function hsBus(){if(!ac.hs){ac.hs=ac.createGain();ac.hs.connect(master)}ac.hs.gain.value=[0,.55,1][hsVol];return ac.hs}
 function softBell(t,dst){noise(t,.05,.12,'highpass',7000,.8,dst);[1980,2970].forEach((f,j)=>tone('sine',f,0,t+j*.012,.002,.09,.045/(j+1),dst))}
 function hat(t,dst){noise(t,.035,.32,'highpass',8000,.7,dst)}
@@ -549,8 +551,8 @@ function stopSrc(){if(G&&G.src){try{G.src.stop()}catch(e){}G.src=null}}
 /* ---------- state ---------- */
 let W,H,DPR,ST,SB,PW,PX,LW,GH,HY,BY,BR,bg;
 let state='title',G=null,diff=1,offset=0,best={},seenHow=false,sched=null,si=0,mode=0;
-try{const s=JSON.parse(localStorage.getItem('ygp_set')||'{}');if(s.diff!=null)diff=s.diff;if(s.offset!=null)offset=s.offset;if(s.si!=null&&SONGS[s.si])si=s.si;if(s.mode==1)mode=1;if(s.hs!=null)hsVol=s.hs;seenHow=!!s.seen;const b=JSON.parse(localStorage.getItem('ygp_best')||'{}');for(const k in b)if(isNaN(+k))best[k]=b[k];if(b[0]&&!best.gut_0)best.gut_0=b[0];if(b[1]&&!best.gut_1)best.gut_1=b[1]}catch(e){}
-const save=()=>{try{localStorage.setItem('ygp_set',JSON.stringify({diff,offset,seen:seenHow,si,mode,hs:hsVol}));localStorage.setItem('ygp_best',JSON.stringify(best))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('ygp_set')||'{}');if(s.diff!=null)diff=s.diff;if(s.offset!=null)offset=s.offset;if(s.si!=null&&SONGS[s.si])si=s.si;if(s.mode==1)mode=1;if(s.hs!=null)hsVol=s.hs;if(s.bgm===false)bgmOn=false;seenHow=!!s.seen;const b=JSON.parse(localStorage.getItem('ygp_best')||'{}');for(const k in b)if(isNaN(+k))best[k]=b[k];if(b[0]&&!best.gut_0)best.gut_0=b[0];if(b[1]&&!best.gut_1)best.gut_1=b[1]}catch(e){}
+const save=()=>{try{localStorage.setItem('ygp_set',JSON.stringify({diff,offset,seen:seenHow,si,mode,hs:hsVol,bgm:bgmOn}));localStorage.setItem('ygp_best',JSON.stringify(best))}catch(e){}};
 const GHOSTS=[
  {n:'달걀귀신',say:'얼굴이 없어도 박자는 들린다!'},
  {n:'물귀신',say:'발목 잡히기 전에 쫓아내!'},
@@ -729,7 +731,7 @@ function start(){
   G.notes.forEach(n=>G.lanes[n.l].push(n));
   if(so.file){const src=ac.createBufferSource(),g=ac.createGain();src.buffer=BUF[so.id];g.gain.value=.85;src.connect(g);g.connect(bus);src.start(G.t0);G.src=src}
   G.gh=G.secs.map((x,i)=>{const m=G.notes.filter(n=>n.s==i).length;const mx=Math.max(4,Math.round(m*(i==3?.62:.55)));return{hp:mx,max:mx,st:0,fl:0,sh:0,bt:0}});
-  state='play';show(null);$('#pbtn').style.display='block';
+  state='play';if(bgmSrc)bgmStop();show(null);$('#pbtn').style.display='block';
   clearInterval(sched);sched=setInterval(pump,25);pump();
 }
 function pump(){if(!G||state!='play')return;const lim=ac.currentTime+.25;while(G.ei<G.ev.length&&G.ev[G.ei].t+G.t0<lim){const e=G.ev[G.ei++];const tt=Math.max(ac.currentTime,e.t+G.t0);e.fn(tt,...e.a)}}
@@ -1091,7 +1093,7 @@ $('#bach').onclick=()=>{tapUI();openAch()};
 $('#achlist').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const a=ACH.find(x=>x.id==b.dataset.a);if(!a||!a.ok(wal.st)||wal.got[a.id])return;wal.got[a.id]=1;wal.gold+=a.g;wal.gems+=a.j;walSave();tapUI();jing(ac.currentTime,.5,master);updWallet();openAch()};
 $('#achback').onclick=()=>home();
 $('#bshop').onclick=()=>{tapUI();show('shop')};$('#shback').onclick=()=>home();
-$('#bset').onclick=()=>{tapUI();updHs();show('setting')};$('#setback').onclick=()=>home();
+$('#bset').onclick=()=>{tapUI();updHs();updBgm();show('setting')};$('#setback').onclick=()=>home();
 
 $('#hgo').onclick=()=>{seenHow=true;save();tryStart()};
 $('#hback').onclick=()=>{seenHow=true;save();home()};
@@ -1118,6 +1120,18 @@ $('#o0').onclick=()=>setOff(0);$('#o180').onclick=()=>setOff(120);
 $('#sback').onclick=()=>{if(cal){clearTimeout(cal.to);cal=null;$('#opad').style.display='none';$('#ocal').style.display='block'}home()};
 
 function updHs(){$('#bhs').textContent='타격음: '+['끄기','작게','보통'][hsVol];$('#hsnote').textContent='타격음은 곡마다 달라요. 지금 곡 '+SONGS[si].n+'은 '+KITN[kitOf(SONGS[si])]+'예요.'}
+/* home-screen music: 산사의 종소리 on loop while on the start screen; starts after the first tap (browsers block sound before that) */
+const BGM_SONG=SONGS.find(x=>x.id=='temple');let bgmSrc=null,bgmGain=null,bgmUnlock=0,bgmBusy=false;
+function bgmWant(){if(!bgmOn||!bgmUnlock||state!='title'||cal||document.hidden)return false;const sy=$('#sync');if(sy&&sy.classList&&sy.classList.contains&&sy.classList.contains('on'))return false;return performance.now()-bgmUnlock>400}
+function bgmStop(){if(!bgmSrc)return;const s0=bgmSrc,g=bgmGain,t=ac.currentTime;bgmSrc=null;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.5);s0.stop(t+.55)}catch(e){}}
+function bgmTick(){if(!ac)return;const w=bgmWant();
+  if(w&&!bgmSrc&&!bgmBusy){bgmBusy=true;loadBuf(BGM_SONG).then(b=>{bgmBusy=false;if(!bgmWant()||bgmSrc)return;ac.resume();const src=ac.createBufferSource();src.buffer=b;src.loop=true;const g=ac.createGain();const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+1.2);src.connect(g);g.connect(master);src.start(t);bgmSrc=src;bgmGain=g}).catch(()=>{bgmBusy=false})}
+  else if(!w&&bgmSrc)bgmStop()}
+function bgmUnlockNow(){if(bgmUnlock)return;try{ensureAudio();ac.resume()}catch(e){return}bgmUnlock=performance.now()}
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,bgmUnlockNow,true));
+setInterval(bgmTick,300);
+function updBgm(){$('#bbgm').textContent='홈 음악: '+(bgmOn?'켜짐':'꺼짐')}
+$('#bbgm').onclick=()=>{bgmOn=!bgmOn;save();updBgm();bgmTick()};
 $('#bhs').onclick=()=>{ensureAudio();ac.resume();hsVol=(hsVol+2)%3;save();updHs();if(hsVol){const k=KITS[kitOf(SONGS[si])],b=hsBus();k.forEach((f,i)=>f(ac.currentTime+.05+i*.18,b))}};
 $('#bcred').onclick=()=>show('credits');$('#cback').onclick=()=>home();
 $('#pbtn').onclick=pause;$('#resume').onclick=resume;
