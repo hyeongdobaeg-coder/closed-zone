@@ -241,6 +241,7 @@ button:active{transform:scale(.97)}
     </div>
     <p class="small" id="mdesc"></p>
     <div class="seg" role="group" aria-label="난이도"><button id="dd0">쉬움</button><button id="dd1">보통</button><button id="dd2">어려움</button></div>
+    <p class="small">곡을 누르면 15초 미리 들어 볼 수 있어요.</p>
     <div class="songs" id="songs" role="group" aria-label="곡 고르기"></div>
     <button id="mdone">이 곡으로 하기</button>
   </div>
@@ -903,7 +904,7 @@ function frame(now){
 
 /* ---------- UI ---------- */
 const ovs=['hearts','adov','title','howto','sync','credits','pause','result','modes','ranks','achs','shop','setting'];
-function show(id){ovs.forEach(o=>$('#'+o).classList.toggle('on',o==id))}
+function show(id){if(id!='modes'&&typeof prevStop=='function')prevStop();ovs.forEach(o=>$('#'+o).classList.toggle('on',o==id))}
 function updBest(){const b=best[bkey()];$('#best').textContent=b?`${SONGS[si].n} ${DN[diff]} 최고 점수 ${b.toLocaleString('ko-KR')}`:(si==0&&diff==1?'처음이면 쉬움부터 해 봐도 좋아요':`${SONGS[si].n} ${DN[diff]}, 아직 기록이 없어요`)}
 function songLen(so){const e=so.file?SD[so.id].end:NB*BAR,m=Math.floor(e/60),s=Math.round(e%60);return m+'분'+(s?' '+s+'초':'')}
 function songBpm(so){return so.file?SD[so.id].bpm:BPM}
@@ -912,7 +913,16 @@ function setSong(i){si=i;updHome();document.querySelectorAll('#songs button').fo
 function setDiff(d){diff=d;[0,1,2].forEach(i=>$('#d'+i).setAttribute('aria-pressed',d==i));save();updBest()}
 function setOff(v){offset=Math.max(-300,Math.min(400,v));$('#offv').textContent=(offset>0?'+':'')+offset+'ms';save()}
 const tapUI=()=>{ensureAudio();ac.resume();wood(ac.currentTime,master)};
-$('#songs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tapUI();setSong(+b.dataset.i)};
+$('#songs').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSong(+b.dataset.i);prevPlay(SONGS[si])};
+/* song preview in the game-mode list: 15 s from the second part of the song */
+var prevSrc=null,prevG=null,prevId=null;
+function prevStop(){prevId=null;if(!prevSrc||!ac)return;const s0=prevSrc,g=prevG,t=ac.currentTime;prevSrc=null;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.3);s0.stop(t+.35)}catch(e){}}
+function prevPlay(so){ensureAudio();ac.resume();prevStop();if(!so.file)return;const id=so.id;prevId=id;
+  if(!BUF[id])toast('♪ '+so.n+' 불러오는 중…');
+  loadBuf(so).then(b=>{if(prevId!=id)return;toast('♪ '+so.n+' 미리듣기');clearTimeout(toastT);toastT=setTimeout(()=>toast(),1600);
+    const sd=SD[id],off=Math.min(sd.secs[1][0],Math.max(0,b.duration-16)),t=ac.currentTime+.03,L=15;
+    const src=ac.createBufferSource();src.buffer=b;const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8,t+.4);g.gain.setValueAtTime(.8,t+L-1.5);g.gain.linearRampToValueAtTime(0,t+L);
+    src.connect(g);g.connect(master);src.start(t,off,L+.1);prevSrc=src;prevG=g;src.onended=()=>{if(prevSrc==src){prevSrc=null;prevId=null}}}).catch(()=>{if(prevId==id){toast('곡을 불러오지 못했어요');clearTimeout(toastT);toastT=setTimeout(()=>toast(),1800)}})}
 $('#d0').onclick=()=>{tapUI();setDiff(0)};$('#d1').onclick=()=>{tapUI();setDiff(1)};$('#d2').onclick=()=>{tapUI();setDiff(2)};
 
 // ---------- hearts ----------
@@ -1152,7 +1162,7 @@ $('#sback').onclick=()=>{if(cal){clearTimeout(cal.to);cal=null;$('#opad').style.
 function updHs(){$('#bhs').textContent='타격음: '+['끄기','작게','보통'][hsVol];$('#hsnote').textContent='타격음은 곡마다 달라요. 지금 곡 '+SONGS[si].n+'은 '+KITN[kitOf(SONGS[si])]+'예요.'}
 /* home-screen music: 네온 무협 (songs/home.mp3) on loop while on the start screen; starts after the first tap (browsers block sound before that) */
 const BGM_SONG={id:'home',file:'songs/home.mp3'};let bgmSrc=null,bgmGain=null,bgmUnlock=0,bgmBusy=false;
-function bgmWant(){if(!bgmOn||!bgmUnlock||state!='title'||cal||document.hidden)return false;const sy=$('#sync');if(sy&&sy.classList&&sy.classList.contains&&sy.classList.contains('on'))return false;return performance.now()-bgmUnlock>400}
+function bgmWant(){if(!bgmOn||!bgmUnlock||state!='title'||cal||document.hidden)return false;const mo=$('#modes');if(mo&&mo.classList&&mo.classList.contains&&mo.classList.contains('on'))return false;const sy=$('#sync');if(sy&&sy.classList&&sy.classList.contains&&sy.classList.contains('on'))return false;return performance.now()-bgmUnlock>400}
 function bgmStop(){if(!bgmSrc)return;const s0=bgmSrc,g=bgmGain,t=ac.currentTime;bgmSrc=null;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.5);s0.stop(t+.55)}catch(e){}}
 function bgmTick(){if(!ac)return;const w=bgmWant();
   if(w&&!bgmSrc&&!bgmBusy){bgmBusy=true;loadBuf(BGM_SONG).then(b=>{bgmBusy=false;if(!bgmWant()||bgmSrc)return;ac.resume();const src=ac.createBufferSource();src.buffer=b;src.loop=true;const g=ac.createGain();const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.45,t+1.2);src.connect(g);g.connect(master);src.start(t);bgmSrc=src;bgmGain=g}).catch(()=>{bgmBusy=false})}
