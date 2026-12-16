@@ -93,6 +93,7 @@ button:active{transform:scale(.97)}
 .h2song span{overflow:hidden;text-overflow:ellipsis}
 .h2badge{position:absolute;right:6%;top:4%;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e0412f;color:#fff;font:900 11px/18px 'Noto Sans KR',sans-serif;font-style:normal;display:none}
 .h2badge.on{display:block}
+#hearts button:disabled{opacity:.45;filter:grayscale(.6);cursor:default}
 .hpill{min-height:0;padding:0 10px 0 8px;gap:4px;font:900 17px 'Noto Sans KR',sans-serif;color:#fff;background:#12091ed9}
 .hico{color:#ff5a7a;font-size:20px;line-height:1}
 .hpill small{font:700 12px 'Noto Sans KR',sans-serif;color:#ffd0da}
@@ -357,7 +358,7 @@ button:active{transform:scale(.97)}
     <p class="small" id="hadn"></p>
     <button class="alt" id="hpass">광고 패스 1,800원</button>
     <p class="small" id="hpassn">광고 없이 바로 하트를 받아요. 결제는 아직 준비 중이에요.</p>
-    <div class="row"><button class="alt" id="hback">닫기</button></div>
+    <div class="row"><button class="alt" id="hclose">닫기</button></div>
   </div>
 </section>
 <section class="ov" id="adov">
@@ -907,7 +908,7 @@ function tryStart(){if(!useHeart()){openHearts();return}start()}
 $('#bheart').onclick=()=>{tapUI();openHearts()};
 $('#had').onclick=()=>{tapUI();giveAdHeart()};
 $('#hpass').onclick=()=>{tapUI();$('#hpassn').textContent='광고 패스(1,800원) 결제는 아직 준비 중이에요. 결제가 연결되면 여기서 살 수 있어요.'};
-$('#hback').onclick=()=>{tapUI();home()};
+$('#hclose').onclick=()=>{tapUI();home()};
 setInterval(updHeart,1000);
 
 // ---------- start screen v2 ----------
