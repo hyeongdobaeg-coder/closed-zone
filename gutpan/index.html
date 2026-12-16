@@ -262,7 +262,7 @@ button:active{transform:scale(.97)}
 <section class="ov" id="achs">
   <div class="card">
     <h2>업적 &amp; 보상</h2>
-    <p class="small">업적을 깨면 금화와 보석을 받아요. 금화는 굿 한 판마다 점수에 따라서도 모여요. 모두 이 휴대폰 안에만 쌓여요.</p>
+    <p class="small">하루에 한 번 출석 보상을 받고, 업적을 깨면 금화와 보석을 받아요. 받을 수 있는 업적이 맨 위에 나와요. 모두 이 휴대폰 안에만 쌓여요.</p>
     <ul class="achs" id="achlist"></ul>
     <button id="achback">처음 화면</button>
   </div>
@@ -986,9 +986,9 @@ $('#go').onclick=()=>{ensureAudio();ac.resume();if(!seenHow){show('howto')}else 
 $('#bhow').onclick=()=>show('howto');
 // ---- start screen: wallet, ranking, achievements (all on this phone) ----
 const TON=()=>$('#title').classList.contains('on');
-const newWal=()=>({gold:0,gems:0,got:{},st:{plays:0,maxc:0,normal:0,s:0,clears:{}},rk:{}});
+const newWal=()=>({gold:0,gems:0,got:{},st:{plays:0,maxc:0,normal:0,s:0,clears:{},hard:0,fc:0,ban:0,boss:0,clean:0,perf:0,days:0,lastDay:''},rk:{},daily:{last:'',n:0}});
 let wal=newWal();
-try{const w=JSON.parse(localStorage.getItem('ygp_wal')||'null');if(w&&w.st){wal=Object.assign(newWal(),w);wal.st=Object.assign(newWal().st,w.st)}}catch(e){}
+try{const w=JSON.parse(localStorage.getItem('ygp_wal')||'null');if(w&&w.st){wal=Object.assign(newWal(),w);wal.st=Object.assign(newWal().st,w.st);wal.daily=Object.assign(newWal().daily,w.daily||{})}}catch(e){}
 const walSave=()=>{try{localStorage.setItem('ygp_wal',JSON.stringify(wal))}catch(e){}};
 const nClr=st=>Object.keys(st.clears).length;
 const ACH=[
@@ -1000,14 +1000,37 @@ const ACH=[
  {id:'cb100',n:'콤보 100',d:'한 판에 콤보 100 넘기기',ok:st=>st.maxc>=100,g:300,j:10},
  {id:'s1',n:'신통방통',d:'S 등급 받기',ok:st=>st.s>=1,g:300,j:10},
  {id:'c4',n:'단골 무당',d:'서로 다른 곡 4개 깨기',ok:st=>nClr(st)>=4,g:500,j:10},
- {id:'c8',n:'전설의 무당',d:'모든 곡 깨기',ok:st=>nClr(st)>=SONGS.length,g:1000,j:30}
+ {id:'c8',n:'전설의 무당',d:'모든 곡 깨기',ok:st=>nClr(st)>=SONGS.length,g:1000,j:30},
+ {id:'p10',n:'굿판 단골',d:'굿을 10번 하기',ok:st=>st.plays>=10,g:300,j:5},
+ {id:'p30',n:'굿판 주인',d:'굿을 30번 하기',ok:st=>st.plays>=30,g:600,j:15},
+ {id:'p100',n:'백 번의 굿',d:'굿을 100번 하기',ok:st=>st.plays>=100,g:1500,j:40},
+ {id:'cb200',n:'콤보 200',d:'한 판에 콤보 200 넘기기',ok:st=>st.maxc>=200,g:500,j:15},
+ {id:'cb300',n:'콤보 300',d:'한 판에 콤보 300 넘기기',ok:st=>st.maxc>=300,g:800,j:25},
+ {id:'fc1',n:'흠 없는 굿',d:'아이고 없이 한 곡 끝까지 깨기',ok:st=>st.fc>=1,g:500,j:20},
+ {id:'fc5',n:'완벽한 무당',d:'아이고 없이 다섯 번 깨기',ok:st=>st.fc>=5,g:1200,j:40},
+ {id:'s5',n:'신통방통 다섯 번',d:'S 등급 다섯 번 받기',ok:st=>st.s>=5,g:800,j:20},
+ {id:'hd5',n:'어려움 단골',d:'어려움 난이도로 다섯 번 깨기',ok:st=>st.hard>=5,g:1000,j:30},
+ {id:'c10',n:'굿판 순례',d:'서로 다른 곡 10개 깨기',ok:st=>nClr(st)>=10,g:800,j:20},
+ {id:'cl1',n:'맑은 굿판',d:'한 판에 귀신 넷 다 쫓아내기',ok:st=>st.clean>=1,g:400,j:10},
+ {id:'bo1',n:'도깨비 퇴치',d:'도깨비 대장 쫓아내기',ok:st=>st.boss>=1,g:500,j:15},
+ {id:'bo10',n:'도깨비 잡는 무당',d:'도깨비 대장 10번 쫓아내기',ok:st=>st.boss>=10,g:1500,j:40},
+ {id:'b20',n:'퇴마 스무 번',d:'귀신 20번 쫓아내기',ok:st=>st.ban>=20,g:400,j:10},
+ {id:'b100',n:'퇴마 백 번',d:'귀신 100번 쫓아내기',ok:st=>st.ban>=100,g:1200,j:30},
+ {id:'pf500',n:'용한 손',d:'「용하다!」 500번 받기',ok:st=>st.perf>=500,g:500,j:15},
+ {id:'pf3k',n:'신내린 손',d:'「용하다!」 3,000번 받기',ok:st=>st.perf>=3000,g:1500,j:40},
+ {id:'d3',n:'사흘 굿',d:'서로 다른 날 3일 굿하기',ok:st=>st.days>=3,g:300,j:10},
+ {id:'d7',n:'이레 굿',d:'서로 다른 날 7일 굿하기',ok:st=>st.days>=7,g:700,j:25}
 ];
-function updWallet(){$('#wgold').textContent=wal.gold.toLocaleString('ko-KR');$('#wgem').textContent=wal.gems.toLocaleString('ko-KR');const n=ACH.filter(a=>a.ok(wal.st)&&!wal.got[a.id]).length;$('#bach').dataset.n=n?String(n):''}
+const DAILY=[[100,0],[150,0],[0,5],[200,0],[250,0],[0,10],[300,20]];
+const dailyOk=()=>wal.daily.last!=today();
+function updWallet(){$('#wgold').textContent=wal.gold.toLocaleString('ko-KR');$('#wgem').textContent=wal.gems.toLocaleString('ko-KR');const n=ACH.filter(a=>a.ok(wal.st)&&!wal.got[a.id]).length+(dailyOk()?1:0);$('#bach').dataset.n=n?String(n):''}
 function record(failed,rk){
   const st=wal.st,before=ACH.filter(a=>a.ok(st)).map(a=>a.id);
   st.plays++;if(G.maxc>st.maxc)st.maxc=G.maxc;
+  st.ban+=G.ban;st.perf+=G.np;if(G.gh[3]&&G.gh[3].st==1)st.boss++;if(G.ban==4)st.clean++;
+  if(st.lastDay!=today()){st.lastDay=today();st.days++}
   let g=Math.floor(G.score/100);if(mode==1)g=Math.floor(g/2);
-  if(!failed&&mode==0){st.clears[SONGS[si].id]=1;if(diff>=1)st.normal++;if(diff==2)st.hard=(st.hard||0)+1;if(rk=='S')st.s++;
+  if(!failed&&mode==0){st.clears[SONGS[si].id]=1;if(diff>=1)st.normal++;if(diff==2)st.hard=(st.hard||0)+1;if(rk=='S')st.s++;if(G.nm==0)st.fc++;
     const k=bkey(),a=wal.rk[k]||[];a.push({s:G.score,r:rk,d:Date.now()});a.sort((x,y)=>y.s-x.s);wal.rk[k]=a.slice(0,5)}
   wal.gold+=g;walSave();updWallet();
   const nw=ACH.filter(a=>a.ok(st)&&!before.includes(a.id));
@@ -1093,9 +1116,13 @@ $('#brank').onclick=()=>{tapUI();openRank()};
 $('#rkp').onclick=()=>{setSong((si+SONGS.length-1)%SONGS.length);openRank()};
 $('#rkn').onclick=()=>{setSong((si+1)%SONGS.length);openRank()};
 $('#rkback').onclick=()=>home();
-function openAch(){$('#achlist').innerHTML=ACH.map(a=>{const ok=a.ok(wal.st),got=wal.got[a.id];return `<li class="${got?'got':''}"><span><b>${a.n}</b><small>${a.d}</small></span><em>금화 ${a.g}${a.j?' · 보석 '+a.j:''}</em><button data-a="${a.id}"${ok&&!got?'':' disabled'}>${got?'받음':ok?'받기':'아직'}</button></li>`}).join('');show('achs')}
+function openAch(){const dn=wal.daily.n%7,ok=dailyOk(),cur=ok?dn:(dn+6)%7,rw=DAILY[cur],rt=a=>(a[0]?'금화 '+a[0]:'')+(a[0]&&a[1]?' · ':'')+(a[1]?'보석 '+a[1]:'');
+  const strip=DAILY.map((x,i)=>i==cur?'['+(i+1)+'일]':(i+1)).join(' · ');
+  const dl=`<li class="${ok?'':'got'}"><span><b>오늘의 출석 보상 · ${cur+1}일째</b><small>${strip} · 7일째는 금화 300과 보석 20</small></span><em>${rt(rw)}</em><button data-d="1"${ok?'':' disabled'}>${ok?'받기':'내일 또'}</button></li>`;
+  const rank=a=>{const ok=a.ok(wal.st),got=wal.got[a.id];return got?2:ok?0:1};
+  $('#achlist').innerHTML=dl+ACH.slice().sort((x,y)=>rank(x)-rank(y)).map(a=>{const ok=a.ok(wal.st),got=wal.got[a.id];return `<li class="${got?'got':''}"><span><b>${a.n}</b><small>${a.d}</small></span><em>금화 ${a.g}${a.j?' · 보석 '+a.j:''}</em><button data-a="${a.id}"${ok&&!got?'':' disabled'}>${got?'받음':ok?'받기':'아직'}</button></li>`}).join('');show('achs')}
 $('#bach').onclick=()=>{tapUI();openAch()};
-$('#achlist').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const a=ACH.find(x=>x.id==b.dataset.a);if(!a||!a.ok(wal.st)||wal.got[a.id])return;wal.got[a.id]=1;wal.gold+=a.g;wal.gems+=a.j;walSave();tapUI();jing(ac.currentTime,.5,master);updWallet();openAch()};
+$('#achlist').onclick=e=>{const d=e.target.closest('button[data-d]');if(d&&!d.disabled&&dailyOk()){const rw=DAILY[wal.daily.n%7];wal.daily.n++;wal.daily.last=today();wal.gold+=rw[0];wal.gems+=rw[1];walSave();tapUI();ensureAudio();jing(ac.currentTime,.5,master);updWallet();openAch();return}const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const a=ACH.find(x=>x.id==b.dataset.a);if(!a||!a.ok(wal.st)||wal.got[a.id])return;wal.got[a.id]=1;wal.gold+=a.g;wal.gems+=a.j;walSave();tapUI();jing(ac.currentTime,.5,master);updWallet();openAch()};
 $('#achback').onclick=()=>home();
 $('#bshop').onclick=()=>{tapUI();show('shop')};$('#shback').onclick=()=>home();
 $('#bset').onclick=()=>{tapUI();updHs();updBgm();show('setting')};$('#setback').onclick=()=>home();
