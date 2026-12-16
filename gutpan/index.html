@@ -271,8 +271,9 @@ button:active{transform:scale(.97)}
 <section class="ov" id="shop">
   <div class="card">
     <h2>상점</h2>
-    <p class="small">상점은 준비 중이에요. 그동안 모은 금화와 보석은 이 휴대폰에 그대로 쌓여 있어요.</p>
+    <p class="small">보석으로 하트를 살 수 있어요. 나머지 물건은 준비 중이에요.</p>
     <ul class="achs">
+      <li><span><b>하트 1개</b><small id="shheartn">하트는 최대 세 개까지 채워져요</small></span><em>보석 10</em><button id="shheart">사기</button></li>
       <li><span><b>몽이 새 무당 옷</b><small>몽이 옷 색을 바꿔요</small></span><em>금화 800</em><button disabled>곧 열려요</button></li>
       <li><span><b>푸른 혼불</b><small>혼불 색을 파랗게 바꿔요</small></span><em>금화 500</em><button disabled>곧 열려요</button></li>
       <li><span><b>벚꽃 굿판 무대</b><small>굿판 배경을 벚꽃 밤으로 바꿔요</small></span><em>보석 30</em><button disabled>곧 열려요</button></li>
@@ -356,6 +357,8 @@ button:active{transform:scale(.97)}
     <p id="hmsg"></p>
     <button id="had">광고 보고 하트 받기</button>
     <p class="small" id="hadn"></p>
+    <button id="hgem">보석 10개로 하트 받기</button>
+    <p class="small" id="hgemn"></p>
     <button class="alt" id="hpass">광고 패스 1,800원</button>
     <p class="small" id="hpassn">광고 없이 바로 하트를 받아요. 결제는 아직 준비 중이에요.</p>
     <div class="row"><button class="alt" id="hclose">닫기</button></div>
@@ -905,6 +908,15 @@ function giveAdHeart(){hTick();if(HT.ad>=ADMAX||HT.n>=HMAX)return;
   const done=ok=>{if(ok){HT.ad++;HT.n=Math.min(HMAX,HT.n+1);if(HT.n>=HMAX)HT.t=Date.now();hSave()}openHearts()};
   if(HT.pass)done(true);else rewardAd(done)}
 function tryStart(){if(!useHeart()){openHearts();return}start()}
+
+const HGEM=10;
+function buyHeartGem(){hTick();if(HT.n>=HMAX||wal.gems<HGEM)return false;wal.gems-=HGEM;walSave();updWallet();HT.n=Math.min(HMAX,HT.n+1);if(HT.n>=HMAX)HT.t=Date.now();hSave();updHeart();try{bell(ac.currentTime,master)}catch(e){}return true}
+function updGemBuy(){try{const full=HT.n>=HMAX,poor=wal.gems<HGEM;
+  $('#hgem').disabled=full||poor;$('#hgemn').textContent=full?'하트가 가득 차서 지금은 살 수 없어요.':poor?`보석이 ${HGEM}개 있어야 해요. 지금 ${wal.gems}개 있어요.`:`보석 ${wal.gems}개 중 ${HGEM}개를 써요.`;
+  $('#shheart').disabled=full||poor;$('#shheartn').textContent=full?'하트가 가득 찼어요':poor?`보석이 모자라요 (지금 ${wal.gems}개)`:`지금 하트 ${HT.n}개 · 최대 세 개`}catch(e){}}
+$('#hgem').onclick=()=>{ensureAudio();ac.resume();buyHeartGem();openHearts()};
+$('#shheart').onclick=()=>{ensureAudio();ac.resume();buyHeartGem();updGemBuy()};
+setInterval(updGemBuy,500);
 $('#bheart').onclick=()=>{tapUI();openHearts()};
 $('#had').onclick=()=>{tapUI();giveAdHeart()};
 $('#hpass').onclick=()=>{tapUI();$('#hpassn').textContent='광고 패스(1,800원) 결제는 아직 준비 중이에요. 결제가 연결되면 여기서 살 수 있어요.'};
