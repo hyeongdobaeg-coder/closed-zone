@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gugi&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#170c26;--ink:#fbf1dc;--gold:#f2c14e;--red:#e0412f;--blue:#3f86ff;--card:#24123a}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;background:#170c26}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -78,10 +78,10 @@ button:active{transform:scale(.97)}
 .topbar{display:flex;align-items:center;gap:8px;height:40px}
 .pill{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 3px;background:#12091ed9;border:1.5px solid #f2c14e66;border-radius:999px;font:900 17px 'Noto Sans KR',sans-serif;color:#fff}
 .pill img{height:30px;width:auto;border-radius:50%}
-#title.v2{padding:0;justify-content:center;align-items:center;background:url(img/start_bg.jpg) center/cover #170c26}
+#title.v2{inset:0 0 auto 0;height:100vh;height:100lvh;min-height:100%;padding:0;justify-content:flex-end;align-items:center;background:url(img/start_bg.jpg) center top/cover #170c26}
 #title.v2 .home{display:none}
-.home2{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-.h2box{position:relative;width:min(100vw,calc(100vh*941/1672));width:min(100vw,calc(100dvh*941/1672));aspect-ratio:941/1672;flex:none}
+.home2{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.h2box{position:relative;width:min(100vw,calc((100vh - env(safe-area-inset-top,0px) - 12px)*941/1672));width:min(100vw,calc((100lvh - env(safe-area-inset-top,0px) - 12px)*941/1672));aspect-ratio:941/1672;flex:none}
 .h2img{display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 .h2box .hot{position:absolute;min-height:0;padding:0;margin:0;background:transparent;border:0;border-radius:14px;-webkit-tap-highlight-color:transparent;box-shadow:none}
 .h2box .hot.rd{border-radius:50%}
