@@ -331,7 +331,7 @@ button:active{transform:scale(.97)}
       <li><strong>굿판 장단 (기본 곡):</strong> 장구, 징, 꽹과리, 태평소 느낌 소리를 게임 코드 안에서 직접 합성했어요.</li>
       <li><strong>혼불 러시 · 방울 비트 · 도깨비 스텝 · 부채 터보 · 굿판 트랜스 · 징 드롭 · 장구 하이퍼 · 달빛 펌프:</strong> 만든 분이 일레븐랩스로 직접 만든 펌프풍 댄스곡이에요. 원래 빠르기 그대로 쓰고, 긴 곡은 80초쯤에서 잘랐어요.</li>
       <li><strong>쿵푸 장터 · 몽이의 장난 · 산사의 종소리 · 북의 폭풍 · 메리 메리 크리스마스 · 오늘도 이상 무 · 진상 진상:</strong> 만든 분이 일레븐랩스로 직접 만든 곡이에요. 게임에 맞게 길이를 다듬고, 음 높이는 그대로 둔 채 1.25배 빠르게 틀어요.</li>
-      <li><strong>처음 화면 음악:</strong> 만든 분이 일레븐랩스로 만든 「산사의 종소리」를 원래 빠르기로 반복해서 틀어요. 설정에서 끌 수 있어요.</li>
+      <li><strong>처음 화면 음악:</strong> 만든 분이 일레븐랩스로 만든 소림축구 게임 음악 중 신나는 네온 무협 곡(신스 베이스, 얼후, 큰북)을 96초로 다듬어 반복해서 틀어요. 설정에서 끌 수 있어요.</li>
       <li><strong>효과음:</strong> 두드릴 때 나는 소리는 곡에 맞춰 네 가지(굿판 소리, 댄스 드럼, 크리스마스 방울, 통통 튀는 소리)로 나뉘고, 모두 코드로 합성했어요.</li>
       <li><strong>대표 그림:</strong> 만든 분이 직접 준비한 「용한 굿판」 그림이에요.</li>
       <li><strong>시작 화면:</strong> 만든 분이 직접 준비한 「용한 굿판」 시작 화면 그림을 쓰고, 금화·보석 숫자와 하트, 지금 고른 곡만 그 위에 얹었어요.</li>
@@ -1120,12 +1120,12 @@ $('#o0').onclick=()=>setOff(0);$('#o180').onclick=()=>setOff(120);
 $('#sback').onclick=()=>{if(cal){clearTimeout(cal.to);cal=null;$('#opad').style.display='none';$('#ocal').style.display='block'}home()};
 
 function updHs(){$('#bhs').textContent='타격음: '+['끄기','작게','보통'][hsVol];$('#hsnote').textContent='타격음은 곡마다 달라요. 지금 곡 '+SONGS[si].n+'은 '+KITN[kitOf(SONGS[si])]+'예요.'}
-/* home-screen music: 산사의 종소리 on loop while on the start screen; starts after the first tap (browsers block sound before that) */
-const BGM_SONG=SONGS.find(x=>x.id=='temple');let bgmSrc=null,bgmGain=null,bgmUnlock=0,bgmBusy=false;
+/* home-screen music: 네온 무협 (songs/home.mp3) on loop while on the start screen; starts after the first tap (browsers block sound before that) */
+const BGM_SONG={id:'home',file:'songs/home.mp3'};let bgmSrc=null,bgmGain=null,bgmUnlock=0,bgmBusy=false;
 function bgmWant(){if(!bgmOn||!bgmUnlock||state!='title'||cal||document.hidden)return false;const sy=$('#sync');if(sy&&sy.classList&&sy.classList.contains&&sy.classList.contains('on'))return false;return performance.now()-bgmUnlock>400}
 function bgmStop(){if(!bgmSrc)return;const s0=bgmSrc,g=bgmGain,t=ac.currentTime;bgmSrc=null;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.5);s0.stop(t+.55)}catch(e){}}
 function bgmTick(){if(!ac)return;const w=bgmWant();
-  if(w&&!bgmSrc&&!bgmBusy){bgmBusy=true;loadBuf(BGM_SONG).then(b=>{bgmBusy=false;if(!bgmWant()||bgmSrc)return;ac.resume();const src=ac.createBufferSource();src.buffer=b;src.loop=true;const g=ac.createGain();const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+1.2);src.connect(g);g.connect(master);src.start(t);bgmSrc=src;bgmGain=g}).catch(()=>{bgmBusy=false})}
+  if(w&&!bgmSrc&&!bgmBusy){bgmBusy=true;loadBuf(BGM_SONG).then(b=>{bgmBusy=false;if(!bgmWant()||bgmSrc)return;ac.resume();const src=ac.createBufferSource();src.buffer=b;src.loop=true;const g=ac.createGain();const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.45,t+1.2);src.connect(g);g.connect(master);src.start(t);bgmSrc=src;bgmGain=g}).catch(()=>{bgmBusy=false})}
   else if(!w&&bgmSrc)bgmStop()}
 function bgmUnlockNow(){if(bgmUnlock)return;try{ensureAudio();ac.resume()}catch(e){return}bgmUnlock=performance.now()}
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,bgmUnlockNow,true));
