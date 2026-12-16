@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/apple-touch-icon2.png">
 <link rel="icon" type="image/png" href="img/icon2-192.png">
-<meta name="claude:search" content="휴대폰으로 하는 리듬 액션 게임. 곡 스무 개 중에 골라서, 밤 굿판에서 방울, 부채, 장구, 징 버튼 네 개를 박자에 맞춰 두드려 내려오는 혼불을 맞히고 달걀귀신, 물귀신, 처녀귀신, 도깨비 대장을 차례로 쫓아낸다. 기본 곡은 코드로 만든 장구 장단이고 나머지 곡은 일레븐랩스로 만든 쿵푸풍, 코믹, 산사 종소리, 빠른 북, 크리스마스 노래, 편의점 노래 두 곡, 옛날 펌프 게임풍 댄스곡 여덟 곡, 그리고 무협풍 빠른 곡 네 곡이다. 응원하는 강아지 몽이가 나온다. 리듬게임, 음악 게임, 퇴마, 무당, 곡 선택.">
+<meta name="claude:search" content="휴대폰으로 하는 리듬 액션 게임. 곡 열아홉 개 중에 골라서, 밤 굿판에서 방울, 부채, 장구, 징 버튼 네 개를 박자에 맞춰 두드려 내려오는 혼불을 맞히고 달걀귀신, 물귀신, 처녀귀신, 도깨비 대장을 차례로 쫓아낸다. 곡은 모두 일레븐랩스로 만든 쿵푸풍, 코믹, 산사 종소리, 빠른 북, 크리스마스 노래, 편의점 노래 두 곡, 옛날 펌프 게임풍 댄스곡 여덟 곡, 그리고 무협풍 빠른 곡 네 곡이다. 응원하는 강아지 몽이가 나온다. 리듬게임, 음악 게임, 퇴마, 무당, 곡 선택.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gugi&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
@@ -328,7 +328,6 @@ button:active{transform:scale(.97)}
   <div class="card">
     <h2>만든 재료</h2>
     <ul class="credit">
-      <li><strong>굿판 장단 (기본 곡):</strong> 장구, 징, 꽹과리, 태평소 느낌 소리를 게임 코드 안에서 직접 합성했어요.</li>
       <li><strong>화산 마교 · 기사단 돌격 · 대숲 칼바람 · 설산 맹수:</strong> 만든 분이 일레븐랩스로 만든 소림축구 게임 음악을 원래 빠르기 그대로 80초쯤에서 잘라 썼어요.</li>
       <li><strong>혼불 러시 · 방울 비트 · 도깨비 스텝 · 부채 터보 · 굿판 트랜스 · 징 드롭 · 장구 하이퍼 · 달빛 펌프:</strong> 만든 분이 일레븐랩스로 직접 만든 펌프풍 댄스곡이에요. 원래 빠르기 그대로 쓰고, 긴 곡은 80초쯤에서 잘랐어요.</li>
       <li><strong>쿵푸 장터 · 몽이의 장난 · 산사의 종소리 · 북의 폭풍 · 메리 메리 크리스마스 · 오늘도 이상 무 · 진상 진상:</strong> 만든 분이 일레븐랩스로 직접 만든 곡이에요. 게임에 맞게 길이를 다듬고, 음 높이는 그대로 둔 채 1.25배 빠르게 틀어요.</li>
@@ -403,7 +402,6 @@ const LC=['#f2c14e','#e8503a','#e04bd6','#3f86ff'];
 const BPM=140,STEP=60/BPM/4,BAR=STEP*16,NB=38;
 const WIN=.14,PERF=.055;
 const SONGS=[
- {id:'gut',n:'굿판 장단',d:'기본 곡 · 장구와 징',lv:1},
  {id:'kungfu',n:'쿵푸 장터',d:'일레븐랩스 · 신나는 장터 가락',lv:2,file:'songs/kungfu.mp3',kit:'trad'},
  {id:'mong',n:'몽이의 장난',d:'일레븐랩스 · 짧고 깜찍한 곡',lv:2,file:'songs/mong.mp3',kit:'comic'},
  {id:'temple',n:'산사의 종소리',d:'일레븐랩스 · 종과 큰북',lv:3,file:'songs/temple.mp3',kit:'trad'},
@@ -556,8 +554,8 @@ function stopSrc(){if(G&&G.src){try{G.src.stop()}catch(e){}G.src=null}}
 /* ---------- state ---------- */
 let W,H,DPR,ST,SB,PW,PX,LW,GH,HY,BY,BR,bg;
 let state='title',G=null,diff=1,offset=0,best={},seenHow=false,sched=null,si=0,mode=0;
-try{const s=JSON.parse(localStorage.getItem('ygp_set')||'{}');if(s.diff!=null)diff=s.diff;if(s.offset!=null)offset=s.offset;if(s.si!=null&&SONGS[s.si])si=s.si;if(s.mode==1)mode=1;if(s.hs!=null)hsVol=s.hs;if(s.bgm===false)bgmOn=false;seenHow=!!s.seen;const b=JSON.parse(localStorage.getItem('ygp_best')||'{}');for(const k in b)if(isNaN(+k))best[k]=b[k];if(b[0]&&!best.gut_0)best.gut_0=b[0];if(b[1]&&!best.gut_1)best.gut_1=b[1]}catch(e){}
-const save=()=>{try{localStorage.setItem('ygp_set',JSON.stringify({diff,offset,seen:seenHow,si,mode,hs:hsVol,bgm:bgmOn}));localStorage.setItem('ygp_best',JSON.stringify(best))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('ygp_set')||'{}');if(s.diff!=null)diff=s.diff;if(s.offset!=null)offset=s.offset;if(s.sid){const k=SONGS.findIndex(x=>x.id==s.sid);if(k>=0)si=k}else if(s.si!=null&&s.si>0&&SONGS[s.si-1])si=s.si-1;if(s.mode==1)mode=1;if(s.hs!=null)hsVol=s.hs;if(s.bgm===false)bgmOn=false;seenHow=!!s.seen;const b=JSON.parse(localStorage.getItem('ygp_best')||'{}');for(const k in b)if(isNaN(+k))best[k]=b[k];if(b[0]&&!best.gut_0)best.gut_0=b[0];if(b[1]&&!best.gut_1)best.gut_1=b[1]}catch(e){}
+const save=()=>{try{localStorage.setItem('ygp_set',JSON.stringify({diff,offset,seen:seenHow,si,sid:SONGS[si].id,mode,hs:hsVol,bgm:bgmOn}));localStorage.setItem('ygp_best',JSON.stringify(best))}catch(e){}};
 const GHOSTS=[
  {n:'달걀귀신',say:'얼굴이 없어도 박자는 들린다!'},
  {n:'물귀신',say:'발목 잡히기 전에 쫓아내!'},
@@ -754,7 +752,7 @@ function judge(n,ad){
   n.done=1;const p=ad<=PERF,x=PX+LW*(n.l+.5);
   p?G.np++:G.ng++;G.combo++;if(G.combo>G.maxc)G.maxc=G.combo;
   G.score+=Math.round((p?300:120)*(1+Math.min(10,Math.floor(G.combo/10))*.1));
-  G.hp=Math.min(100,G.hp+(diff?(p?1.2:.6):(p?1.6:1))+Math.min(1.2,G.combo*.03));
+  G.hp=Math.min(100,G.hp+[[1.6,1],[1.2,.6],[.8,.4]][diff][p?0:1]+Math.min([1.2,.4,.15][diff],G.combo*[.03,.01,.005][diff]));
   pop(x,HY-46,p?'용하다!':'좋다!',p?'#fff3b0':'#bfe3ff');
   burst(x,HY,LC[n.l],p?14:8,1);G.rings.push({x,c:p?'#fff3b0':LC[n.l],t:performance.now()});
   const g=G.gh[n.s];if(g.st==0){g.hp-=p?1:.7;g.fl=1;g.sh=1;if(g.hp<=0)banish(n.s)}
@@ -778,7 +776,7 @@ function update(){
   if(mode==0&&t>0){if(!G.nt){G.nt=G.notes.map(n=>n.t).sort((a,b)=>a-b);G.ni=0;G.lt=t}
     const dd=Math.max(0,Math.min(.1,t-G.lt));G.lt=t;
     while(G.ni<G.nt.length&&G.nt[G.ni]<t-2)G.ni++;
-    if(G.ni<G.nt.length&&G.nt[G.ni]<t+2){G.hp-=dd*([1.2,1.7,2][diff]);if(G.hp<=0){G.hp=0;finish(true);return}}}
+    if(G.ni<G.nt.length&&G.nt[G.ni]<t+2){G.hp-=dd*([1.32,1.87,2.2][diff]);if(G.hp<=0){G.hp=0;finish(true);return}}}
   if(t>G.end+1.2)finish(false);
 }
 function finish(failed){
@@ -990,7 +988,7 @@ const newWal=()=>({gold:0,gems:0,got:{},st:{plays:0,maxc:0,normal:0,s:0,clears:{
 let wal=newWal();
 try{const w=JSON.parse(localStorage.getItem('ygp_wal')||'null');if(w&&w.st){wal=Object.assign(newWal(),w);wal.st=Object.assign(newWal().st,w.st);wal.daily=Object.assign(newWal().daily,w.daily||{})}}catch(e){}
 const walSave=()=>{try{localStorage.setItem('ygp_wal',JSON.stringify(wal))}catch(e){}};
-const nClr=st=>Object.keys(st.clears).length;
+const nClr=st=>Object.keys(st.clears).filter(k=>SONGS.some(x=>x.id==k)).length;
 const ACH=[
  {id:'p1',n:'첫 굿판',d:'굿을 한 번 해 보기',ok:st=>st.plays>=1,g:100,j:0},
  {id:'c1',n:'첫 퇴마',d:'아무 곡이나 끝까지 깨기',ok:st=>nClr(st)>=1,g:200,j:5},
@@ -1178,7 +1176,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;if(state=='play'&&e.code in KM
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{layout();drawMinis();fitHome()});
 window.claude?.hot?.snapshot?.(()=>({diff,offset,si}));
-function boot(d){if(d&&d.diff!=null)diff=d.diff;if(d&&d.offset!=null)offset=d.offset;if(d&&d.si!=null&&SONGS[d.si])si=d.si;drawSongs();loadGhosts();loadPlay();layout();setDiff(diff);setOff(offset);setMode(mode);updHome();drawMinis();fitHome();document.querySelectorAll('#home img').forEach(im=>{if(!im.complete)im.addEventListener('load',fitHome)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitHome);requestAnimationFrame(frame);if(document.fonts)document.fonts.load("20px Gugi").catch(()=>{})}
+function boot(d){if(d&&d.diff!=null)diff=d.diff;if(d&&d.offset!=null)offset=d.offset;if(d&&d.sid){const k=SONGS.findIndex(x=>x.id==d.sid);if(k>=0)si=k}drawSongs();loadGhosts();loadPlay();layout();setDiff(diff);setOff(offset);setMode(mode);updHome();drawMinis();fitHome();document.querySelectorAll('#home img').forEach(im=>{if(!im.complete)im.addEventListener('load',fitHome)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitHome);requestAnimationFrame(frame);if(document.fonts)document.fonts.load("20px Gugi").catch(()=>{})}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
