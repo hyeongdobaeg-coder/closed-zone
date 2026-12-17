@@ -1,5 +1,5 @@
 // 용한 굿판: keeps the game working offline after the first play.
-const V='gutpan-v20';
+const V='gutpan-v21';
 const CORE=['./','index.html','manifest.webmanifest','img/icon2-192.png','img/apple-touch-icon2.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('gutpan-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
