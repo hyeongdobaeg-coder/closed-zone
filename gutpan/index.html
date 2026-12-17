@@ -1070,6 +1070,7 @@ function giveAdHeart(){hTick();if(HT.ad>=ADMAX||HT.n>=HMAX)return;
   const done=ok=>{if(ok){HT.ad++;HT.n=Math.min(HMAX,HT.n+1);if(HT.n>=HMAX)HT.t=Date.now();hSave()}openHearts()};
   if(HT.pass)done(true);else rewardAd(done)}
 function tryStart(){if(!useHeart()){openHearts();return}start()}
+function gateHeart(){hTick();if(HT.n<=0){openHearts();return false}return true}
 
 const HGEM=10;
 function buyHeartGem(){hTick();if(HT.n>=HMAX||wal.gems<HGEM)return false;wal.gems-=HGEM;walSave();updWallet();HT.n=Math.min(HMAX,HT.n+1);if(HT.n>=HMAX)HT.t=Date.now();hSave();updHeart();try{bell(ac.currentTime,master)}catch(e){}return true}
@@ -1330,11 +1331,11 @@ function storyEnd(failed,rk,acc){
   $('#rnext').style.display=ok&&i+1<STG.length?'block':'none';
   $('#rhome').textContent='지도로';$('#again').textContent=ok?'한 번 더 하기':'다시 도전'}
 let afterHow=null;
-$('#smap').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;const i=+b.dataset.s;if(!stOpen(i)){toast('앞 판을 먼저 깨야 열려요');toastT=setTimeout(()=>toast(),1600);return}tapUI();openDlg(i)};
+$('#smap').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;const i=+b.dataset.s;if(!stOpen(i)){toast('앞 판을 먼저 깨야 열려요');toastT=setTimeout(()=>toast(),1600);return}if(!gateHeart())return;tapUI();openDlg(i)};
 $('#stback').onclick=()=>{storyLeave();home()};
 $('#dgo').onclick=()=>{tapUI();stGo()};
 $('#dback').onclick=()=>{tapUI();storyLeave();openStory()};
-$('#rnext').onclick=()=>{if(!story)return;const n=story.i+1;state='title';clearInterval(sched);stopSrc();if(ac){ac.resume();try{bus.disconnect()}catch(e){}}G=null;openDlg(n)};
+$('#rnext').onclick=()=>{if(!story)return;if(!gateHeart())return;const n=story.i+1;state='title';clearInterval(sched);stopSrc();if(ac){ac.resume();try{bus.disconnect()}catch(e){}}G=null;openDlg(n)};
 $('#pm0').onclick=()=>{tapUI();setPm(0)};$('#pm1').onclick=()=>{tapUI();setPm(1)};$('#msmap').onclick=()=>{tapUI();setPm(0);openStory()};
 window.__story={STG,CHS,get stp(){return stp},openStory,openDlg,stGo,get story(){return story},stNext};
 
@@ -1377,7 +1378,7 @@ $('#bhs').onclick=()=>{ensureAudio();ac.resume();hsVol=(hsVol+2)%3;save();updHs(
 $('#bcred').onclick=()=>show('credits');$('#cback').onclick=()=>home();
 $('#pbtn').onclick=pause;$('#resume').onclick=resume;
 $('#retry').onclick=()=>{state='title';ac.resume();if(!useHeart()){openHearts();return}start()};
-$('#quit').onclick=quit;$('#again').onclick=start;$('#rhome').onclick=quit;
+$('#quit').onclick=quit;$('#again').onclick=()=>{if(!useHeart()){openHearts();return}start()};$('#rhome').onclick=quit;
 
 function laneAt(x,y){const f=y>=HY?1:Math.max(.25,(y-GH)/(HY-GH)),w=wAt(f);return Math.max(0,Math.min(3,Math.floor((x-(W/2-w/2))/(w/4))))}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state!='play')return;if(e.clientY<ST+40)return;hit(laneAt(e.clientX,e.clientY),evT(e))},{passive:false});
