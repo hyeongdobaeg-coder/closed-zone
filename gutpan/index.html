@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#170c26">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="용한 굿판">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/apple-touch-icon2.png">
@@ -401,6 +401,7 @@ button:active{transform:scale(.97)}
       <li><b>1</b><span>귀신이 혼불을 내려보내요. 혼불이 <strong>금줄</strong>에 닿는 순간 그 줄 아래 버튼 쪽을 톡 두드려요. 혼불 위를 눌러도 돼요.</span></li>
       <li><b>2</b><span>금색 줄로 이어진 혼불 두 개는 두 손가락으로 같이 두드려요. 길에 지나가는 금색 선이 큰 박자예요.</span></li>
       <li><b>꾹</b><span>꼬리가 달린 혼불은 금줄에 닿을 때 누르고, 꼬리가 다 내려올 때까지 손을 떼지 말고 <strong>꾹</strong> 누르고 있어요.</span></li>
+      <li><b>⌨</b><span>컴퓨터에서는 키보드로도 할 수 있어요. <strong>D F J K</strong>가 방울·부채·장구·징이에요(숫자 1~4, 방향키도 돼요). 꾹 노트는 키를 누르고 있으면 되고, <strong>스페이스</strong>나 <strong>Esc</strong>는 잠깐 멈추기예요.</span></li>
       <li><b>3</b><span>잘 맞히면 귀신 기운이 깎여서 쫓겨나요. 무당 생명은 시간이 지나면 계속 줄어요. 맞히면 조금 차고, 콤보가 길수록 더 많이 차요. 놓치면 확 줄고, 다 줄면 그 자리에서 굿이 끝나요.</span></li>
       <li><b>4</b><span>아이폰이 무음 모드면 소리가 안 날 수 있어요. 박자가 어긋나게 느껴지면 설정의 <strong>박자 맞추기</strong>에서 소리에 맞춰 톡톡 두드려 주세요.</span></li>
       <li><b>5</b><span>굿 한 판에 <strong>하트</strong> 하나를 써요. 하트는 최대 세 개이고, 30분마다 하나씩 다시 차요. 다 쓰면 광고를 보고 하루에 세 개까지 더 받을 수 있어요.</span></li>
@@ -1007,6 +1008,12 @@ function amb(i,k,tm){if(k<=0)return;
     else if(i==1){const p=((tm*.12+j*.0625)%1),y=HY-p*sp;cx.strokeStyle=`rgba(150,215,255,${.45*k*(1-p)})`;cx.lineWidth=1.5;cx.beginPath();cx.arc(xx+Math.sin(tm*2+j)*8,y,2+(j%4),0,7);cx.stroke()}
     else if(i==2){const p=((tm*.08+j*.0625)%1),y=ST+p*sp;cx.fillStyle=`rgba(255,190,215,${.55*k*(1-p*.6)})`;cx.save();cx.translate(xx+Math.sin(tm*1.5+j)*24,y);cx.rotate(tm*2+j);E(cx,0,0,4,2.2);cx.restore()}
     else{const p=((tm*.22+j*.0625)%1),y=HY-p*sp;cx.fillStyle=`rgba(255,${120+(j%3)*40},40,${.8*k*(1-p)})`;E(cx,xx+Math.sin(tm*3+j)*10,y,1.8+(j%3),1.8+(j%3))}}}
+/* keyboard: D F J K (or 1-4, arrows) play the four buttons; hints show only on devices with a mouse or after a key is used */
+let KEYB=!!(window.matchMedia&&matchMedia('(hover: hover) and (pointer: fine)').matches);const KLAB=['D','F','J','K'];
+function keyHints(){if(!KEYB)return;cx.save();cx.textAlign='center';cx.textBaseline='middle';cx.font="900 13px 'Noto Sans KR',sans-serif";
+  for(let l=0;l<4;l++){let x,y;if(IM){x=IX(BXI[l]);y=IY(1362)+104*IM.sx*.98}else{x=lx(l,1);y=BY+BR*1.02}
+    cx.fillStyle='rgba(20,8,28,.78)';rr(cx,x-12,y-10,24,20,6);cx.fill();cx.strokeStyle=LC[l];cx.lineWidth=1.5;cx.stroke();cx.fillStyle='#fff6d8';cx.fillText(KLAB[l],x,y+1)}
+  cx.restore()}
 function drawButtons(now){if(IM){for(let l=0;l<4;l++){const k=G?Math.max(0,1-(now-G.press[l])/170):0;if(k<=0)continue;const x=IX(BXI[l]),y=IY(1362),r=104*IM.sx;
     cx.save();let g=cx.createRadialGradient(x,y,r*.85,x,y,r*1.45);g.addColorStop(0,hexA(LC[l],.75*k));g.addColorStop(1,hexA(LC[l],0));cx.fillStyle=g;E(cx,x,y,r*1.45,r*1.45);
     cx.beginPath();cx.arc(x,y,r*1.01,0,7);cx.clip();cx.fillStyle=`rgba(10,4,20,${.75*k})`;cx.fillRect(x-r*1.1,y-r*1.1,r*2.2,r*2.2);
@@ -1028,7 +1035,7 @@ function frame(now){
     const i=Math.floor(tm/3.2)%4,s=IM?150*IM.sx:Math.min((GH-ST)*.4,PW*.25);
     drawGhost(i,W/2,(IM?IY(262):ST+(GH-ST)*.52)+Math.sin(tm*2)*5,s,tm,0,.95,1);
     for(let l=0;l<4;l++){const q=(tm*.45+l*.29)%1,f=fq(q);flameAt(l,lx(l,f),yAt(f),.42+.58*f,Math.min(1,q/.15)*.85,tm)}
-    drawButtons(now);return;
+    drawButtons(now);keyHints();return;
   }
   const t=FT;
   let pulse=0;const beat=G.bar/4,bt=(t-G.d0)/beat;if(bt>=0){const ph=bt-Math.floor(bt);pulse=Math.exp(-ph*6)*(Math.floor(bt)%4==0?1:.55)}
@@ -1076,7 +1083,7 @@ function frame(now){
   items.sort((a,b)=>a[0]-b[0]).forEach(([y,l,x,sc,al])=>flameAt(l,x,y,sc,al,tm));
   // hit rings
   for(let i=G.rings.length-1;i>=0;i--){const r=G.rings[i],k=(now-r.t)/380;if(k>=1){G.rings.splice(i,1);continue}cx.globalAlpha=1-k;cx.strokeStyle=r.c;cx.lineWidth=4*(1-k)+1;cx.beginPath();cx.arc(r.x,HY,LW*(.25+.35*k),0,7);cx.stroke();cx.globalAlpha=1}
-  drawButtons(now);
+  drawButtons(now);keyHints();
   // HUD
   if(IM){const sx=IM.sx,sy=IM.sy,fs=Math.max(20,Math.round(50*sy));cx.textAlign='left';cx.textBaseline='top';cx.font=`400 ${fs}px Gugi,'Noto Sans KR',sans-serif`;cx.lineWidth=4;cx.strokeStyle='#120820';const sc=G.score.toLocaleString('ko-KR');cx.strokeText(sc,IX(52),IY(60));const sg=cx.createLinearGradient(0,IY(60),0,IY(60)+fs);sg.addColorStop(0,'#fff3b0');sg.addColorStop(1,'#f2b632');cx.fillStyle=sg;cx.fillText(sc,IX(52),IY(60));
    const bx=IX(121),by=IY(132),bw=304*sx,bh=20*sy,max=G.hpMax||100,hp=Math.min(1,Math.max(0,G.hp)/max),low=G.hp<max*.25;
@@ -1186,18 +1193,14 @@ function upd2(){try{$('#w2gold').textContent=wal.gold.toLocaleString('ko-KR');$(
   const ps=SONGS[si]&&!SONGS[si].storyOnly?SONGS[si]:SONGS.find(x=>!x.storyOnly);
   $('#h2ptxt').textContent='♪ '+ps.n+' · '+DN[diff]+(mode?' · 편한':'')+' ▸';
   [0,1,2].forEach(i=>$('#dd'+i).setAttribute('aria-pressed',diff==i))}catch(e){}}
-setInterval(upd2,500);setInterval(()=>{const r=document.documentElement;if(!r)return;if(!TON()){if(r.style.background)r.style.background=''}else if(!r.style.background)lay2()},300);
-function lay2(){const b=$('#h2box');if(!b)return;const vw=innerWidth,st=parseFloat(getComputedStyle($('#sa')).paddingTop)||0;
-  // iPhone home-screen apps can leave a strip under the page: draw down to the real screen bottom
-  let vh=innerHeight;const mm=q=>!!(window.matchMedia&&matchMedia(q).matches),sa=navigator.standalone||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)');
-  if(sa&&window.screen&&screen.height>vh&&screen.height-vh<140&&Math.abs(screen.width-vw)<4)vh=screen.height;
+setInterval(upd2,500);function lay2(){const b=$('#h2box');if(!b)return;const vw=innerWidth,st=parseFloat(getComputedStyle($('#sa')).paddingTop)||0;
+  // status bar style is "default" (iOS 26 blurs content under a translucent bar and leaves a strip below), so the page height is the real visible height
+  const vh=innerHeight;
   let s=Math.max(vw/936,vh/1681);s=Math.min(s,vw/826,(vh-st-12)/1445);const w=936*s,h=1681*s;
   let top=vh-h;if(top+50*s<st+4)top=Math.min(st+4-50*s,vh-4-1495*s);
   const left=(vw-w)/2,t=$('#title');t.style.height=vh+'px';
   b.style.width=w+'px';b.style.height=h+'px';b.style.left=left+'px';b.style.top=top+'px';
   t.style.backgroundSize=w+'px auto';t.style.backgroundPosition=left+'px '+(top-170*s+1)+'px';
-  // same picture behind the page, so any strip the phone leaves below still shows it
-  if(document.documentElement)document.documentElement.style.background=`#1c0d2c url(img/start2.jpg) ${left}px ${top}px/${w}px auto no-repeat`;
   const acts=$('#h2acts');if(acts)acts.classList.toggle('stack',w*.8<300)}
 addEventListener('resize',lay2);addEventListener('orientationchange',()=>setTimeout(lay2,300));lay2();setTimeout(lay2,500);
 
@@ -1487,7 +1490,7 @@ cv.addEventListener('pointerdown',e=>{if(e.pointerType=='touch')return;e.prevent
 ['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,e=>{if(e.pointerType!='touch')release('p'+e.pointerId)}));
 const KM={KeyD:0,KeyF:1,KeyJ:2,KeyK:3,Digit1:0,Digit2:1,Digit3:2,Digit4:3,ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3};
 addEventListener('keyup',e=>{if(e.code in KM)release('k'+e.code)});
-addEventListener('keydown',e=>{if(e.repeat)return;if(state=='play'&&e.code in KM){e.preventDefault();const L=hit(KM[e.code],evT(e),-1);release('k'+e.code);DOWN[L]++;TL.set('k'+e.code,L)}else if(e.code=='Escape'||e.code=='Space'){if(state=='play'){e.preventDefault();pause()}else if(state=='pause'){e.preventDefault();resume()}}});
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code in KM)KEYB=true;if(state=='play'&&e.code in KM){e.preventDefault();const L=hit(KM[e.code],evT(e),-1);release('k'+e.code);DOWN[L]++;TL.set('k'+e.code,L)}else if(e.code=='Escape'||e.code=='Space'){if(state=='play'){e.preventDefault();pause()}else if(state=='pause'){e.preventDefault();resume()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('resize',()=>{layout();drawMinis();fitHome()});
 window.claude?.hot?.snapshot?.(()=>({diff,offset,si}));
