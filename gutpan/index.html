@@ -62,6 +62,21 @@ button:active{transform:scale(.97)}
 .songs{display:grid;gap:6px;margin:0 0 12px;max-height:min(40vh,318px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:2px}
 .songs button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;background:#170c26;color:var(--ink);min-height:48px;padding:7px 12px;border:1.5px solid transparent;border-radius:12px}
 .songs button[aria-pressed=true]{border-color:var(--gold);background:#3a2157}
+#modes.ov,#sdlg.ov,#story.ov{justify-content:flex-start;align-items:stretch;overflow:hidden;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+#modes .card,#sdlg .card,#story .card{flex:1;min-height:0;max-height:100%;display:flex;flex-direction:column;overflow:hidden;padding:14px 12px 10px}
+.pickhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.pickhead h2{margin:0}
+#mclose{width:auto;min-height:40px;padding:6px 14px}
+#mprac{flex:1;min-height:0;flex-direction:column;gap:8px}
+#modes .songs{flex:1;min-height:0;max-height:none;margin:0}
+#modes .songs button{min-height:64px;border-width:2px;padding:10px 12px}
+#modes .songs b{font-size:20px}
+#modes .songs button[aria-pressed=true]{background:#4a2a68;box-shadow:inset 4px 0 0 var(--gold),0 0 0 2px #f2c14e}
+#modes .songs button[aria-pressed=true] b::after{content:' · 선택';font:700 13px 'Noto Sans KR',sans-serif;color:var(--gold)}
+#mprac .seg button{min-height:48px;font:400 18px Gugi,'Noto Sans KR',sans-serif}
+.startbar{flex:none;display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.startbar .go{min-height:58px;font:400 26px/1 Gugi,'Noto Sans KR',sans-serif;border-radius:16px}
+#sdlg .dlgscroll,#story .smap{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 .songs b{display:block;font:400 17px/1.25 Gugi,'Noto Sans KR',sans-serif}
 .songs small{display:block;font-weight:400;font-size:12.5px;line-height:1.3;color:#d9c4a8}
 .songs i{font-style:normal;color:var(--gold);font-size:12px;letter-spacing:1px;white-space:nowrap}
@@ -298,10 +313,13 @@ button:active{transform:scale(.97)}
 
 <section class="ov" id="modes">
   <div class="card">
-    <h2>게임 모드</h2>
+    <div class="pickhead">
+      <h2>곡 고르기</h2>
+      <button class="alt" id="mclose" type="button">닫기</button>
+    </div>
     <div class="pmgrid" role="group" aria-label="플레이 방식">
-      <button id="pm0" type="button" aria-pressed="true"><b>스토리 모드</b><small>마을을 돌며 한 판씩 깨고 다음 판을 열어요</small></button>
-      <button id="pm1" type="button" aria-pressed="false"><b>연습 모드</b><small>아무 곡이나 골라서 마음껏 연습해요</small></button>
+      <button id="pm0" type="button" aria-pressed="true"><b>스토리 모드</b><small>마을을 돌며 한 판씩</small></button>
+      <button id="pm1" type="button" aria-pressed="false"><b>연습 모드</b><small>곡을 골라 바로 시작</small></button>
     </div>
     <div id="mstory">
       <p class="small" id="msprog"></p>
@@ -312,16 +330,17 @@ button:active{transform:scale(.97)}
       <button id="m0" aria-pressed="true">일반 굿</button>
       <button id="m1" aria-pressed="false">편한 굿</button>
     </div>
-    <p class="small" id="mdesc"></p>
     <div class="seg" role="group" aria-label="난이도"><button id="dd0">쉬움</button><button id="dd1">보통</button><button id="dd2">어려움</button></div>
-    <p class="small">곡을 누르면 15초 미리 들어 볼 수 있어요.</p>
-    <div class="charmrow" id="pcharms" role="group" aria-label="이번 판에 쓸 부적">
-      <button type="button" id="plife" aria-pressed="false"><b>수호 부적</b><small>보유 0</small></button>
-      <button type="button" id="pshield" aria-pressed="false"><b>연속 방울</b><small>보유 0</small></button>
-    </div>
+    <p class="small" id="mdesc"></p>
     <div class="songs" id="songs" role="group" aria-label="곡 고르기"></div>
     </div>
-    <button id="mdone">이 곡으로 하기</button>
+    <div class="startbar" id="pstart">
+      <div class="charmrow" id="pcharms" role="group" aria-label="이번 판에 쓸 부적">
+        <button type="button" id="plife" aria-pressed="false"><b>수호 부적</b><small>보유 0</small></button>
+        <button type="button" id="pshield" aria-pressed="false"><b>연속 방울</b><small>보유 0</small></button>
+      </div>
+      <button class="go" id="mdone" type="button">굿 시작!</button>
+    </div>
   </div>
 </section>
 
@@ -468,17 +487,21 @@ button:active{transform:scale(.97)}
 
 <section class="ov" id="sdlg">
   <div class="card">
+    <div class="dlgscroll">
     <p class="small" id="dch"></p>
     <h2 id="dtitle"></h2>
     <div class="dboss"><img id="dgimg" src="img/g0.jpg" alt=""><span><b id="dgname"></b><small id="dgsay"></small></span></div>
     <div class="dtalk"><canvas id="dmong" width="160" height="168" aria-label="몽이"></canvas><div class="bub" id="dbub"></div></div>
     <div class="dinfo" id="dinfo"></div>
+    </div>
+    <div class="startbar">
     <div class="charmrow" id="scharms" role="group" aria-label="이번 판에 쓸 부적">
       <button type="button" id="slife" aria-pressed="false"><b>수호 부적</b><small>보유 0</small></button>
       <button type="button" id="sshield" aria-pressed="false"><b>연속 방울</b><small>보유 0</small></button>
     </div>
-    <button id="dgo" type="button">굿 시작!</button>
-    <div class="row"><button class="alt" id="dback" type="button">지도로</button></div>
+    <button class="go" id="dgo" type="button">굿 시작!</button>
+    <button class="alt" id="dback" type="button">지도로</button>
+    </div>
   </div>
 </section>
 
@@ -661,7 +684,7 @@ function loadBuf(so){
   return LOADING[so.id];
 }
 let toastT=0;
-function toast(m){const e=$('#toast');clearTimeout(toastT);if(!m){e.style.display='none';return}e.textContent=m;e.style.display='block'}
+function toast(m){const e=$('#toast');clearTimeout(toastT);if(!m){e.style.display='none';e.style.top='';e.style.bottom='';return}e.textContent=m;if(document.querySelector('#modes.on,#sdlg.on,#story.on')){e.style.top='max(14px,env(safe-area-inset-top))';e.style.bottom='auto'}else{e.style.top='';e.style.bottom=''}e.style.display='block'}
 function stopSrc(){if(G&&G.src){try{G.src.stop()}catch(e){}G.src=null}}
 
 /* ---------- state ---------- */
@@ -1061,10 +1084,10 @@ function show(id){if(id!='modes'&&typeof prevStop=='function')prevStop();ovs.for
 function updBest(){const b=best[bkey()];$('#best').textContent=b?`${SONGS[si].n} ${DN[diff]} 최고 점수 ${b.toLocaleString('ko-KR')}`:(si==0&&diff==1?'처음이면 쉬움부터 해 봐도 좋아요':`${SONGS[si].n} ${DN[diff]}, 아직 기록이 없어요`)}
 function songLen(so){const e=so.file?SD[so.id].end:NB*BAR,m=Math.floor(e/60),s=Math.round(e%60);return m+'분'+(s?' '+s+'초':'')}
 function songBpm(so){return so.file?SD[so.id].bpm:BPM}
-function drawSongs(){$('#songs').innerHTML=SONGS.map((so,i)=>so.storyOnly?'':`<button data-i="${i}" aria-pressed="${i==si}"><span><b>${so.n}</b><small>${so.d} · ${songLen(so)}</small></span><i aria-label="난이도 ${so.lv}">${'★'.repeat(so.lv)}${'☆'.repeat(4-so.lv)}</i></button>`).join('');const sb=$('#songs').querySelector('[aria-pressed=true]');if(sb)$('#songs').scrollTop=Math.max(0,sb.offsetTop-$('#songs').offsetTop-40)}
+function drawSongs(){const box=$('#songs');box.innerHTML=SONGS.map((so,i)=>so.storyOnly?'':`<button data-i="${i}" aria-pressed="${i==si}"><span><b>${so.n}</b><small>${so.d} · ${songLen(so)}</small></span><i aria-label="난이도 ${so.lv}">${'★'.repeat(so.lv)}${'☆'.repeat(4-so.lv)}</i></button>`).join('');const sb=box.querySelector('[aria-pressed=true]');if(!sb)return;const top=sb.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop;box.scrollTop=Math.max(0,top-8)}
 function stepSong(dir){let i=si;for(let n=0;n<SONGS.length;n++){i=(i+dir+SONGS.length)%SONGS.length;if(!SONGS[i].storyOnly)break}return i}
 function setSong(i){si=i;updHome();document.querySelectorAll('#songs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i==si));save();updBest();const so=SONGS[si];if(so.file&&ac)loadBuf(so).catch(()=>{})}
-function setDiff(d){diff=d;[0,1,2].forEach(i=>$('#d'+i).setAttribute('aria-pressed',d==i));save();updBest();upd2()}
+function setDiff(d){diff=d;[0,1,2].forEach(i=>{$('#d'+i).setAttribute('aria-pressed',d==i);const b=$('#dd'+i);if(b)b.setAttribute('aria-pressed',d==i)});save();updBest();upd2()}
 function setOff(v){offset=Math.max(-300,Math.min(400,v));$('#offv').textContent=(offset>0?'+':'')+offset+'ms';save()}
 const tapUI=()=>{ensureAudio();ac.resume();wood(ac.currentTime,master)};
 $('#songs').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSong(+b.dataset.i);prevPlay(SONGS[si])};
@@ -1160,7 +1183,7 @@ let wal=newWal();
 try{const w=JSON.parse(localStorage.getItem('ygp_wal')||'null');if(w&&w.st){wal=Object.assign(newWal(),w);wal.st=Object.assign(newWal().st,w.st);wal.daily=Object.assign(newWal().daily,w.daily||{});wal.items=Object.assign({life:0,shield:0},w.items||{});wal.use=Object.assign({life:false,shield:false},w.use||{});if(!wal.items.life)wal.use.life=false;if(!wal.items.shield)wal.use.shield=false}}catch(e){}
 const walSave=()=>{try{localStorage.setItem('ygp_wal',JSON.stringify(wal))}catch(e){}};
 const CHARM_PRICE={life:500,shield:800};
-function updCharms(){const paint=(id,k)=>{const b=$('#'+id);if(!b)return;const n=wal.items[k]|0,on=!!wal.use[k]&&n>0;b.disabled=!n;b.setAttribute('aria-pressed',on?'true':'false');const s=b.querySelector('small');if(s)s.textContent=n?(on?'이번 판에 사용 · ':'')+'보유 '+n:'보유 0 · 상점에서 사요'};paint('plife','life');paint('slife','life');paint('pshield','shield');paint('sshield','shield');const bl=$('#buylife'),bs=$('#buyshield');if(bl)bl.disabled=wal.gold<CHARM_PRICE.life;if(bs)bs.disabled=wal.gold<CHARM_PRICE.shield;const ln=$('#buylifen'),sn=$('#buyshn');if(ln)ln.textContent=`보유 ${wal.items.life|0} · 다음 판 생명 최대 150, 시작 105`;if(sn)sn.textContent=`보유 ${wal.items.shield|0} · 다음 판 첫 실수에 콤보 유지`}
+function updCharms(){const paint=(id,k)=>{const b=$('#'+id);if(!b)return;const n=wal.items[k]|0,on=!!wal.use[k]&&n>0;b.disabled=!n;b.setAttribute('aria-pressed',on?'true':'false');const s=b.querySelector('small');if(s)s.textContent=n?(on?'이번 판에 사용 · ':'')+'보유 '+n:'보유 0 · 상점에서 사요'};paint('plife','life');paint('slife','life');paint('pshield','shield');paint('sshield','shield');const any=(wal.items.life|0)+(wal.items.shield|0)>0;if($('#pcharms'))$('#pcharms').style.display=any&&pm==1?'grid':'none';if($('#scharms'))$('#scharms').style.display=any?'grid':'none';const bl=$('#buylife'),bs=$('#buyshield');if(bl)bl.disabled=wal.gold<CHARM_PRICE.life;if(bs)bs.disabled=wal.gold<CHARM_PRICE.shield;const ln=$('#buylifen'),sn=$('#buyshn');if(ln)ln.textContent=`보유 ${wal.items.life|0} · 다음 판 생명 최대 150, 시작 105`;if(sn)sn.textContent=`보유 ${wal.items.shield|0} · 다음 판 첫 실수에 콤보 유지`}
 function toggleCharm(k){if(!(wal.items[k]|0))return;wal.use[k]=!wal.use[k];walSave();updCharms()}
 function buyCharm(k){if(wal.gold<CHARM_PRICE[k])return;wal.gold-=CHARM_PRICE[k];wal.items[k]=(wal.items[k]|0)+1;walSave();updWallet();updCharms()}
 function takeCharms(){let hp=70,hpMax=100,shield=0,life=0;if(wal.use.life&&wal.items.life>0){wal.items.life--;wal.use.life=false;hp=105;hpMax=150;life=1}if(wal.use.shield&&wal.items.shield>0){wal.items.shield--;wal.use.shield=false;shield=1}if(life||shield){walSave();updCharms()}return{hp,hpMax,shield,life}}
@@ -1213,7 +1236,7 @@ function record(failed,rk){
 function home(){show('title');updHome();requestAnimationFrame(fitHome);requestAnimationFrame(lay2)}
 function updHome(){const so=SONGS[si]&&!SONGS[si].storyOnly?SONGS[si]:SONGS.find(x=>!x.storyOnly);$('#sname').textContent=so.n;$('#smeta').textContent=`${'★'.repeat(so.lv)}${'☆'.repeat(4-so.lv)} · ${songLen(so)} · ${mode?'편한 굿':'일반 굿'}`;updWallet();upd2()}
 function fitHome(){const h=$('#home');if(!h||!TON())return;h.style.transform='none';h.style.marginBottom='0';const cs=getComputedStyle($('#title')),av=innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),need=h.offsetHeight,sc=Math.max(.7,Math.min(1,av/need));if(sc<.999){h.style.transform=`scale(${sc})`;h.style.marginBottom=-(need*(1-sc))+'px'}}
-function setMode(m){mode=m;$('#m0').setAttribute('aria-pressed',m==0);$('#m1').setAttribute('aria-pressed',m==1);$('#mdesc').textContent=m?'생명이 줄지 않아요. 최고 점수와 랭킹에는 안 남고, 금화는 절반만 받아요.':'생명이 시간 따라 줄고, 맞히고 콤보를 이으면 차요. 다 줄면 굿이 끝나요. 끝까지 깨면 랭킹에 남아요.';save();if($('#sname'))updHome()}
+function setMode(m){mode=m;$('#m0').setAttribute('aria-pressed',m==0);$('#m1').setAttribute('aria-pressed',m==1);$('#mdesc').textContent=m?'편한 굿 · 생명은 그대로, 랭킹은 안 바뀌고 금화는 절반':'일반 굿 · 생명이 줄고, 끝까지 깨면 랭킹에 남아요';save();if($('#sname'))updHome()}
 function miniBtn(c,l,x,y,r){const g=c.createRadialGradient(x-r*.3,y-r*.35,r*.1,x,y,r);g.addColorStop(0,shade(LC[l],.45));g.addColorStop(.6,LC[l]);g.addColorStop(1,shade(LC[l],-.45));c.fillStyle='#f2c14e';E(c,x,y,r,r);c.fillStyle=g;E(c,x,y,r*.86,r*.86);c.fillStyle='rgba(255,255,255,.28)';E(c,x-r*.15,y-r*.42,r*.5,r*.22);icon(c,l,x,y+r*.02,r*.6)}
 function fitCv(c,ar){const w=c.clientWidth;if(!w)return null;const d=Math.min(devicePixelRatio||1,3),W2=Math.round(w*d),H2=Math.round(w*ar*d);if(c.width!=W2||c.height!=H2){c.width=W2;c.height=H2}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,w*ar);return [g,w,w*ar]}
 function drawMinis(){document.querySelectorAll('.mini canvas').forEach(c=>{const r=fitCv(c,1);if(!r)return;const [g,w]=r;miniBtn(g,+c.dataset.l,w/2,w/2,w*.46)});
@@ -1283,7 +1306,8 @@ $('#snext').onclick=()=>{tapUI();setSong(stepSong(1))};
 const openModes=()=>{tapUI();show('modes');drawSongs();setPm(pm)};
 $('#snow').onclick=openModes;$('#bmode').onclick=openModes;
 $('#m0').onclick=()=>{tapUI();setMode(0)};$('#m1').onclick=()=>{tapUI();setMode(1)};
-$('#mdone').onclick=()=>{if(pm==0){openStory();return}home()};
+$('#mdone').onclick=()=>{if(pm==0){openStory();return}ensureAudio();ac.resume();if(!seenHow){afterHow=tryStart;show('howto');return}tryStart()};
+$('#mclose').onclick=()=>{tapUI();home()};
 const fmtD=t=>{const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일'};
 function openRank(){const so=SONGS[si];$('#rktitle').textContent=so.n;$('#rklist').innerHTML=[0,1,2].map(d=>{const a=wal.rk[so.id+'_'+d]||[];return `<div class="rkcol"><h3>${DN[d]}</h3>${a.length?'<ol>'+a.map(x=>`<li><b>${x.r}</b><span>${x.s.toLocaleString('ko-KR')}</span><small>${fmtD(x.d)}</small></li>`).join('')+'</ol>':'<p class="small">아직 기록이 없어요</p>'}</div>`}).join('');show('ranks')}
 $('#brank').onclick=()=>{tapUI();openRank()};
@@ -1343,7 +1367,7 @@ const stNext=()=>{for(let i=0;i<STG.length;i++)if(!stClr(i))return i;return STG.
 const stStars=()=>Object.values(stp.st).reduce((a,v)=>a+v.s,0);
 const stCond=s=>'끝까지 버티기 (무당 생명 지키기)'+(s.m?' · '+s.m+' 등급 이상':'');
 function stProgText(){const n=Object.keys(stp.st).length;return n>=STG.length?'굿 여정을 모두 마쳤어요! 별 '+stStars()+' / '+STG.length*3:STG.length+'판 중 '+n+'판 깸 · 별 '+stStars()+' / '+STG.length*3}
-function setPm(m){pm=m;$('#pm0').setAttribute('aria-pressed',m==0);$('#pm1').setAttribute('aria-pressed',m==1);$('#mstory').style.display=m==0?'block':'none';$('#mprac').style.display=m==1?'block':'none';$('#mdone').textContent=m==0?'스토리 모드로 하기':'이 곡으로 하기';$('#msprog').textContent=stProgText();save();updHome();upd2()}
+function setPm(m){pm=m;$('#pm0').setAttribute('aria-pressed',m==0);$('#pm1').setAttribute('aria-pressed',m==1);$('#mstory').style.display=m==0?'block':'none';$('#mprac').style.display=m==1?'flex':'none';$('#mdone').textContent=m==0?'굿 여정 열기':'굿 시작!';$('#msprog').textContent=stProgText();save();updHome();upd2();updCharms()}
 function openStory(){const cur=stNext();let h='',lc=-1;
   STG.forEach((s,i)=>{if(s.c!=lc){lc=s.c;const C=CHS[s.c];h+='<div class="chap"><img src="img/g'+C.g+'.jpg" alt=""><span><b>'+(s.c+1)+'장 · '+C.n+'</b><small>'+C.d+' · '+(s.c==4?'보스 도깨비 대장과 귀신들':'보스 '+GHOSTS[C.g].n)+'</small></span></div>'}
     const so=SONGS[s.si],op=stOpen(i),r=stp.st[i],cls='stg'+(r?' clr':'')+(op&&i==cur&&!(r&&i==STG.length-1&&Object.keys(stp.st).length>=STG.length)?' cur':'')+(op?'':' lock');
