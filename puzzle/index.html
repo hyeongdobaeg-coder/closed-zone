@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#4fc3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="한 줄 퍼즐">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -328,14 +328,8 @@ body[data-w=space] #play .goal{border-color:#b394ff;box-shadow:0 4px 0 #6a3fd0}
 .c{border-radius:10px}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 
-/* home-screen app: fill to the real screen bottom */
-#scene,.screen,#ov{bottom:auto;height:var(--appH,100%)}
-.hero{bottom:calc(max(6px,env(safe-area-inset-bottom)) - var(--gap,0px))}
-.win .box{height:var(--appH,100dvh)}
-html,body{background:#7ccbff}
 .road{-webkit-mask-image:linear-gradient(transparent 0,#000 34px);mask-image:linear-gradient(transparent 0,#000 34px)}
 </style>
-<script>(function(){function fit(){var h=innerHeight,mm=function(q){return !!(window.matchMedia&&matchMedia(q).matches)},sa=navigator.standalone||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)');if(sa&&window.screen&&screen.height>h&&screen.height-h<140&&Math.abs(screen.width-innerWidth)<4)h=screen.height;var r=document.documentElement.style;r.setProperty('--appH',h+'px');r.setProperty('--gap',(h-innerHeight)+'px')}fit();addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,300)})})()</script>
 </head>
 <body>
 <div id="scene" aria-hidden="true"></div>
