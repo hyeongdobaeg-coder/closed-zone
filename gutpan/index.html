@@ -616,7 +616,7 @@ function janggu(t,dst){tone('sine',170,70,t,.002,.22,.55,dst);noise(t,.045,.3,'b
 function jingTap(t,dst){[[178,1],[267,.4],[356,.3]].forEach(([f,a])=>tone('sine',f*1.01,f,t,.004,.6,.14*a,dst));noise(t,.06,.08,'lowpass',900,1,dst)}
 // hit-sound kits: each song gets percussion that sits with its music
 let hsVol=2,bgmOn=true;
-function hsBus(){if(!ac.hs){ac.hs=ac.createGain();ac.hs.connect(master)}ac.hs.gain.value=[0,.55,1][hsVol];return ac.hs}
+function hsBus(){if(!ac.hs){ac.hs=ac.createGain();ac.hs.connect(master)}ac.hs.gain.value=[0,.55,1,1.7][hsVol];return ac.hs}
 function softBell(t,dst){noise(t,.05,.12,'highpass',7000,.8,dst);[1980,2970].forEach((f,j)=>tone('sine',f,0,t+j*.012,.002,.09,.045/(j+1),dst))}
 function hat(t,dst){noise(t,.035,.32,'highpass',8000,.7,dst)}
 function clap(t,dst){[0,.011,.022].forEach((d,i)=>noise(t+d,i==2?.09:.02,.38,'bandpass',1250,1.1,dst))}
@@ -1429,7 +1429,7 @@ $('#om').onclick=()=>setOff(offset-10);$('#op').onclick=()=>setOff(offset+10);
 $('#o0').onclick=()=>setOff(0);$('#o180').onclick=()=>setOff(120);
 $('#sback').onclick=()=>{if(cal){clearTimeout(cal.to);cal=null;$('#opad').style.display='none';$('#ocal').style.display='block'}home()};
 
-function updHs(){$('#bhs').textContent='타격음: '+['끄기','작게','보통'][hsVol];$('#hsnote').textContent='타격음은 곡마다 달라요. 지금 곡 '+SONGS[si].n+'은 '+KITN[kitOf(SONGS[si])]+'예요.'}
+function updHs(){$('#bhs').textContent='타격음: '+['끄기','작게','보통','크게'][hsVol];$('#hsnote').textContent='타격음은 곡마다 달라요. 지금 곡 '+SONGS[si].n+'은 '+KITN[kitOf(SONGS[si])]+'예요.'}
 /* home-screen music: 네온 무협 (songs/home.mp3) on loop while on the start screen; starts after the first tap (browsers block sound before that) */
 const BGM_SONG={id:'home',file:'songs/home.mp3'};let bgmSrc=null,bgmGain=null,bgmUnlock=0,bgmBusy=false;
 function bgmWant(){if(!bgmOn||!bgmUnlock||state!='title'||cal||document.hidden)return false;const mo=$('#modes');if(mo&&mo.classList&&mo.classList.contains&&mo.classList.contains('on'))return false;const sy=$('#sync');if(sy&&sy.classList&&sy.classList.contains&&sy.classList.contains('on'))return false;return performance.now()-bgmUnlock>400}
@@ -1442,7 +1442,7 @@ function bgmUnlockNow(){if(bgmUnlock)return;try{ensureAudio();ac.resume()}catch(
 setInterval(bgmTick,300);
 function updBgm(){$('#bbgm').textContent='홈 음악: '+(bgmOn?'켜짐':'꺼짐')}
 $('#bbgm').onclick=()=>{bgmOn=!bgmOn;save();updBgm();bgmTick()};
-$('#bhs').onclick=()=>{ensureAudio();ac.resume();hsVol=(hsVol+2)%3;save();updHs();if(hsVol){const k=KITS[kitOf(SONGS[si])],b=hsBus();k.forEach((f,i)=>f(ac.currentTime+.05+i*.18,b))}};
+$('#bhs').onclick=()=>{ensureAudio();ac.resume();hsVol=[2,0,3,1][hsVol];save();updHs();if(hsVol){const k=KITS[kitOf(SONGS[si])],b=hsBus();k.forEach((f,i)=>f(ac.currentTime+.05+i*.18,b))}};
 $('#bcred').onclick=()=>show('credits');$('#cback').onclick=()=>home();
 $('#pbtn').onclick=pause;$('#resume').onclick=resume;
 $('#retry').onclick=()=>{state='title';ac.resume();if(!useHeart()){openHearts();return}start()};
