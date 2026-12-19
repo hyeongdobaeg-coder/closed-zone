@@ -31,7 +31,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 //  바꾸기 쉬운 규칙 값 (시제품용 기본값, 같이 정할 것들)
 // =============================================================
 const CONFIG = {
-  LIVES: 10,            // 생명
+  LIVES: 1000,          // 성문 체력(사용자 Dec 19: 1000, 적마다 깎는 양이 다름)
   COLS: 5, ROWS: 2,     // 적이 내려오는 줄 5개, 배치 줄 2개. 앞줄이 위쪽
   ROW_COLS: [3,5],      // 줄마다 칸 수: 앞줄(적 쪽) 3칸, 뒷줄(성벽 쪽) 5칸 = 8자리
   STAGE_GROWTH: 1.0128,  // 단계마다 적 세기 배율(1단계 0.8에서 곱해 감). 8자리로 줄면서 1.01472에서 낮춤
@@ -243,7 +243,7 @@ const ACHIEVEMENTS = [
   {id:'kill1000', text:'적 1000마리 처치(누적)', gems:1500},
 ];
 
-// 적: speed 초당 이동(px), atk 캐릭터를 때리는 힘, life 방어선을 넘으면 깎는 생명
+// 적: speed 초당 이동(px), atk 캐릭터를 때리는 힘, life 예전 생명 값(지금은 gateDmg로 성문 체력을 깎음)
 const ENEMIES = {
   grunt:  {name:'해골병',   tribe:'언데드',   hp:16,   speed:22, atk:4,   atkCd:1.0, r:8,  life:1, color:'#f87171', shape:'circle'},
   runner: {name:'그림자늑대', tribe:'야수', hp:11,   speed:42, atk:2,  atkCd:0.8, r:7,  life:1, color:'#fb923c', shape:'tri'},
@@ -290,9 +290,12 @@ const STAGE_COUNT=REGIONS.length*20;
 const ECOST={grunt:1,runner:0.8,bat:0.5,archer:1.6,shield:2,bomber:1.8,necro:3,brute:4,golem:9};
 const EPACK={grunt:[4,11],runner:[4,10],bat:[6,14],archer:[3,6],shield:[3,7],bomber:[2,5],necro:[1,2],brute:[1,3],golem:[1,1]};
 // 스테이지 정보: 배율은 1단계 0.8에서 100단계 3.4까지 부드럽게 오름. 첫 클리어 보석은 단계마다 늘고 보스는 3배
-// 별: 끝났을 때 남은 생명(10개 중)으로 정함. 0~1개 잃으면 3개, 2~4개 잃으면 2개, 그 밖의 승리는 1개
+// 별: 끝났을 때 남은 성문 체력으로 정함. 90% 이상 3개, 60% 이상 2개, 그 밖의 승리는 1개
 const STARS={GATE:40,GEM_PER_STAR:30};
-function starsFor(lives){const lost=CONFIG.LIVES-lives;return lost<=1?3:lost<=4?2:1}
+// 적이 성문에 닿으면 깎는 체력: 작은 적 20~50(셀수록 많이), 중간 보스 200, 지역 보스 400
+const GATE_DMG={grunt:25,runner:20,bat:20,archer:25,shield:35,bomber:40,necro:35,brute:45,golem:50};
+function gateDmg(type){const d=ENEMIES[type];if(!d)return 25;if(d.boss)return d.mid?200:400;return GATE_DMG[type]||(20+10*Math.min(3,(d.life||1)))}
+function starsFor(lives){const k=lives/CONFIG.LIVES;return k>=0.9?3:k>=0.6?2:1}
 function stageInfo(n){
   n=Math.max(1,Math.min(STAGE_COUNT,n||1));const r=Math.floor((n-1)/20),i=(n-1)%20+1,R=REGIONS[r],boss=i===20,mid=!boss&&i%5===0,midKey=mid?R.mids[i/5-1]:null;
   const first=Math.round((100+n*5)/5)*5*(boss?3:mid?2:1); // 1단계 105, 10단계 150, 지역 보스 3배, 중간 보스 2배 · 다시 깨면 약 1/5
@@ -736,7 +739,7 @@ function spawn(G,type,k){
   const hp=Math.round((d.boss?d.hp:d.hp*(1+CONFIG.HP_GROWTH*(G.wave-1)))*sm); // 보스는 웨이브 증가 없이 스테이지 배율만
   const lx=laneX(lane)+(d.boss?0:(G.rng()-0.5)*(GEO.CELL_W-2*d.r-6));
   const e={id:G.nextId++,type,lane,lx,off:d.boss?0:(lx-GEO.W/2)/(GEO.W/2)*1.4,x:0,y:-d.r-(d.boss?0:G.rng()*28+(k||0)%4*6),hp,maxHp:hp,
-    speed:d.speed,atk:d.atk*sm,atkCd:d.atkCd,cd:0.3,r:d.r,life:d.life,slowT:0,slowF:1,poisonT:0,poisonD:0,hitT:0,dead:false,sm,mcd:1+G.rng()*2,bcd:1,scd:3,chcd:3,chT:0,shcd:4,shT:0};
+    speed:d.speed,atk:d.atk*sm,atkCd:d.atkCd,cd:0.3,r:d.r,life:gateDmg(type),slowT:0,slowF:1,poisonT:0,poisonD:0,hitT:0,dead:false,sm,mcd:1+G.rng()*2,bcd:1,scd:3,chcd:3,chT:0,shcd:4,shT:0};
   e.x=pathX(e);G.enemies.push(e);
   return e;
 }
@@ -872,7 +875,7 @@ function update(G,dt){
     }else{
       e.y=Math.min(stopY,e.y+e.speed*e.slowF*(e.chT>0?d.charge.mul:1)*dt);e.x=pathX(e);
       if(e.y-e.r>GEO.LINE_Y){
-        e.dead=true;G.lives=Math.max(0,G.lives-e.life);G.stats.leaked+=e.life;
+        e.dead=true;G.lives=Math.max(0,G.lives-e.life);G.stats.leaked+=e.life; // life = 이 적이 깎는 성문 체력
         G.events.push({k:'leak',x:e.x,y:GEO.LINE_Y,n:e.life});
       }
     }
@@ -1040,7 +1043,7 @@ const ART={};
 function assetNames(){
   return['bg_battle','bg_battle_swamp','bg_battle_ice','bg_battle_volcano','bg_battle_castle','bg_title','bg_race','bg_bag','bg_shop','bg_rewards','bg_win','bg_lose','card_back','pack','icon_gem','icon_energy',
     'emblem_orc','emblem_elf','emblem_dwarf','map_1','map_2','map_3','map_4','map_5','stage_node','stage_node_boss','race_orc','race_elf','race_dwarf','ui_btn_main','ui_btn_menu','ui_row_frame','bg_title_bottom','icon_shop','icon_bag','icon_rewards','icon_attend','icon_mission','icon_trophy',
-    'ui_hand_tap','fx_explosion','fx_lightning','fx_icebreak','fx_circle_orc','fx_circle_elf','fx_circle_dwarf',...Object.keys(ENEMIES).map(k=>'enemy_'+k),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk'),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk8'),...Object.keys(ENEMIES).filter(k=>ENEMIES[k].boss).map(k=>'enemy_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_idle8'),...Object.keys(UNITS).map(k=>'unit_'+k),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack'),...Object.keys(UNITS).map(k=>'card_'+k),
+    'ui_hand_tap','wall_full','wall_cracked','wall_broken','fx_explosion','fx_lightning','fx_icebreak','fx_circle_orc','fx_circle_elf','fx_circle_dwarf',...Object.keys(ENEMIES).map(k=>'enemy_'+k),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk'),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk8'),...Object.keys(ENEMIES).filter(k=>ENEMIES[k].boss).map(k=>'enemy_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_idle8'),...Object.keys(UNITS).map(k=>'unit_'+k),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack'),...Object.keys(UNITS).map(k=>'card_'+k),
     ...Object.keys(BOOSTS).map(k=>'boost_'+k),...Object.keys(SPELLS).map(k=>'spell_'+k)];
 }
 // 자홍색(#FF00FF) 바탕이면 그 색을 투명하게 뺌
@@ -1282,7 +1285,7 @@ function doShardBuy(mode,key,g){
   if(!r.ok)return say(r.msg);
   const nm=`${RACES[r.race].name} ${defOf(r.key).name} ${r.grade}등급`;
   shardResult=r.isNew?`${nm} 새 카드! (조각 -${r.price})`:r.up?`${nm} 승급! ${r.up}→${r.grade} (예전 카드 조각 +${r.shard})`:`${nm}이 이미 있어서 조각 +${r.shard}`;
-  sfx(r.grade==='S'||r.grade==='A'?'level_up':'coin_gem');storeSave();say(shardResult);
+  storeSave();packOpen={race:r.race,any:false,out:[{key:r.key,grade:r.grade,race:r.race,isNew:r.isNew,up:r.up,shard:r.shard}],tear:1,tearing:false,torn:0.6,noPouch:true}; // 조각으로 얻은 카드도 뽑기처럼 크게 공개(효과·효과음)
 }
 function deckChange(id,delta){
   const deck=save.decks[metaRace],have=save.bags[metaRace][id]||0,cur=deck[id]||0,total=deckTotal(deck);
@@ -1484,13 +1487,31 @@ function packLayout(n){
   const cw=62,ch=86,gap=6,x0=(GEO.W-(cw*5+gap*4))/2;
   return{cw,ch,pos:i=>({x:x0+(i%5)*(cw+gap),y:cy-ch-14+Math.floor(i/5)*(ch+30)})};
 }
+// 카드 공개 연출: 등급이 높을수록 뒤집기 전 뜸 들이기가 길고(뒷면이 등급색으로 빛남), 뒤집는 순간 터지는 효과가 큼
+const REVEAL_TEASE={S:0.95,A:0.55,B:0,C:0,D:0};
+const revealAt=o=>(REVEAL_TEASE[o&&o.grade]||0)+0.4; // 이 시간(초)에 앞면이 다 보임
+function packBurst(P,o,cx,cy,bw,bh){
+  const g=o.grade,col=GRADES[g].color,F=P.fx||(P.fx=[]);
+  const add=(n,spd,life,r,cols,o2)=>{for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=spd*(0.35+Math.random()*0.9);F.push(Object.assign({x:cx+(Math.random()-.5)*bw*0.4,y:cy+(Math.random()-.5)*bh*0.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(o2&&o2.up||0),t:0,life:life*(0.7+Math.random()*0.6),r:r*(0.6+Math.random()*0.8),col:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*12},o2||{}))}};
+  if(g==='S'){P.flash=1;P.shake=0.55;P.pillar=1;add(70,360,1.6,4.5,['#fde047','#facc15','#fff7d6','#f59e0b'],{grav:260,shape:'conf',up:120});add(36,200,1.2,3,['#ffffff','#fde68a'],{shape:'star'});sfx('explosion',0.45);sfx('level_up');setTimeout(()=>sfx('coin_gem'),250)}
+  else if(g==='A'){P.flash=0.6;P.shake=0.25;add(44,260,1.3,3.6,['#c084fc','#e9d5ff','#a855f7','#ffffff'],{grav:200,shape:'conf',up:80});add(20,160,1,2.6,['#f5f3ff'],{shape:'star'});sfx('level_up')}
+  else if(g==='B'){add(18,170,0.9,2.6,[col,'#e0f2fe'],{shape:'star'});sfx('coin_gem')}
+  else sfx('card_draw');
+}
+function drawPackFx(P,dt){
+  const F=P.fx;if(!F||!F.length)return;ctx.save();
+  for(const q of F){q.t+=dt;q.vy+=(q.grav||0)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=0.985;q.rot+=q.vr*dt;const a=Math.max(0,1-q.t/q.life);if(a<=0)continue;ctx.globalAlpha=a;ctx.fillStyle=q.col;
+    if(q.shape==='conf'){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.rot);ctx.fillRect(-q.r,-q.r*0.45,q.r*2,q.r*0.9);ctx.restore()}
+    else{ctx.save();ctx.globalCompositeOperation='lighter';ctx.translate(q.x,q.y);ctx.beginPath();for(let i=0;i<8;i++){const rr2=i%2?q.r*0.4:q.r*1.6,an=i*Math.PI/4;ctx.lineTo(Math.cos(an)*rr2,Math.sin(an)*rr2)}ctx.closePath();ctx.fill();ctx.restore()}}
+  P.fx=F.filter(q=>q.t<q.life);ctx.restore();
+}
 function drawPack(dt){
   const P=packOpen,n=P.out.length,top=-view.oy,H=view.lh;
   buttons=[];
   ctx.fillStyle='rgba(5,8,20,.88)';ctx.fillRect(-view.ox/view.s,top,view.w/view.s,H);
   const pw=170,ph=210,pTop=top+H*0.5-40,col=P.any?'#7c3aed':RACES[P.race].color;
   const label='카드 봉지',sub=(P.any?'랜덤 종족':RACES[P.race].name)+` · ${n}장`;
-  if(P.torn<0){
+  if(P.torn<0&&!P.noPouch){
     if(P.tearing){P.tear=Math.min(1,P.tear+dt*2.6);if(P.tear>=1){P.torn=0;sfx('pack_open')}}
     text('카드 봉지를 뜯어요',GEO.W/2,top+H*0.2,22,C.ink,'center',800);
     text('윗부분을 옆으로 밀거나 눌러 주세요',GEO.W/2,top+H*0.2+28,13,C.mute,'center',600);
@@ -1514,9 +1535,17 @@ function drawPack(dt){
     // 남은 카드: 뒤에 비스듬히 겹쳐서(몇 장 남았는지 보이게)
     const left=n-P.idx-1;
     for(let k=Math.min(left,9);k>=1;k--){ctx.save();ctx.translate(GEO.W/2+k*7,by+bh/2-k*3);ctx.rotate(k*0.045);drawCardBack({x:-bw/2,y:-bh/2,w:bw,h:bh});ctx.restore()}
-    if(fade>0)drawPouch(GEO.W/2,pTop,pw,ph,col,label,sub,1,Math.min(1,t/0.5),fade);
-    const o=P.out[P.idx],f=Math.max(0,rt/0.4),hi=o.grade==='S'||o.grade==='A',gcol=GRADES[o.grade].color;
-    if(rt>0&&!P.snd){P.snd=true;sfx(hi?'level_up':'card_draw')}
+    if(fade>0&&!P.noPouch)drawPouch(GEO.W/2,pTop,pw,ph,col,label,sub,1,Math.min(1,t/0.5),fade);
+    const o=P.out[P.idx],tz=REVEAL_TEASE[o.grade]||0,f=Math.max(0,(rt-tz)/0.4),hi=o.grade==='S'||o.grade==='A',gcol=GRADES[o.grade].color,cx0=GEO.W/2,cy0=by+bh/2;
+    // 뜸 들이기: S·A는 뒤집기 전에 뒷면 둘레가 등급색으로 빛나며 떨림
+    if(hi&&rt>0&&f<0.5){const k=Math.min(1,rt/tz),pul=0.5+0.5*Math.sin(rt*(o.grade==='S'?26:18));ctx.save();
+      for(let i=3;i>=1;i--){ctx.globalAlpha=(0.3+0.35*pul)*k/i;rr(bx-9*i*k,by-9*i*k,bw+18*i*k,bh+18*i*k,14+8*i);ctx.fillStyle=gcol;ctx.fill()}ctx.restore();
+      if(Math.random()<(o.grade==='S'?0.9:0.5)){const F=P.fx||(P.fx=[]);F.push({x:bx+Math.random()*bw,y:by+bh,vx:(Math.random()-.5)*20,vy:-60-Math.random()*90,t:0,life:0.9,r:2.2,col:gcol,rot:0,vr:0,shape:'star'})}}
+    if(f>=0.5&&P.burstIdx!==P.idx){P.burstIdx=P.idx;packBurst(P,o,cx0,cy0,bw,bh)}
+    // 화면 번쩍임·흔들림·빛기둥
+    if(P.shake>0){P.shake=Math.max(0,P.shake-dt);const m=P.shake*14;ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m)}
+    if(P.pillar>0&&o.grade==='S'&&f>=0.5){P.pillar=Math.max(0.3,P.pillar-dt*0.5);ctx.save();
+      for(const [dx,w0] of [[0,bw*0.7],[-bw*0.62,40],[bw*0.62,40]]){const g=ctx.createLinearGradient(cx0+dx-w0/2,0,cx0+dx+w0/2,0);g.addColorStop(0,'rgba(253,224,71,0)');g.addColorStop(0.5,`rgba(253,224,71,${0.28*P.pillar})`);g.addColorStop(1,'rgba(253,224,71,0)');ctx.fillStyle=g;ctx.fillRect(cx0+dx-w0/2,top,w0,H)}ctx.restore()}
     // S·A는 더 화려하게: 빛줄기와 퍼지는 고리
     if(hi&&f>=0.5){const k=Math.min(1,(f-0.5)/1.5),cx=GEO.W/2,cy=by+bh/2;
       ctx.save();ctx.globalAlpha=0.5*(1-k*0.6);ctx.translate(cx,cy);ctx.rotate(performance.now()/2400);
@@ -1528,6 +1557,9 @@ function drawPack(dt){
     if(f<0.5)drawCardBack({x:bx,y:by,w:bw,h:bh});else drawBigCard(card(o),bx,by,bw,bh,false);
     ctx.restore();
     text(`${P.idx+1} / ${n}`,GEO.W/2,top+H*0.12,16,C.mute,'center',800);
+    if(f>=1&&hi){const k=Math.min(1,(f-1)*3),sc=1+0.5*(1-k);ctx.save();ctx.translate(GEO.W/2,by-26);ctx.scale(sc,sc);text(o.grade==='S'?'★ S등급! ★':'A등급!',0,0,o.grade==='S'?30:24,gcol,'center',900);ctx.restore()}
+    drawPackFx(P,dt);
+    if(P.flash>0){P.flash=Math.max(0,P.flash-dt*2.2);ctx.fillStyle=o.grade==='S'?`rgba(255,247,214,${P.flash*0.7})`:`rgba(233,213,255,${P.flash*0.5})`;ctx.fillRect(-view.ox/view.s-20,top-20,view.w/view.s+40,H+40)}
     if(f>=1){note(o,GEO.W/2,by+bh+24,16);text(n>1?(P.idx<n-1?'눌러서 다음 카드':'눌러서 모두 보기'):'눌러서 확인',GEO.W/2,by+bh+70,12,C.mute,'center',600)}
     buttons.push({id:'packTap',x:-view.ox/view.s,y:top,w:view.w/view.s,h:H});
     if(n>1&&P.idx<n-1)button('packSkip',GEO.W-96,top+H*0.12-18,84,34,'모두 보기',{fill:'#232c5a',sz:12});
@@ -1540,7 +1572,8 @@ function drawPack(dt){
   const ny=P.out.filter(o=>o.isNew).length,up=P.out.filter(o=>o.up).length,sh=P.out.reduce((a,o)=>a+(o.shard||0),0);
   text(`새 카드 ${ny}장${up?` · 승급 ${up}장`:''} · 조각 +${sh}`,GEO.W/2,top+H*0.12+26,13,C.mute,'center',600);
   if(n===1){drawBigCard(card(best),bx,by0,bw,bh,false);note(best,GEO.W/2,by0+bh+24,16)}
-  else P.out.forEach((o,i)=>{const r=L.pos(i);drawCard(card(o),{x:r.x,y:r.y,w:L.cw,h:L.ch},{noCost:true});note(o,r.x+L.cw/2,r.y+L.ch+11,10)});
+  else P.out.forEach((o,i)=>{const r=L.pos(i);if(o.grade==='S'||o.grade==='A'){const pul=0.5+0.5*Math.sin(performance.now()/220+i);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.35+0.3*pul;rr(r.x-4,r.y-4,L.cw+8,L.ch+8,12);ctx.fillStyle=GRADES[o.grade].color;ctx.fill();ctx.restore()}drawCard(card(o),{x:r.x,y:r.y,w:L.cw,h:L.ch},{noCost:true});note(o,r.x+L.cw/2,r.y+L.ch+11,10)});
+  drawPackFx(P,dt);
   button('packClose',GEO.W/2-80,top+H-90,160,46,'확인',{fill:'#4338ca',sz:16});
 }
 function drawCardBack(r){
@@ -1664,22 +1697,28 @@ function drawGrid(){
 let wallShake=0;
 const WALL_CRACKS=[[52,0.08],[300,0.16],[118,0.26],[236,0.34],[22,0.44],[336,0.52],[90,0.62],[268,0.72],[150,0.82],[206,0.9]]; // [x, 이만큼 닳으면 보임]
 const WALL_GONE=[[3,0.3],[13,0.45],[6,0.6],[10,0.72],[1,0.85],[15,0.93]]; // [윗돌 번호, 이만큼 닳으면 빠짐]
-function wallGeo(){const ly=FY(GEO.LINE_Y)+2;return{y0:ly-21,y1:ly+6,gw:48}}
+function wallGeo(){const ly=FY(GEO.LINE_Y)+2;return{y0:ly-6,y1:ly+6,gw:34}} // 얇게: 캐릭터 발·등급 표시를 가리지 않게(그림 들어오면 바꿈)
 function drawWall(){
   const {y0,y1,gw}=wallGeo(),dmg=1-Math.max(0,G.lives)/CONFIG.LIVES,W=GEO.W,cx=W/2;
   wallShake=Math.max(0,wallShake-RDT);const sx=wallShake>0?Math.sin(wallShake*70)*3*Math.min(1,wallShake/0.25):0;
   ctx.save();ctx.translate(sx,0);
   const L=-view.ox/view.s-2,R=W+view.ox/view.s+2;
+  // 성벽 그림이 있으면 그것으로(체력에 따라 3단계), 없으면 아래 그린 성벽
+  {const im=art(dmg<0.34?'wall_full':dmg<0.67?'wall_cracked':'wall_broken')||art('wall_full');
+   if(im){const iw=im.width||im.naturalWidth,ih=im.height||im.naturalHeight,ww=R-L,hh=ww*ih/iw;ctx.drawImage(im,L,y1-hh,ww,hh);
+     if(leakFlash>0){ctx.globalAlpha=Math.min(0.45,leakFlash);ctx.fillStyle='#ff4d6d';ctx.fillRect(L,y1-hh,ww,hh);ctx.globalAlpha=1}ctx.restore();return}}
+  // 성벽 그림이 없으면 예전처럼 얇은 방어선만(사용자: 체력 막대가 줄어드는 걸로 가도 됨)
+  {const ly=FY(GEO.LINE_Y)+2;ctx.fillStyle=leakFlash>0?`rgba(255,77,109,${0.25+leakFlash})`:'rgba(255,77,109,.18)';ctx.fillRect(L,ly-2,R-L,8);ctx.fillStyle=C.line;ctx.fillRect(L,ly,R-L,3);ctx.restore();return}
   // 그림자
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(L,y0-4,R-L,4);
   // 윗돌(총안)
   const mw=14,step=22.5,gone=new Set(WALL_GONE.filter(g=>dmg>=g[1]).map(g=>g[0]));
   for(let i=0,x=L;x<R;i++,x+=step){if(gone.has(i%16))continue;if(Math.abs(x+mw/2-cx)<gw/2+4)continue;
-    rr(x,y0-7,mw,8,2);ctx.fillStyle='#7a7064';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#2b2622';ctx.stroke();ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(x+2,y0-6,mw-4,2)}
+    rr(x,y0-4,mw,5,1.5);ctx.fillStyle='#7a7064';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#2b2622';ctx.stroke()}
   // 벽면
   {const g=ctx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#8a8074');g.addColorStop(1,'#4a433c');ctx.fillStyle=g;ctx.fillRect(L,y0,R-L,y1-y0)}
   ctx.strokeStyle='rgba(30,25,20,.55)';ctx.lineWidth=1;
-  for(let r=0,yy=y0;yy<y1;r++,yy+=7){ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(R,yy);ctx.stroke();
+  for(let r=0,yy=y0;yy<y1;r++,yy+=6){ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(R,yy);ctx.stroke();
     for(let x=L+(r%2?10:0);x<R;x+=20){ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x,Math.min(y1,yy+7));ctx.stroke()}}
   ctx.fillStyle='#2b2622';ctx.fillRect(L,y0-1,R-L,1.5);
   // 금
@@ -1687,7 +1726,7 @@ function drawWall(){
   for(const [x,th] of WALL_CRACKS){if(dmg<th)continue;const d=Math.min(1,(dmg-th)/0.15+0.4);ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x+3,y0+5*d);ctx.lineTo(x-2,y0+10*d);ctx.lineTo(x+2,y0+(y1-y0)*d);ctx.stroke();
     if(d>0.7){ctx.beginPath();ctx.moveTo(x+3,y0+5);ctx.lineTo(x+9,y0+8);ctx.stroke()}}
   // 성문
-  {const gx=cx-gw/2,top=y0-12;
+  {const gx=cx-gw/2,top=y0-8;
    ctx.beginPath();ctx.moveTo(gx-5,y1);ctx.lineTo(gx-5,top+8);ctx.quadraticCurveTo(cx,top-12,gx+gw+5,top+8);ctx.lineTo(gx+gw+5,y1);ctx.closePath();ctx.fillStyle='#6b6258';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#2b2622';ctx.stroke();
    ctx.beginPath();ctx.moveTo(gx,y1);ctx.lineTo(gx,top+9);ctx.quadraticCurveTo(cx,top-5,gx+gw,top+9);ctx.lineTo(gx+gw,y1);ctx.closePath();
    const g=ctx.createLinearGradient(gx,0,gx+gw,0);g.addColorStop(0,'#5b3a1e');g.addColorStop(0.5,'#7c4f27');g.addColorStop(1,'#4a2f18');ctx.fillStyle=g;ctx.fill();ctx.stroke();
@@ -1873,7 +1912,15 @@ function drawCard(card,r,opt={}){
 function drawHUD(){
   const y0=-view.oy; // 화면 맨 위
   {const g=ctx.createLinearGradient(0,y0,0,y0+HUD_H);g.addColorStop(0,'rgba(13,18,38,.85)');g.addColorStop(1,'rgba(13,18,38,.35)');ctx.fillStyle=g;ctx.fillRect(-view.ox/view.s,y0,view.w/view.s,HUD_H)}
-  text(G.race.name,14,y0+21,14,G.race.color,'left',800);
+  {// 성문 체력: 왼쪽 위(예전 하트 자리)에 작은 성문 그림과 막대
+   const k=Math.max(0,G.lives)/CONFIG.LIVES,sh=wallShake>0?Math.sin(wallShake*70)*2.5:0,gx=10+sh,gy=y0+11;wallShake=Math.max(0,wallShake-RDT*0.5);
+   ctx.fillStyle='#6b6258';ctx.fillRect(gx,gy+4,18,12);ctx.fillStyle='#7a7064';for(let i=0;i<3;i++)ctx.fillRect(gx+i*7,gy+1,4,4);
+   ctx.beginPath();ctx.moveTo(gx+5,gy+16);ctx.lineTo(gx+5,gy+10);ctx.quadraticCurveTo(gx+9,gy+5,gx+13,gy+10);ctx.lineTo(gx+13,gy+16);ctx.closePath();ctx.fillStyle='#7c4f27';ctx.fill();
+   const bx=32+sh,bw=54;rr(bx,gy+3,bw,14,7);ctx.fillStyle='rgba(13,18,38,.9)';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='rgba(255,255,255,.3)';ctx.stroke();
+   if(k>0){rr(bx+2,gy+5,Math.max(5,(bw-4)*k),10,5);ctx.fillStyle=k>0.6?'#22c55e':k>0.3?'#f59e0b':'#ef4444';ctx.fill()}
+   text(String(Math.max(0,Math.round(G.lives))),bx+bw/2,gy+10.5,10,'#fff','center',800);
+   if(leakFlash>0){rr(gx-3,gy-1,bx+bw-gx+6,22,8);ctx.fillStyle=`rgba(255,77,109,${Math.min(0.5,leakFlash)})`;ctx.fill()}}
+  text(G.race.name,92,y0+21,12,G.race.color,'left',800);
   text(`${stageInfo(G.stage).name} · 웨이브 ${Math.max(1,G.wave)}/${G.waves.length}`,GEO.W/2+8,y0+21,14,C.ink,'center',700);
   button('speed',GEO.W-104,y0+6,46,28,speed===1?'1배':'2배',{r:8,sz:13,fill:speed===2?'#4338ca':'#232c5a'});
   button('pause',GEO.W-52,y0+6,44,28,'II',{r:8,sz:14,fill:'#232c5a'});
@@ -2185,7 +2232,7 @@ function eatEvents(){
     else if(e.k==='unitMove'){fx.push({k:'ring',x:e.x,y:e.y,r0:8,r1:28,t:0,dur:.35,color:'#93c5fd'});burst(e.x,e.y,8,'#bfdbfe',70,0.4,2,{add:true});if(e.swap){fx.push({k:'ring',x:e.ox,y:e.oy,r0:8,r1:28,t:0,dur:.35,color:'#fbbf24'})}}
     else if(e.k==='unitRemove'){fx.push({k:'ring',x:e.x,y:e.y,r0:8,r1:30,t:0,dur:.4,color:'#93c5fd'});burst(e.x,e.y,10,e.color,90,0.45,2.4,{add:true});fx.push({k:'text',x:e.x,y:e.y-10,msg:'제거 · 마나 +'+e.back,t:0,dur:1,color:'#93c5fd',sz:12})}
     else if(e.k==='unitDie'){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:36,t:0,dur:.5,color:'#ef4444'});fx.push({k:'text',x:e.x,y:e.y,msg:'쓰러짐',t:0,dur:.9,color:'#fca5a5',sz:12})}
-    else if(e.k==='leak'){const wy=wallGeo().y0-HUD_H;fx.push({k:'text',x:e.x,y:wy-18,msg:`성문 -${e.n}`,t:0,dur:.9,color:'#ff4d6d',sz:16});leakFlash=0.5;shake=e.n>=5?0.5:0.18;wallShake=0.35;
+    else if(e.k==='leak'){const wy=wallGeo().y0-HUD_H;fx.push({k:'text',x:e.x,y:wy-14,msg:`성문 -${e.n}`,t:0,dur:.9,color:'#ff4d6d',sz:16});leakFlash=0.5;shake=e.n>=150?0.5:0.18;wallShake=0.35;
       for(let i=0;i<5+e.n*2;i++)spawnP(e.x+(Math.random()-.5)*30,wy-4,(Math.random()-.5)*90,-40-Math.random()*80,0.7+Math.random()*0.3,1.6+Math.random()*2.2,Math.random()<.6?'#8b8175':'#5b534a',{grav:420});burst(e.x,wy,6,'#a8a29e',50,0.6,3)} // 성벽이 흔들리고 돌조각이 떨어짐
     else if(e.k==='wave'){const bt=G.waves[e.n-1].find(x=>ENEMIES[x[0]].boss);if(bt){fx.push({k:'dark',t:0,dur:1.8});shake=Math.max(shake,fxLow()?0.3:0.6)}banner={t:0,dur:1.8,big:`웨이브 ${e.n}`,small:bt?`보스 등장: ${ENEMIES[bt[0]].name}`:`${G.waves.length}개 중 ${e.n}번째`}}
     else if(e.k==='eshot')fx.push({k:'line',x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1,t:0,dur:.25,color:'#fda4af'});
@@ -2261,7 +2308,7 @@ function drawOverlay(title,lines,btns){
 
 function rulesLines(){
   return[
-    '· 적이 위에서 아래로 내려와요. 빨간 방어선을 넘으면 생명이 줄고, 0이 되면 패배예요.',
+    '· 적이 위에서 아래로 내려와요. 방어선을 넘으면 성문 체력(1000)이 줄어요. 작은 적 20~50, 중간 보스 200, 지역 보스 400. 0이 되면 패배예요.',
     `· 마나는 시간이 지나면 차요(최대 ${CONFIG.MANA_MAX}). 카드 왼쪽 위 숫자만큼 써요.`,
     `· 덱은 ${CONFIG.DECK_SIZE}장이에요. 마나 ${CONFIG.DRAW_COST}를 쓰면 덱 위 ${CONFIG.OFFER_SIZE}장 중 1장을 골라 손패에 넣어요(손패 최대 ${CONFIG.HAND_MAX}장). 뽑기 버튼을 눌러야 고르기 창이 떠요. 뽑을 수 있으면 버튼이 반짝여요.`,
     '· 카드 등급은 S·A·B·C·D예요. 높을수록 공격력·체력, 탑승 효과가 커요.',
@@ -2504,7 +2551,6 @@ function drawPlay(dt){
   drawAmbient();drawDust();
   const liftId=upress&&upress.long?upress.uid:null;
   for(const u of [...G.units].sort((a,b)=>a.row-b.row||a.col-b.col))if(u.id!==liftId)drawUnit(u); // 들어 올린 캐릭터는 제자리에 안 그림
-  drawWallHP();
   if(upress&&upress.long){const u=G.units.find(x=>x.id===upress.uid&&!x.dead);if(u){ctx.save();ctx.translate(upress.x-u.x,upress.y-FY(u.y)-22);drawUnit(u);ctx.restore()}} // 꾹 눌러 끄는 캐릭터가 손가락을 따라옴
   ctx.save();ctx.beginPath();ctx.rect(-view.ox/view.s,-view.oy,view.w/view.s,view.oy+FY(GEO.LINE_Y)+4);ctx.clip(); // 적이 아래 손패 칸을 덮지 않게
   for(const e of [...G.enemies].sort((a,b)=>(ENEMIES[a.type].boss?1:0)-(ENEMIES[b.type].boss?1:0)||a.y-b.y))drawEnemy(e); // 보스는 졸개 위에 그려서 가려지지 않게
@@ -2644,7 +2690,7 @@ function render(dt){
   if(screen==='title'){drawTitle();if(showRules)drawOverlay('규칙',rulesLines(),[{id:'closeRules',label:'닫기'}]);if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='stages'){drawStages();if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='race'){drawRaceSelect();if(energyNeed)drawEnergyNeed();if(soundOpen)drawSoundSettings();drawToast(dt);return}
-  if(screen==='bag'){drawBag();if(energyNeed)drawEnergyNeed();if(soundOpen)drawSoundSettings();drawToast(dt);return}
+  if(screen==='bag'){drawBag();if(packOpen)drawPack(dt);if(energyNeed)drawEnergyNeed();if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='shop'){drawShop();if(packOpen)drawPack(dt);if(ad)drawAd(dt);if(devPack!=null)drawOverlay('개발용 보석 받기',[`보석 ◆ ${GEMS.DEV_PACKS[devPack].toLocaleString()}을 바로 넣을까요?`,'개발하는 동안 쓰는 테스트예요. 결제는 전혀 없어요.'],[{id:'devYes',label:'받기',fill:'#854d0e'},{id:'devNo',label:'취소'}]);if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='rewards'){drawRewards();if(soundOpen)drawSoundSettings();drawToast(dt);return}
   drawPlay(dt);
@@ -2655,8 +2701,8 @@ function render(dt){
     const nx=G.stage+1,nxWhy=win&&G.stage<STAGE_COUNT?stageLock(nx):'x';
     const box=drawOverlay(win?'승리!':'패배',[
       {t:win?`${G.race.name}로 ${stageInfo(G.stage).full}을 막아냈어요.`:`${G.race.name}, ${stageInfo(G.stage).full} 웨이브 ${G.wave}에서 무너졌어요.`,sz:15,w:700,color:win?C.gold:'#fda4af'},
-      ...(win&&resultShown.stars?[{t:''},{t:''},{t:resultShown.starGems?`새 별 ${resultShown.newStars}개 · 보석 ◆ ${resultShown.starGems}`:resultShown.stars<3?'생명을 덜 잃으면 별이 더 많아요':'별 3개 달성!',color:resultShown.starGems?'#fde047':C.mute,w:700,sz:12}]:[]),
-      {t:`남은 생명 ${G.lives} / ${CONFIG.LIVES}`},
+      ...(win&&resultShown.stars?[{t:''},{t:''},{t:resultShown.starGems?`새 별 ${resultShown.newStars}개 · 보석 ◆ ${resultShown.starGems}`:resultShown.stars<3?'성문 체력이 많이 남을수록 별이 더 많아요':'별 3개 달성!',color:resultShown.starGems?'#fde047':C.mute,w:700,sz:12}]:[]),
+      {t:`남은 성문 체력 ${G.lives} / ${CONFIG.LIVES}`},
       {t:`처치한 적 ${G.stats.kills} · 놓은 캐릭터 ${G.stats.placed} · 탑승 ${G.stats.rides}`},
       {t:`쓰러진 캐릭터 ${G.stats.unitsLost} · 뽑기 ${G.stats.draws}번 · ${m}분 ${s}초`},
       ...(resultShown.gems?[{t:`${stageInfo(G.stage).name} ${resultShown.first?'첫 ':''}클리어 보상 ◆ ${resultShown.gems}`,color:'#67e8f9',w:800,sz:15}]:[]),
@@ -2745,7 +2791,7 @@ function onButton0(id){
   else if(id.startsWith('sb:')){const [,mode,g]=id.split(':');doShardBuy(mode,null,g)}
   else if(id.startsWith('sc:')){const [,key,g]=id.split(':');doShardBuy('card',key,g)}
   else if(id==='toShards'){screen='bag';bagView='shards';listScroll=0}
-  else if(id==='packTap'){const P=packOpen;if(!P);else if(P.torn<0)P.tearing=true;else if(P.idx==null);else if(P.idx<P.out.length){if(P.revT<0.4){P.revT=0.4;P.torn=Math.max(P.torn,0.6)}else{P.idx++;P.revT=0;P.snd=false}}}
+  else if(id==='packTap'){const P=packOpen;if(!P);else if(P.torn<0)P.tearing=true;else if(P.idx==null);else if(P.idx<P.out.length){if(P.revT<revealAt(P.out[P.idx])){P.revT=revealAt(P.out[P.idx]);P.torn=Math.max(P.torn,0.6)}else{P.idx++;P.revT=0;P.snd=false}}}
   else if(id==='packSkip'){const P=packOpen;if(P){P.idx=P.out.length}}
   else if(id==='packClose')packOpen=null;
   else if(id==='fxToggle'){save.fxLow=!save.fxLow;storeSave();if(fxLow())amb.length=0}
@@ -2785,7 +2831,7 @@ cv.addEventListener('pointerdown',ev=>{
   const p=toLogical(ev);
   if(ad)return;
   if(screen==='shop'&&packOpen&&packOpen.torn<0&&!packOpen.tearing){activePointer=ev.pointerId;try{cv.setPointerCapture(ev.pointerId)}catch(e){}packDrag={sx:p.x,sy:p.y,moved:false};return}
-  if((screen==='bag'&&!cardView||screen==='stages')&&listArea&&p.y>=listArea.y&&p.y<=listArea.y+listArea.h){
+  if((screen==='bag'&&!cardView&&!packOpen||screen==='stages')&&listArea&&p.y>=listArea.y&&p.y<=listArea.y+listArea.h){
     activePointer=ev.pointerId;try{cv.setPointerCapture(ev.pointerId)}catch(e){}
     listDrag={sy:p.y,s0:listScroll,p,moved:false};return;
   }
