@@ -162,6 +162,12 @@ button.b{background:linear-gradient(#69b4ff,var(--blue));box-shadow:inset 0 3px 
 .sign b{font-size:34px}.sign em{font-style:normal;color:var(--gold);-webkit-text-stroke:5px var(--wood2)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .pause{background:linear-gradient(#ffe16b,var(--gold));border:3px solid #c97a00;color:#7a4220;font-size:20px}
+.vol{display:grid;gap:10px;text-align:start}
+.vol label{display:grid;grid-template-columns:76px 1fr 46px;align-items:center;gap:8px;background:#fff;border:3px solid #9cc4ff;border-radius:16px;padding:8px 10px;font-family:Jua;font-size:17px;color:var(--navy)}
+.vol output{text-align:end;font-family:Jua;font-size:15px;color:var(--wood2)}
+.vol input[type=range]{width:100%;height:34px;margin:0;accent-color:#3d7bff;touch-action:pan-x}
+.box .bigbtn{font-size:22px;min-height:58px}
+body.held #play .wrap,body.held #play .tip{visibility:hidden}
 .starbar{display:flex;align-items:center;gap:10px;background:linear-gradient(#2f5fc9,var(--navy));border:3px solid #9cc4ff;border-radius:99px;padding:3px 14px;color:#fff;font-family:Jua;font-size:17px;box-shadow:0 4px 0 #0003}
 .starbar .ls{font-size:30px;line-height:1;letter-spacing:2px;color:var(--gold);-webkit-text-stroke:1.5px var(--gold2)}
 .starbar .ls i{font-style:normal;color:#6b86c9;-webkit-text-stroke:1.5px #4a66aa}
@@ -352,7 +358,7 @@ body[data-w=space] #play .goal{border-color:#b394ff;box-shadow:0 4px 0 #6a3fd0}
   <div class="bar">
     <div class="chip"><span class="st">★</span><span id="total">0</span></div>
     <button class="g" id="shopBtn" style="min-height:44px;padding:0 16px;font-size:18px">🛍 별 상점</button>
-    <button class="b sq" id="mus3" aria-label="배경음악 켜기 끄기">♪</button>
+    <button class="b sq" id="mus3" aria-label="소리 조절">♪</button>
   </div>
   <div class="wnav"><button class="b sq" id="wPrev" aria-label="앞 맵">◀</button><div class="banner" id="wTitle"><span>★</span> 월드맵 <span>★</span></div><button class="b sq" id="wNext" aria-label="다음 맵">▶</button></div>
   <div class="wsub" id="wSub"></div>
@@ -362,9 +368,9 @@ body[data-w=space] #play .goal{border-color:#b394ff;box-shadow:0 4px 0 #6a3fd0}
 
 <section id="play" class="screen">
   <div class="ptop">
-    <button class="b sq" id="mus2" aria-label="배경음악 켜기 끄기">♪</button>
+    <button class="b sq" id="mus2" aria-label="소리 조절">♪</button>
     <div class="sign"><b><span id="stName" class="sr"></span><span id="stW">STAGE</span> <em id="stNum">1</em></b></div>
-    <button class="sq pause" id="back" aria-label="일시정지, 지도로">❚❚</button>
+    <button class="sq pause" id="back" aria-label="일시정지">❚❚</button>
   </div>
   <div class="prow"><div class="buddy" id="buddy" aria-hidden="true"></div><div class="starbar"><span class="hp" id="hearts"></span><span class="ls" id="liveStars"></span><span class="tm" id="time">0:00</span></div></div>
   <div class="gbar"><div class="goal" id="goal"></div><div class="tray" id="tray"></div></div>
@@ -499,17 +505,18 @@ function loadSfx() {
 function tone(freq, t0, dur, type='triangle', vol=.15) {
   const o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.value = freq;
-  g.gain.setValueAtTime(vol, ac.currentTime + t0);
+  g.gain.setValueAtTime(Math.max(.001, vol * sfxVol), ac.currentTime + t0);
   g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t0 + dur);
   o.connect(g).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + dur);
 }
 function play(k, step=0) {
+  if (!sfxVol) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     loadSfx();
     if (buf[k]) {
       const src = ac.createBufferSource(), g = ac.createGain();
-      src.buffer = buf[k]; g.gain.value = SFX_VOL[k];
+      src.buffer = buf[k]; g.gain.value = SFX_VOL[k] * sfxVol;
       if (k === 'click') src.playbackRate.value = 1 + Math.min(step, 10) * 0.03;  // 이을수록 살짝 높아짐
       src.connect(g).connect(ac.destination); src.start(); return;
     }
@@ -522,10 +529,18 @@ function play(k, step=0) {
 
 // ---- 배경음악 (bgm.mp3, 첫 터치 후 반복 재생) ----
 const BGM_VOL = 0.25;            // 효과음보다 작게
-let musicOn = true, bgmGain, bgmStarted = false;
-try { musicOn = localStorage.getItem('oneline-music') !== 'off' } catch(e) {}
+let bgmGain, bgmStarted = false;
+// 소리 크기 (0~1, 이 브라우저에 저장). 예전 '배경음악 끄기'는 배경음 0으로 옮겨요
+let bgmVol = 1, sfxVol = 1;
+try {
+  const bv = localStorage.getItem('oneline-bgmvol'), sv = localStorage.getItem('oneline-sfxvol');
+  if (bv !== null) bgmVol = Math.min(1, Math.max(0, +bv || 0)); else if (localStorage.getItem('oneline-music') === 'off') bgmVol = 0;
+  if (sv !== null) sfxVol = Math.min(1, Math.max(0, +sv || 0));
+} catch(e) {}
+function saveVol() { try { localStorage.setItem('oneline-bgmvol', bgmVol); localStorage.setItem('oneline-sfxvol', sfxVol); localStorage.setItem('oneline-music', bgmVol ? 'on' : 'off') } catch(e) {} }
 function musLabel() {
-  ['mus2','mus3'].map($).forEach(b => { b.style.opacity = musicOn ? 1 : .5; b.setAttribute('aria-pressed', musicOn) });
+  const on = bgmVol > 0 || sfxVol > 0;
+  ['mus2','mus3'].map($).forEach(b => { b.style.opacity = on ? 1 : .5 });
 }
 async function startBgm() {
   if (bgmStarted) return; bgmStarted = true;
@@ -533,19 +548,38 @@ async function startBgm() {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state === 'suspended') ac.resume();
     loadSfx();
-    bgmGain = ac.createGain(); bgmGain.gain.value = musicOn ? BGM_VOL : 0; bgmGain.connect(ac.destination);
+    bgmGain = ac.createGain(); bgmGain.gain.value = BGM_VOL * bgmVol; bgmGain.connect(ac.destination);
     const buf = await ac.decodeAudioData(await (await fetch('bgm.mp3')).arrayBuffer());
     const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(bgmGain); src.start();
   } catch(e) { bgmStarted = false; }
 }
-function toggleMusic(e) {
-  e.stopPropagation();
-  musicOn = !musicOn; musLabel();
-  try { localStorage.setItem('oneline-music', musicOn ? 'on' : 'off') } catch(e) {}
-  if (bgmGain) bgmGain.gain.setTargetAtTime(musicOn ? BGM_VOL : 0, ac.currentTime, .05);
+function setBgm(v) {
+  bgmVol = v; saveVol(); musLabel();
+  if (bgmGain) bgmGain.gain.setTargetAtTime(BGM_VOL * bgmVol, ac.currentTime, .05);
   else startBgm();
 }
-['mus2','mus3'].forEach(id => $(id).onclick = toggleMusic);
+function setSfx(v) { sfxVol = v; saveVol(); musLabel(); }
+// 배경음·효과음 밀대 두 줄 (소리 창, 일시정지 창, 설정 창에 같이 써요)
+function volHTML() {
+  const row = (id, name, v) => `<label><span>${name}</span><input type="range" id="${id}" min="0" max="100" step="10" value="${Math.round(v*100)}" aria-label="${name} 크기"><output id="${id}O">${v ? Math.round(v*100) : '끔'}</output></label>`;
+  return `<div class="vol">${row('vBgm', '🎵 배경음', bgmVol)}${row('vSfx', '🔔 효과음', sfxVol)}</div>`;
+}
+function wireVol() {
+  const out = (id, v) => $(id + 'O').textContent = v ? Math.round(v*100) : '끔';
+  $('vBgm').oninput = ev => { const v = ev.target.value / 100; setBgm(v); out('vBgm', v); };
+  $('vSfx').oninput = ev => { const v = ev.target.value / 100; setSfx(v); out('vSfx', v); };
+  $('vSfx').onchange = () => play('click', 3);   // 손을 떼면 효과음 크기를 들려줘요
+}
+// ♪ 버튼: 소리 조절 창 (게임 중이면 시간도 멈춰요)
+function openSound(e) {
+  if (e) e.stopPropagation();
+  const inGame = $('play').classList.contains('on') && S && !S.over && !S.paused;
+  if (inGame) { pauseGame(); document.body.classList.add('held'); }
+  overlay(`<h2>소리 조절</h2>${volHTML()}<button class="g bigbtn" id="sndClose">${inGame ? '▶ 계속하기' : '닫기'}</button>`);
+  wireVol();
+  $('sndClose').onclick = () => { hideOv(); if (inGame) { document.body.classList.remove('held'); resumeGame(); } };
+}
+['mus2','mus3'].forEach(id => $(id).onclick = openSound);
 addEventListener('pointerdown', startBgm, { capture:true });
 musLabel();
 
@@ -887,7 +921,7 @@ const LOCK = '<svg width="30" height="34" viewBox="0 0 30 34"><path d="M8 15V10a
 let curW = 0;
 // 맵(튜토리얼·자연·도시·우주)마다 한 쪽씩 넘겨 봐요
 function showMap(wk) {
-  clearInterval(timer); hideOv(); show('map');
+  clearInterval(timer); hideOv(); document.body.classList.remove('held'); show('map');
   const tot = totalStars();
   $('total').textContent = wallet();
   const nx = ITEMS.find(it => tot < it.need);
@@ -927,11 +961,11 @@ $('shopBtn').onclick = openShop;
 $('start').onclick = () => showMap();
 $('gear').onclick = () => {
   overlay(`<h2>설정</h2><div class="set">
-    <button class="b" id="setMus">${musicOn ? '♪ 배경음악 끄기' : '♪ 배경음악 켜기'}</button>
+    ${volHTML()}
     <button class="b" id="setWard">소녀 단계 보기</button>
     <button id="setReset">별 기록 지우기</button>
     <button class="g" id="setClose">닫기</button></div>`);
-  $('setMus').onclick = e => { toggleMusic(e); $('setMus').textContent = musicOn ? '♪ 배경음악 끄기' : '♪ 배경음악 켜기'; };
+  wireVol();
   $('setReset').onclick = () => { best = best.map(() => 0); save(); spent = 0; inv = { hint:1, redo:0, time:0, life:0 }; saveShop(); renderHome(); $('setReset').textContent = '기록을 지웠어요'; };
   $('setWard').onclick = () => {
     overlay(`<h2>소녀 단계</h2><div class="ward">${[0,1,2,3,4].map(t => `<figure>${girlSVG(t)}<figcaption>${t ? `별 ${ITEMS[t-1].need}개<br>${ITEMS[t-1].name}` : '처음<br>기본 모습'}</figcaption></figure>`).join('')}</div>
@@ -940,7 +974,21 @@ $('gear').onclick = () => {
   };
   $('setClose').onclick = hideOv;
 };
-$('back').onclick = () => showMap();
+// ❚❚ 버튼: 일시정지 창 (시간이 멈추고 판은 가려져요)
+function openPause() {
+  if (!S || S.over) return showMap();
+  if (S.paused) return;
+  pauseGame(); document.body.classList.add('held');
+  overlay(`<h2>일시정지</h2>
+    <p style="margin:-6px 0 0;font-family:Jua;font-size:18px;color:var(--wood2)">⏱ ${fmt(S.sec)} 에서 멈췄어요</p>
+    <button class="g bigbtn" id="pResume">▶ 계속하기</button>
+    ${volHTML()}
+    <button class="b" id="pMap">◀ 지도로 나가기</button>`);
+  wireVol();
+  $('pResume').onclick = () => { hideOv(); document.body.classList.remove('held'); resumeGame(); };
+  $('pMap').onclick = () => showMap();
+}
+$('back').onclick = openPause;
 addEventListener('resize', () => { if (B && $('play').classList.contains('on')) { const keep = { ...B }; loadBoard(); B.done = keep.done; B.paths = keep.paths; B.hint = keep.hint; mark(); } });
 renderHome();
 show('home');
