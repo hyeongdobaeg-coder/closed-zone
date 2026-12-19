@@ -2,14 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>최후의 성문</title>
-<meta name="claude:search" content="최후의 성문: 세로 화면 판타지 카드 디펜스 게임 시제품. 오크, 엘프, 드워프 중 한 종족을 골라 카드 50장 가방에서 고른 20장 덱으로 무리지어 쏟아지는 적을 막는다. 마나로 카드 봉지를 뜯어 뒷면 카드 3장 중 1장을 뽑고, 유닛·탑승·주문·특수 장비 카드와 종족별 마법사 영웅, 종족 상성, S부터 D까지 등급이 있다. 보석 상점 봉지 뽑기(종족 지정·랜덤 종족), 조각화와 조각 제작, 번개 에너지(한 판 10개, 3분에 1개), 출석·임무·업적 보상, 3단계 스테이지. Muse로 만든 그림을 쓴 휴대폰용 타워 디펜스와 덱 빌딩 카드 게임">
+<title>LEGENDCALL 레전드콜</title>
+<meta name="claude:search" content="LEGENDCALL(레전드콜): 세로 화면 판타지 카드 디펜스 게임 시제품. 오크, 엘프, 드워프 중 한 종족을 골라 카드 50장 가방에서 고른 20장 덱으로 무리지어 쏟아지는 적을 막는다. 마나로 카드 봉지를 뜯어 뒷면 카드 3장 중 1장을 뽑고, 유닛·탑승·주문·특수 장비 카드와 종족별 마법사 영웅, 종족 상성, S부터 D까지 등급이 있다. 보석 상점 봉지 뽑기(종족 지정·랜덤 종족), 조각화와 조각 제작, 번개 에너지(한 판 10개, 3분에 1개), 출석·임무·업적 보상, 3단계 스테이지. Muse로 만든 그림을 쓴 휴대폰용 타워 디펜스와 덱 빌딩 카드 게임">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0d1226">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="최후의 성문">
+<meta name="apple-mobile-web-app-title" content="레전드콜">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="app-touch-icon.png">
 <link rel="icon" type="image/png" href="app-favicon.png">
@@ -23,7 +23,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="wrap"><div id="box"><canvas id="cv" aria-label="최후의 성문 게임 화면"></canvas></div></div>
+<div id="wrap"><div id="box"><canvas id="cv" aria-label="레전드콜 게임 화면"></canvas></div></div>
 <script>
 {
 /*LOGIC-START*/
@@ -88,6 +88,13 @@ const UNITS = {
               skill:{name:'별똥별', cd:11, all:true, dmg:14, slow:0.5, slowT:2}},
   bordan:    {name:'보르단',   title:'룬 대마법사', hero:true, cost:5, hp:170, atk:8,  rate:0.8, range:160, role:'back', color:'#fde68a', note:'룬 폭발·회복', heal:4,
               skill:{name:'룬 폭발', cd:10, radius:80, dmg:35, healAll:15}},
+  // 전설 캐릭터: 전설 부위 3장 + 대장을 바쳐 한 판에 한 번 불러냄(덱·뽑기에는 없음). 등급은 부위 3장의 평균
+  legendBoar:      {name:'크루가', title:'붉은엄니 대왕', hero:true, legend:true, race:'orc', cost:0, hp:600, atk:30, rate:1.0, range:110, role:'front', color:'#ef4444', note:'대지 돌진', splash:45,
+              skill:{name:'대지 돌진', cd:7, radius:110, dmg:70}},
+  legendMoonDragon:{name:'실베리아', title:'월광룡', hero:true, legend:true, race:'elf', cost:0, hp:320, atk:20, rate:1.2, range:270, role:'back', color:'#e0e7ff', note:'월광 숨결', multi:3, splash:26,
+              skill:{name:'월광 숨결', cd:8, all:true, dmg:34, slow:0.6, slowT:3}},
+  legendRuneGiant: {name:'아이언하르트', title:'룬거인', hero:true, legend:true, race:'dwarf', cost:0, hp:800, atk:26, rate:0.8, range:120, role:'front', color:'#fbbf24', note:'룬 낙뢰', splash:40, heal:8,
+              skill:{name:'룬 낙뢰', cd:8, chain:10, dmg:50}},
   // 새 캐릭터 (종족마다 6종)
   boarRider: {name:'멧돼지 기수', cost:2, hp:90,  atk:9,  rate:1.3, range:80,  role:'front', color:'#b45309', note:'빠른 돌격'},
   goblinBomber:{name:'고블린 폭탄병', cost:3, hp:35, atk:14, rate:0.6, range:150, role:'back', color:'#57534e', note:'폭탄 범위', splash:32},
@@ -173,17 +180,17 @@ const RACES = {
           passive:'탑승 3장까지, 유닛 탑승 효과 70%', rules:{MAX_RIDE:3, RIDE_SHARE:0.7},
           aff:{strong:'언데드', weak:'야수'},
           starter:{S:'berserk', A:'shaman', B:'javelin', C:'orcGrunt'},
-          deck:{urga:1,orcGrunt:1,wolf:1,javelin:1,berserk:1,shaman:1,troll:1,boarRider:1,slinger:1,goblinBomber:1,bloodDrummer:1,spiderRider:1,warChief:0, warDrum:1,frenzy:1,hide:1,firePot:1,ironTusk:0,rageMask:0, quake:1,fearDrum:1,bloodRage:1,bloodBlade:1,warHorn:0,bloodFeast:0}},
+          deck:{urga:1,orcGrunt:1,wolf:1,javelin:1,berserk:1,shaman:1,troll:1,boarRider:1,slinger:1,goblinBomber:1,bloodDrummer:1,spiderRider:1,warChief:0, warDrum:1,frenzy:1,hide:1,firePot:1,ironTusk:0,rageMask:0, quake:1,fearDrum:1,bloodRage:1,bloodBlade:1,warHorn:0,bloodFeast:0, partBoarTusk:0,partBoarCrown:0,partBoarHeart:0}},
   elf:   {name:'엘프',   color:'#5eead4', style:'멀리서 빠르게 쏘는 원거리형',
           passive:'공격 속도 +20%', rateMul:1.2,
           aff:{strong:'야수', weak:'거인'},
           starter:{S:'elfArcher', A:'rapid', B:'frostMage', C:'warden'},
-          deck:{seril:1,elfArcher:1,frostMage:1,rapid:1,warden:1,venomArch:1,hawkRider:1,bladeDancer:1,moonPriestess:1,thornDruid:1,treant:1,longbow:0, hawkEye:1,windBless:1,volley:1,venom:1,moonArrow:1,leafCloak:0,starQuiver:0, arrowRain:1,exposeWeak:1,frostStorm:1,fireArrow:1,entangle:0,moonShield:0}},
+          deck:{seril:1,elfArcher:1,frostMage:1,rapid:1,warden:1,venomArch:1,hawkRider:1,bladeDancer:1,moonPriestess:1,thornDruid:1,treant:1,longbow:0, hawkEye:1,windBless:1,volley:1,venom:1,moonArrow:1,leafCloak:0,starQuiver:0, arrowRain:1,exposeWeak:1,frostStorm:1,fireArrow:1,entangle:0,moonShield:0, partDragonWing:0,partDragonClaw:0,partDragonEye:0}},
   dwarf: {name:'드워프', color:'#f59e0b', style:'느리지만 단단히 버티는 방어형',
           passive:'캐릭터 체력 +30%, 시작 마나 +2', hpMul:1.3, rules:{MANA_START:7},
           aff:{strong:'거인', weak:'언데드'},
           starter:{S:'hammer', A:'crossbow', B:'axe', C:'shieldDw'},
-          deck:{bordan:1,shieldDw:1,axe:1,runePriest:1,crossbow:1,hammer:1,miner:1,gyroPilot:1,runeSmith:1,flamer:1,cannoneer:1,ironGolem:0, steel:1,spikes:1,rune:1,warCry:1,scope:1,gearUp:0,runeShield:0, powderKeg:1,cannonVolley:1,earthBless:1,thunderAxe:1,chainLightning:0,stoneWall:0}},
+          deck:{bordan:1,shieldDw:1,axe:1,runePriest:1,crossbow:1,hammer:1,miner:1,gyroPilot:1,runeSmith:1,flamer:1,cannoneer:1,ironGolem:0, steel:1,spikes:1,rune:1,warCry:1,scope:1,gearUp:0,runeShield:0, powderKeg:1,cannonVolley:1,earthBless:1,thunderAxe:1,chainLightning:0,stoneWall:0, partGiantCore:0,partGiantHammer:0,partGiantHelm:0}},
 };
 const RACE_ORDER=['orc','elf','dwarf'];
 
@@ -328,8 +335,24 @@ GEO.LINE_Y = GEO.GRID_Y + CONFIG.ROWS * GEO.CELL_H;
 
 function makeRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(arr,rng){for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
-function kindOf(k){return UNITS[k]?'unit':BOOSTS[k]?'boost':'spell'}
-function defOf(k){return UNITS[k]||BOOSTS[k]||SPELLS[k]}
+// 전설의 부위 카드: 종족마다 서로 다른 3장(사용자 Dec 20: 봉인석 3장 대신 전설의 몸 부위). 덱 20장과 따로 늘 판에 1장씩 섞임.
+// 손에 3장이 다 있고 대장이 전장에 있으면 전설 소환. 등급은 다른 카드처럼 D→S, 전설 세기는 세 장 등급의 평균. 손에서 마나로 바꿀 수 있음
+const SEALS={
+  partBoarTusk:   {name:'크루가의 붉은 엄니', part:'붉은 엄니', race:'orc',   cost:0, color:'#ef4444', legend:'legendBoar',      img:'card_sealOrc'},
+  partBoarCrown:  {name:'크루가의 왕관',     part:'왕관',     race:'orc',   cost:0, color:'#f59e0b', legend:'legendBoar',      img:'card_sealOrc'},
+  partBoarHeart:  {name:'크루가의 심장',     part:'심장',     race:'orc',   cost:0, color:'#dc2626', legend:'legendBoar',      img:'card_sealOrc'},
+  partDragonWing: {name:'실베리아의 은빛 날개', part:'은빛 날개', race:'elf', cost:0, color:'#e0e7ff', legend:'legendMoonDragon', img:'card_sealElf'},
+  partDragonClaw: {name:'실베리아의 달의 발톱', part:'달의 발톱', race:'elf', cost:0, color:'#c7d2fe', legend:'legendMoonDragon', img:'card_sealElf'},
+  partDragonEye:  {name:'실베리아의 월광석 눈', part:'월광석 눈', race:'elf', cost:0, color:'#a5b4fc', legend:'legendMoonDragon', img:'card_sealElf'},
+  partGiantCore:  {name:'아이언하르트의 룬 심장', part:'룬 심장', race:'dwarf', cost:0, color:'#60a5fa', legend:'legendRuneGiant', img:'card_sealDwarf'},
+  partGiantHammer:{name:'아이언하르트의 룬 망치', part:'룬 망치', race:'dwarf', cost:0, color:'#fbbf24', legend:'legendRuneGiant', img:'card_sealDwarf'},
+  partGiantHelm:  {name:'아이언하르트의 뿔 투구', part:'뿔 투구', race:'dwarf', cost:0, color:'#94a3b8', legend:'legendRuneGiant', img:'card_sealDwarf'},
+};
+const SEAL_MANA=2; // 손에서 마나 2로 바꿀 수 있음
+const isSeal=k=>!!SEALS[k];
+const raceSeals=r=>Object.keys(SEALS).filter(k=>SEALS[k].race===r);
+function kindOf(k){return UNITS[k]?'unit':BOOSTS[k]?'boost':SEALS[k]?'seal':'spell'}
+function defOf(k){return UNITS[k]||BOOSTS[k]||SPELLS[k]||SEALS[k]}
 function cardDef(card){return defOf(card.key)}
 function laneX(col){return GEO.GRID_X+col*GEO.CELL_W+GEO.CELL_W/2}
 // 배치 칸: 줄마다 칸 수가 다름(앞 3, 뒤 5). 앞줄 칸은 넓고 뒷줄 칸 사이사이에 걸쳐 있음
@@ -407,6 +430,8 @@ function spellLines(key,grade){
 // 카드 크게 보기: 능력을 글로 풀어 씀 (등급 반영)
 function cardDetail(card){
   const L=[],g=card.grade||'D',gm=gmul(g),pct=v=>Math.round(v*100)+'%',x=v=>'x'+(Math.round(v*100)/100);
+  if(card.kind==='seal'){const se=SEALS[card.key],lg=UNITS[se.legend],h=UNITS[raceHero(se.race)],ps=raceSeals(se.race).map(k=>SEALS[k].part).join(' · ');
+    return[`전설 「${lg.title} ${lg.name}」의 부위예요. 덱 20장과 따로 판마다 1장씩 섞이고, 칸에 놓을 수는 없어요.`,`${ps} 세 장을 손에 모으고 ${h.name}이 전장에 있으면 「전설 소환」 버튼이 떠요.`,`세 장과 ${h.name}(탑승 카드 포함)을 바치면 그 자리에 ${lg.name}이 내려와요. 한 판에 한 번.`,`세 장 등급의 평균이 전설의 등급이 돼요. 지금 이 등급이면: 체력 ${unitStats(se.legend,g).hp}, 공격 ${unitStats(se.legend,g).atk}, ${lg.skill.cd}초마다 「${lg.skill.name}」.`,`필요 없으면 손에서 마나 ${SEAL_MANA}로 바꿀 수 있어요.`]}
   if(card.kind==='unit'){
     const b=UNITS[card.key],st=unitStats(card.key,g);
     if(b.hero){const sk=heroSkill(card.key,g);L.push(`영웅(${b.title}): 덱에 1장만 넣을 수 있고, 빈 칸에 놓아요.`);
@@ -454,6 +479,7 @@ function cardDetail(card){
   return L;
 }
 function cardLines(card){
+  if(card.kind==='seal'){const se=SEALS[card.key];return[se.part,'세 부위 + 대장','전설 소환']}
   if(card.kind==='spell')return spellLines(card.key,card.grade);
   if(card.kind==='unit'&&isHero(card.key)){const sk=heroSkill(card.key,card.grade);return[UNITS[card.key].title,`${sk.cd}초마다`,sk.name+(sk.dmg?' '+sk.dmg:'')]}
   if(card.kind==='unit'){const st=unitStats(card.key,card.grade);return[`공격 ${st.atk}`,`체력 ${st.hp}`,UNITS[card.key].note]}
@@ -494,7 +520,7 @@ function gachaPull(save,raceKey,count,rng){
   for(let n=0;n<count;n++){
     const rk=any?RACE_ORDER[Math.floor(rng()*RACE_ORDER.length)]:raceKey;
     const keys=Object.keys(RACES[rk].deck).filter(defOf);raceKey=any?rk:raceKey;
-    const key=keys[Math.floor(rng()*keys.length)],grade=rollGrade(rng);
+    const key=keys[Math.floor(rng()*keys.length)],grade=rollGrade(rng); // 전설 부위도 다른 카드처럼 나오고 등급이 오름(사용자: 뽑으면 S까지)
     out.push(Object.assign({key,grade,race:rk},addCard(save,rk,key,grade)));
   }
   return{ok:true,out,price};
@@ -547,7 +573,7 @@ function deckTotal(c){return Object.values(c).reduce((a,b)=>a+b,0)}
 // 자동 채우기: 가방에서 서로 다른 카드 20장. 영웅 1장, 캐릭터 최소 10장, 나머지는 높은 등급부터
 function autoDeck(raceKey,bag){
   const order=Object.keys(RACES[raceKey].deck),deck={};
-  const ids=Object.keys(bag).filter(id=>bag[id]>0&&defOf(id.split(':')[0]));
+  const ids=Object.keys(bag).filter(id=>bag[id]>0&&defOf(id.split(':')[0])&&!isSeal(id.split(':')[0])); // 전설 부위는 덱 20장에 안 넣음
   const best={};for(const id of ids){const [k,g]=id.split(':');if(!best[k]||gradeRank(g)<gradeRank(best[k]))best[k]=g}
   const list=Object.keys(best).sort((a,b)=>gradeRank(best[a])-gradeRank(best[b])||order.indexOf(a)-order.indexOf(b));
   let n=0;const put=k=>{deck[k+':'+best[k]]=1;n++};
@@ -566,7 +592,8 @@ function createGame(seed,raceKey,deckList,stage){
   G.waves=genWaves(G.stage);G.mana=rule(G,'MANA_START');
   let uid=0;
   const list=deckList&&deckList.length?deckList:countsToList(autoDeck(G.raceKey,listToCounts(defaultDeck(G.raceKey))));
-  const cards=list.filter(x=>defOf(x.key)).map(x=>({uid:++uid,key:x.key,grade:x.grade||'D',kind:kindOf(x.key)}));
+  for(const sk of raceSeals(G.raceKey))if(!list.some(x=>x.key===sk))list.push({key:sk,grade:(deckList&&deckList.sealGrades&&deckList.sealGrades[sk])||'D'}); // 전설 부위 3장은 덱 20장과 따로 늘
+  const cards=[];for(const x of list.filter(x=>defOf(x.key)))for(let n=1;n>0;n--)cards.push({uid:++uid,key:x.key,grade:x.grade||'D',kind:kindOf(x.key)});
   for(let tries=0;tries<60;tries++){
     shuffle(cards,rng);
     if(cards.slice(-CONFIG.START_HAND).filter(c=>c.kind==='unit').length>=CONFIG.START_UNITS)break;
@@ -610,6 +637,7 @@ function unitAt(G,col,row){return G.units.find(u=>u.col===col&&u.row===row)||nul
 function checkPlay(G,card,col,row){
   if(G.phase==='won'||G.phase==='lost')return{ok:false,msg:'게임이 끝났어요'};
   if(!card)return{ok:false,msg:'카드가 없어요'};
+  if(card.kind==='seal')return{ok:false,msg:'전설 부위는 세 장을 모아 대장과 함께 전설을 불러요'};
   if(card.kind==='spell'){if(G.mana+1e-9<cardDef(card).cost)return{ok:false,msg:'마나가 부족해요',mode:'spell'};return{ok:true,mode:'spell'}}
   if(row<0||row>=CONFIG.ROWS||col<0||col>=rowCols(row))return{ok:false,msg:'칸 위에 놓아 주세요'};
   const u=unitAt(G,col,row),maxRide=rule(G,'MAX_RIDE');
@@ -680,10 +708,31 @@ function playCard(G,hi,col,row){
 const removeRefund=u=>Math.floor((u.spent!=null?u.spent:cardDef(u.card).cost)/2);
 function removeUnit(G,uid){
   const u=G.units.find(x=>x.id===uid&&!x.dead);if(!u||G.phase==='won'||G.phase==='lost')return{ok:false};
-  const back=removeRefund(u);u.dead=true;u.removed=true;G.discard.push(u.card);
+  const back=removeRefund(u);u.dead=true;u.removed=true;if(!UNITS[u.key].legend)G.discard.push(u.card);
   G.mana=Math.min(CONFIG.MANA_MAX,G.mana+back);G.stats.removed=(G.stats.removed||0)+1;
   G.events.push({k:'unitRemove',x:u.x,y:u.y,back,color:UNITS[u.key].color});
   return{ok:true,back};
+}
+// 전설 소환: 손에 이 종족 전설 부위 3장 + 대장이 전장에 있으면. 세 장과 대장(탑승 카드 포함)을 바치고 그 자리에 전설
+function summonInfo(G){
+  if(!G||G.legendUsed||G.phase==='won'||G.phase==='lost')return null;
+  const ks=raceSeals(G.raceKey);if(!ks.length)return null;
+  const idx=ks.map(k=>G.hand.findIndex(c=>c&&c.key===k));if(idx.some(i=>i<0))return null;
+  const hero=G.units.find(u=>!u.dead&&UNITS[u.key].hero&&!UNITS[u.key].legend);if(!hero)return null;
+  return{idx,hero,legend:SEALS[ks[0]].legend};
+}
+function sealToMana(G,i){const c=G.hand[i];if(!c||c.kind!=='seal'||G.phase==='won'||G.phase==='lost')return{ok:false};
+  G.hand[i]=null;G.discard.push(c);G.mana=Math.min(CONFIG.MANA_MAX,G.mana+SEAL_MANA);G.events.push({k:'sealMana',n:SEAL_MANA});return{ok:true}}
+function summonLegend(G){
+  const s=summonInfo(G);if(!s)return{ok:false,msg:'전설 부위 세 장과 전장의 대장이 필요해요'};
+  const sg=GRADE_ORDER[Math.min(4,Math.round(s.idx.reduce((a,i)=>a+GRADE_ORDER.indexOf(G.hand[i].grade||'D'),0)/s.idx.length))]; // 세 부위 등급의 평균으로 전설 세기
+  for(const i of s.idx)G.hand[i]=null; // 부위 카드는 사라짐
+  const h=s.hero;h.dead=true;h.removed=true;G.units=G.units.filter(x=>!x.dead); // 대장과 탑승 카드도 바침
+  const card={uid:-1,key:s.legend,grade:sg,kind:'unit'};
+  const u={id:G.nextId++,key:s.legend,card,col:h.col,row:h.row,x:h.x,y:h.y,spent:0,riders:[],hp:0,maxHp:0,cd:0.6,flash:0,healT:1,skT:2.5};
+  recompute(G,u,true);G.units.push(u);G.legendUsed=true;G.stats.legend=s.legend;
+  G.events.push({k:'legend',uid:u.id,x:u.x,y:u.y,key:s.legend,color:UNITS[s.legend].color});
+  return{ok:true,unit:u};
 }
 // 놓은 캐릭터 자리 옮기기: 빈 칸이면 옮기고, 다른 캐릭터가 있으면 서로 자리를 바꿈. 탑승 카드도 같이, 마나는 안 듦
 function moveUnit(G,uid,col,row){
@@ -772,7 +821,7 @@ function heroCast(G,u){
 function affMul(G,e){const t=ENEMIES[e.type].tribe,a=G.race.aff;if(!a)return 1;return t===a.strong?1+CONFIG.AFFINITY:t===a.weak?1-CONFIG.AFFINITY:1}
 function hurtUnit(G,u,dmg){
   if(u.dead)return;u.hp-=dmg*(G.shieldT>0?0.5:1);u.flash=0.15;
-  if(u.hp<=0){u.dead=true;G.stats.unitsLost++;G.discard.push(u.card,...u.riders);G.events.push({k:'unitDie',x:u.x,y:u.y,color:UNITS[u.key].color})}
+  if(u.hp<=0){u.dead=true;G.stats.unitsLost++;if(!UNITS[u.key].legend)G.discard.push(u.card);G.discard.push(...u.riders);G.events.push({k:'unitDie',x:u.x,y:u.y,color:UNITS[u.key].color})}
 }
 // 부하·분열: 지정한 자리에 적을 냄 (길을 따라가는 자리 off는 x에서 거꾸로 셈)
 function spawnAt(G,type,x,y){const e=spawn(G,type,0);e.y=y;e.off=Math.max(-1.4,Math.min(1.4,(x-GEO.W/2)/(GEO.W/2)*1.4));e.lx=x;e.x=pathX(e);e.cd=0.6;return e}
@@ -966,7 +1015,8 @@ function newGame(raceKey){
   if(deckTotal(dk)!==CONFIG.DECK_SIZE){metaRace=curRace;screen='bag';bagView='cards';listScroll=0;paused=false;showRules=false;say(`덱을 ${CONFIG.DECK_SIZE}장으로 맞춰 주세요`);return}
   const en=spendEnergy(save,Date.now());if(!en.ok){energyNeed=true;return}
   energyNeed=false;storeSave();
-  G=createGame((Date.now()^Math.floor(Math.random()*1e9))>>>0,curRace,countsToList(dk),curStage);
+  {const lst=countsToList(dk).filter(x=>!isSeal(x.key));lst.sealGrades={};for(const k of raceSeals(curRace))lst.sealGrades[k]=ownedGrade(save,curRace,k)||'D';
+  G=createGame((Date.now()^Math.floor(Math.random()*1e9))>>>0,curRace,lst,curStage)}
   pickOpen=false;autoArmed=true;
   sel=null;drag=null;info=null;moveFrom=null;upress=null;toast=null;fx=[];banner={t:0,dur:2.2,big:'준비',small:'카드를 칸에 놓아 길을 막으세요'};
   paused=false;showRules=false;resultShown=null;screen='play';
@@ -981,7 +1031,7 @@ function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 function freshDay(){return{date:today(),played:0,maxWave:0,kills:0,claimed:{},ads:0}}
 function freshSave(){
   const s={v:9,stages:{cleared:0,first:{},stars:{}},gems:GEMS.START,bags:{},decks:{},shards:0,day:freshDay(),attend:{last:'',idx:0},ach:{},totals:{kills:0,wins:0,winsBy:{},boss:false,fullRide:false,gotS:false},adPass:false};
-  for(const k of RACE_ORDER){const c=listToCounts(defaultDeck(k));s.bags[k]={...c};s.decks[k]=autoDeck(k,c)}
+  for(const k of RACE_ORDER){const c=listToCounts(defaultDeck(k));s.bags[k]={...c};s.decks[k]=autoDeck(k,c);for(const sk of raceSeals(k))s.bags[k][sk+':D']=1} // 전설 부위 D 기본
   return s;
 }
 function loadSave(d){
@@ -1004,6 +1054,7 @@ function loadSave(d){
     if(save.v<9)migrateV9(save); // v9: 같은 카드는 가장 높은 등급 1장만, 나머지는 조각. 조각은 공용 숫자
   }
   if(!save.stages.stars)save.stages.stars={};
+  for(const k of RACE_ORDER){for(const id of Object.keys(save.bags[k]||{}))if(!defOf(id.split(':')[0]))delete save.bags[k][id];for(const sk of raceSeals(k))if(!ownedGrade(save,k,sk))save.bags[k][sk+':D']=1;for(const id of Object.keys(save.decks[k]||{}))if(isSeal(id.split(':')[0]))delete save.decks[k][id]} // 예전 저장에도 봉인석 D, 덱 20장에는 안 넣음
   curStage=Math.min(STAGE_COUNT,(save.stages.cleared||0)+1);if(stageLock(curStage))curStage--;curStage=Math.max(1,curStage);
   rollDay();
 }
@@ -1043,7 +1094,7 @@ const ART={};
 function assetNames(){
   return['bg_battle','bg_battle_swamp','bg_battle_ice','bg_battle_volcano','bg_battle_castle','bg_title','bg_race','bg_bag','bg_shop','bg_rewards','bg_win','bg_lose','card_back','pack','icon_gem','icon_energy',
     'emblem_orc','emblem_elf','emblem_dwarf','map_1','map_2','map_3','map_4','map_5','stage_node','stage_node_boss','race_orc','race_elf','race_dwarf','ui_btn_main','ui_btn_menu','ui_row_frame','bg_title_bottom','icon_shop','icon_bag','icon_rewards','icon_attend','icon_mission','icon_trophy',
-    'ui_hand_tap','wall_full','wall_cracked','wall_broken','fx_explosion','fx_lightning','fx_icebreak','fx_circle_orc','fx_circle_elf','fx_circle_dwarf',...Object.keys(ENEMIES).map(k=>'enemy_'+k),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk'),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk8'),...Object.keys(ENEMIES).filter(k=>ENEMIES[k].boss).map(k=>'enemy_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_idle8'),...Object.keys(UNITS).map(k=>'unit_'+k),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack'),...Object.keys(UNITS).map(k=>'card_'+k),
+    'ui_hand_tap','card_sealOrc','card_sealElf','card_sealDwarf',...Object.keys(SEALS).map(k=>'card_'+k),'wall_full','wall_cracked','wall_broken','fx_explosion','fx_lightning','fx_icebreak','fx_circle_orc','fx_circle_elf','fx_circle_dwarf',...Object.keys(ENEMIES).map(k=>'enemy_'+k),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk'),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk8'),...Object.keys(ENEMIES).filter(k=>ENEMIES[k].boss).map(k=>'enemy_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_idle8'),...Object.keys(UNITS).map(k=>'unit_'+k),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack'),...Object.keys(UNITS).map(k=>'card_'+k),
     ...Object.keys(BOOSTS).map(k=>'boost_'+k),...Object.keys(SPELLS).map(k=>'spell_'+k)];
 }
 // 자홍색(#FF00FF) 바탕이면 그 색을 투명하게 뺌
@@ -1117,7 +1168,7 @@ function tintedArt(name,col){const src=art(name);if(!src||typeof document==='und
 function drawCover(im,x,y,w,h,bottom){const iw=im.width||im.naturalWidth,ih=im.height||im.naturalHeight,s=Math.max(w/iw,h/ih),dw=iw*s,dh=ih*s;ctx.drawImage(im,x+(w-dw)/2,bottom?y+h-dh:y+(h-dh)/2,dw,dh)}
 function drawFit(im,cx,cy,size){const iw=im.width||im.naturalWidth,ih=im.height||im.naturalHeight,s=size/Math.max(iw,ih);ctx.drawImage(im,cx-iw*s/2,cy-ih*s/2,iw*s,ih*s)}
 // 유닛 카드 앞면: card_<키>(액션 장면) → 없으면 unit_<키>(전장 그림)
-function cardArtName(card){if(card.kind==='unit')return art('card_'+card.key)?'card_'+card.key:'unit_'+card.key;return(card.kind==='boost'?'boost_':'spell_')+card.key}
+function cardArtName(card){if(card.kind==='seal')return art('card_'+card.key)?'card_'+card.key:SEALS[card.key].img;if(card.kind==='unit')return art('card_'+card.key)?'card_'+card.key:'unit_'+card.key;return(card.kind==='boost'?'boost_':'spell_')+card.key}
 function gemText(x,y,align='right'){const im=art('icon_gem');if(!im){text(`◆ ${save.gems}`,x,y,15,'#67e8f9',align,800);return}
   ctx.font=F(15,800);const t=String(save.gems),w=ctx.measureText(t).width,x0=align==='right'?x-w:x;text(t,x0,y,15,'#67e8f9','left',800);drawFit(im,x0-11,y,18)}
 function drawBolt(x,y,s,col){const im=art('icon_energy');if(im&&!col){drawFit(im,x,y,s*1.3);return}ctx.beginPath();ctx.moveTo(x+s*0.15,y-s*0.55);ctx.lineTo(x-s*0.35,y+s*0.08);ctx.lineTo(x-s*0.02,y+s*0.08);ctx.lineTo(x-s*0.15,y+s*0.55);ctx.lineTo(x+s*0.35,y-s*0.1);ctx.lineTo(x+s*0.02,y-s*0.1);ctx.closePath();ctx.fillStyle=col||'#facc15';ctx.fill()}
@@ -1178,7 +1229,7 @@ function drawBag(){
     rr(12,y+3,GEO.W-24,rh-6,10);ctx.lineWidth=grade==='S'&&!miss?2.2:1.5;ctx.strokeStyle=gcol;ctx.stroke();}
     {const an=cardArtName(card),im=art(an);if(im){ctx.save();rr(20,y+6,30,rh-12,6);ctx.clip();if(an.startsWith('card_'))drawCover(im,20,y+6,30,rh-12);else{ctx.fillStyle='rgba(0,0,0,.25)';ctx.fill();drawFit(im,35,y+rh/2,rh-12)}ctx.restore();if(!miss){rr(20,y+6,30,rh-12,6);ctx.lineWidth=1.5;ctx.strokeStyle=gcol;ctx.stroke();gradeBadge(48,y+13,8,grade)}}else if(!miss)gradeBadge(34,y+rh/2,11,grade)}
     text(d.name,56,y+17,14,C.ink,'left',800);
-    ctx.font=F(14,800);text(`${(SPELLS[card.key]&&SPELLS[card.key].equip?'장비':({unit:'유닛',boost:'탑승',spell:'주문'})[card.kind])} · 마나 ${d.cost}`,56+ctx.measureText(d.name).width+4,y+18,11,C.mute,'left',600);
+    ctx.font=F(14,800);text(`${(SPELLS[card.key]&&SPELLS[card.key].equip?'장비':({unit:'유닛',boost:'탑승',spell:'주문',seal:'전설'})[card.kind])} · 마나 ${d.cost}`,56+ctx.measureText(d.name).width+4,y+18,11,C.mute,'left',600);
     fitText(cardLines(card).filter(Boolean).join(' · '),56,y+35,11,GEO.W-52-(miss?170:176),'#c7d2fe',600,'left');
     if(miss){text('없음 · 뽑기나 조각 상점에서',GEO.W-22,y+rh/2,11,C.mute,'right',700);ctx.globalAlpha=1}
     else if(y>=L0-2&&y+rh<=L1+2){
@@ -1289,6 +1340,7 @@ function doShardBuy(mode,key,g){
 }
 function deckChange(id,delta){
   const deck=save.decks[metaRace],have=save.bags[metaRace][id]||0,cur=deck[id]||0,total=deckTotal(deck);
+  if(isSeal(id.split(':')[0]))return say('전설 부위 3장은 따로 늘 덱에 들어가요');
   if(delta>0){if(!have)return say('가방에 없는 카드예요');if(cur>=1)return say('같은 카드는 덱에 1장만 넣어요');if(isHero(id.split(':')[0])&&Object.entries(deck).some(([k,n])=>n>0&&isHero(k.split(':')[0])))return say('영웅은 덱에 1장만 넣을 수 있어요');if(total>=CONFIG.DECK_SIZE)return say(`덱은 ${CONFIG.DECK_SIZE}장까지예요`)}
   if(delta<0&&cur<=0)return;
   deck[id]=cur+delta;if(!deck[id])delete deck[id];storeSave();
@@ -1758,9 +1810,13 @@ function drawUnit(u){
   if(u.atkN!==u.seenN){u.seenN=u.atkN;if(u.atkN){u.aT=0.22;u.leanTo=u.atkX-u.x;u.leanT=1.2;u.ax=u.atkX;u.ay=u.atkY}}
   u.aT=Math.max(0,(u.aT||0)-RDT);u.hopT=Math.max(0,(u.hopT||0)-RDT);u.leanT=Math.max(0,(u.leanT||0)-RDT);
   const want=u.leanT>0?Math.max(-1,Math.min(1,(u.leanTo||0)/90))*0.14:0;u.lean=(u.lean||0)+(want-(u.lean||0))*Math.min(1,RDT*8);
+  if(d.legend){const k=0.5+0.5*Math.sin(t*3+u.id),fy=y+GEO.CELL_H-9;ctx.save(); // 전설: 발밑에 빛나는 고리
+    ctx.globalAlpha=0.35+0.25*k;ctx.beginPath();ctx.ellipse(cx,fy,CW*0.6,11,0,0,Math.PI*2);ctx.fillStyle=d.color;ctx.fill();
+    ctx.globalAlpha=0.8;ctx.lineWidth=2;ctx.strokeStyle='#fde047';ctx.beginPath();ctx.ellipse(cx,fy,CW*0.6+3*k,11+k,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+    if(Math.random()<0.25)spawnP(cx+(Math.random()-.5)*CW,u.y+GEO.CELL_H/2-10,(Math.random()-.5)*10,-30-Math.random()*30,0.8,2,Math.random()<.5?'#fde047':d.color,{add:true,shape:'star'})}
   if(uim){ // 카드 틀 없이 땅 위에 서 있는 캐릭터
     const foot=y+GEO.CELL_H-9,ranged=u.range>120,p=u.aT/0.22;
-    const iw0=uim.width||uim.naturalWidth,ih0=uim.height||uim.naturalHeight,H=UNIT_H,sc=Math.min(H/ih0,CW*1.2/iw0),size=ih0*sc; // 보이는 키를 줄마다 똑같이(너무 넓은 그림만 폭에 맞춰 조금 줄임)
+    const iw0=uim.width||uim.naturalWidth,ih0=uim.height||uim.naturalHeight,H=UNIT_H*(d.legend?1.5:1),sc=Math.min(H/ih0,CW*(d.legend?2:1.2)/iw0),size=ih0*sc; // 보이는 키를 줄마다 똑같이(너무 넓은 그림만 폭에 맞춰 조금 줄임)
     const fly=FLY_UNITS.has(u.key),bob=fly?Math.sin(t*3+u.id):0;
     ctx.globalAlpha=fly?0.28-0.05*bob:0.4;ctx.beginPath();ctx.ellipse(cx,foot,CW*(fly?0.26:0.34),fly?5:7,0,0,Math.PI*2);ctx.fillStyle='#000';ctx.fill();ctx.globalAlpha=1;
     const br=Math.sin(t*2.4+u.id*1.7);let sx=1-0.015*br,sy=1+0.03*br,ox=0,oy=fly?-12+bob*3:0,rot=u.lean; // 나는 캐릭터(자이로)는 떠 있고 그림자만 땅에
@@ -1786,6 +1842,10 @@ function drawUnit(u){
     ctx.restore();}
     if(MAGIC_COL[u.key]&&u.cd>0&&u.cd<0.28&&u.leanT>0)chargeFx(u,cx+ox,foot+oy-size*0.92); // 마법사 기 모으기
     if(p>0&&ranged){ctx.globalAlpha=p;ctx.beginPath();ctx.arc(cx+ox,foot+oy-size*0.82,6+5*(1-p),0,Math.PI*2);ctx.fillStyle='#fff7cc';ctx.fill();ctx.globalAlpha=1} // 쏠 때 번쩍
+  }else if(d.legend){ // 전설 그림이 오기 전: 크고 빛나는 둥근 몸과 이름
+    const R=CW*0.62,cy0=y+GEO.CELL_H/2-12;const g=ctx.createRadialGradient(cx,cy0-R*0.3,4,cx,cy0,R);g.addColorStop(0,'#ffffff');g.addColorStop(0.35,d.color);g.addColorStop(1,'#1e1b4b');
+    ctx.beginPath();ctx.arc(cx,cy0,R,0,Math.PI*2);ctx.fillStyle=u.flash>0?'#ffffff':g;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fde047';ctx.stroke();
+    textOutline=3;text(d.name,cx,cy0-2,13,'#fff','center',900);text(d.title,cx,cy0+13,9,'#fde68a','center',800);textOutline=0;
   }else{
   rr(x+pad,y+pad,CW-pad*2,GEO.CELL_H-pad*2,10);
   ctx.fillStyle=u.flash>0?'#ffffff':d.color;ctx.fill();
@@ -1901,9 +1961,9 @@ function drawCard(card,r,opt={}){
   ctx.beginPath();ctx.arc(x+12*k,y+12*k,10*k,0,Math.PI*2);ctx.fillStyle=afford?C.mana:'#64748b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#0d1226';ctx.stroke();
   text(String(d.cost),x+12*k,y+12.5*k,12*k,'#fff','center',800);
   gradeBadge(x+w-11*k,y+12*k,9*k,card.grade||'D');
-  text((SPELLS[card.key]&&SPELLS[card.key].equip?'장비':({unit:'유닛',boost:'탑승',spell:'주문'})[card.kind]),x+w/2,y+12.5*k,10*k,'#0d1226','center',800);
+  text((SPELLS[card.key]&&SPELLS[card.key].equip?'장비':({unit:'유닛',boost:'탑승',spell:'주문',seal:'전설'})[card.kind]),x+w/2,y+12.5*k,10*k,'#0d1226','center',800);
   textOutline=art(cardArtName(card))?Math.max(2,3*k):0;
-  fitText(d.name,x+w/2,y+37*k,13*k,w-6,card.kind==='unit'?C.ink:card.kind==='spell'?'#93c5fd':C.gold,800);
+  fitText(d.name,x+w/2,y+37*k,13*k,w-6,card.kind==='unit'?C.ink:card.kind==='spell'?'#93c5fd':card.kind==='seal'?'#fca5a5':C.gold,800);
   cardLines(card).filter(Boolean).forEach((l,i)=>fitText(l,x+w/2,y+(55+i*14)*k,12*k,w-6,i===2?'#c7d2fe':C.ink,600));
   textOutline=0;
   ctx.restore();
@@ -1936,6 +1996,10 @@ function drawHand(){
   for(let i=0;i<CONFIG.MANA_MAX;i++){const f=Math.max(0,Math.min(1,G.mana-i));if(f>0){rr(mx+i*seg+1.5,my+2,(seg-3)*f,mh-4,4);ctx.fillStyle=f>=1?C.mana:'rgba(96,165,250,.55)';ctx.fill()}}
   ctx.fillStyle='#e0e7ff';ctx.fillRect(mx+seg*CONFIG.DRAW_COST-1,my-3,2,mh+6);
   text(`마나 ${Math.floor(G.mana)}`,mx+mw-6,my+mh/2+1,11,'#fff','right',800);
+  const sm=summonInfo(G);if(sm){const L=UNITS[sm.legend],k=0.5+0.5*Math.sin((G.t||0)*6),bw=GEO.W-24-118; // 소환할 수 있으면 마나 막대 자리에 전설 소환 버튼
+    rr(mx-2,my-12,bw+4,38,12);ctx.lineWidth=2.5;ctx.strokeStyle=`rgba(253,224,71,${0.5+0.5*k})`;ctx.stroke();
+    button('summon',mx,my-10,bw,34,`전설 소환 · ${L.name}`,{r:10,sz:13,fill:'#9a3412',color:'#fef3c7'})}
+  if(!sm&&sel!=null&&G.hand[sel]&&G.hand[sel].kind==='seal'){const bw=GEO.W-24-118;button('sealMana',mx,my-10,bw,34,`이 부위 → 마나 +${SEAL_MANA}`,{r:10,sz:13,fill:'#7f1d1d',color:'#fee2e2'})} // 봉인석만 마나로 바꿀 수 있음
   const why=drawBlock(G),open=!why||!!G.offer&&!why;
   if(!why){rr(GEO.W-114,my-12,104,38,12);ctx.lineWidth=2;ctx.strokeStyle='#c4b5fd';ctx.stroke()} // 뽑을 수 있으면 밝은 테두리(반짝이는 효과는 뺌)
   button('draw',GEO.W-112,my-10,100,34,`뽑기 · 마나 ${CONFIG.DRAW_COST}`,{r:10,sz:13,fill:!why?'#7c3aed':'#232c5a',color:!why?C.ink:C.mute});
@@ -1946,7 +2010,7 @@ function drawHand(){
     const r=Object.assign({},rs[i]);if(sel===i)r.y-=6;
     drawCard(c,r,{selected:sel===i});
   });
-  const tip=moveFrom!=null?'옮길 칸을 누르세요':sel!=null&&G.hand[sel]?(G.hand[sel].kind==='spell'?'필드를 눌러 주문을 써요':G.hand[sel].kind==='unit'?'빈 칸에 놓거나 캐릭터 위에 얹어요':'캐릭터 위에 얹어 강화해요'):'카드를 고르고 칸을 누르세요';
+  const tip=moveFrom!=null?'옮길 칸을 누르세요':sel!=null&&G.hand[sel]?(G.hand[sel].kind==='seal'?'세 부위 + 대장이면 전설 소환, 위 버튼으로 마나로 바꿀 수도':G.hand[sel].kind==='spell'?'필드를 눌러 주문을 써요':G.hand[sel].kind==='unit'?'빈 칸에 놓거나 캐릭터 위에 얹어요':'캐릭터 위에 얹어 강화해요'):'카드를 고르고 칸을 누르세요';
   text(tip,12,top+146,11,C.mute,'left',600);
 }
 
@@ -2229,6 +2293,14 @@ function eatEvents(){
     else if(e.k==='zap'){fx.push({k:'bolt',x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1,t:0,delay:zapN*0.05,dur:.42,color:e.color||'#fde047'});zapN++}
     else if(e.k==='skill'&&!e.quiet){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:50,t:0,dur:.5,color:e.color});if(e.flash)fx.push({k:'flash',t:0,dur:.4,color:e.flash});fx.push({k:'text',x:e.x,y:e.y-34,msg:e.name+'!',t:0,dur:1,color:'#fef9c3',sz:16})}
     else if(e.k==='boom'){if(e.r>=50)explosion(e.x,e.y,e.r,'#ea580c',true);else{fx.push({k:'ring',x:e.x,y:e.y,r0:6,r1:e.r,t:0,dur:.25,color:e.color});burst(e.x,e.y,5,'#fb923c',e.r*3,0.3,2.4,{add:true});fx.push({k:'glow',x:e.x,y:e.y,r:e.r,t:0,dur:.2,color:'#fdba74'})}}
+    else if(e.k==='sealMana'){fx.push({k:'text',x:GEO.W/2-60,y:GEO.LINE_Y-10,msg:`마나 +${e.n}`,t:0,dur:.9,color:'#93c5fd',sz:16})}
+    else if(e.k==='legend'){ // 전설 소환: 하늘에서 번개 여러 줄기, 빛기둥, 번쩍임, 흔들림, 큰 글자
+      const col=e.color;for(let i=0;i<6;i++){const x0=e.x+(Math.random()-.5)*160;fx.push({k:'bolt',x0,y0:-40,x1:e.x+(Math.random()-.5)*20,y1:e.y-10,t:0,delay:i*0.07,dur:.5,color:i%2?'#fde047':col})}
+      fx.push({k:'pillar',x:e.x,y:e.y+24,w:90,h:420,t:0,dur:1.4,color:col});fx.push({k:'flash',t:0,delay:.1,dur:.45,color:'#fffbeb'});
+      fx.push({k:'ring',x:e.x,y:e.y+10,r0:10,r1:120,t:0,delay:.15,dur:.7,color:col});fx.push({k:'shock',x:e.x,y:e.y,r0:20,r1:200,t:0,delay:.15,dur:.6});
+      burst(e.x,e.y,30,col,220,0.9,3.4,{add:true,shape:'star'});burst(e.x,e.y,24,'#fde047',180,0.8,2.6,{add:true});shake=Math.max(shake,0.7);
+      const L=UNITS[e.key];banner={t:0,dur:2.4,big:'전설 소환!',small:`${L.title} ${L.name}`,color:col};
+      sfx('lightning');setTimeout(()=>sfx('boss_roar',0.8),250);setTimeout(()=>sfx('level_up'),600)}
     else if(e.k==='unitMove'){fx.push({k:'ring',x:e.x,y:e.y,r0:8,r1:28,t:0,dur:.35,color:'#93c5fd'});burst(e.x,e.y,8,'#bfdbfe',70,0.4,2,{add:true});if(e.swap){fx.push({k:'ring',x:e.ox,y:e.oy,r0:8,r1:28,t:0,dur:.35,color:'#fbbf24'})}}
     else if(e.k==='unitRemove'){fx.push({k:'ring',x:e.x,y:e.y,r0:8,r1:30,t:0,dur:.4,color:'#93c5fd'});burst(e.x,e.y,10,e.color,90,0.45,2.4,{add:true});fx.push({k:'text',x:e.x,y:e.y-10,msg:'제거 · 마나 +'+e.back,t:0,dur:1,color:'#93c5fd',sz:12})}
     else if(e.k==='unitDie'){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:36,t:0,dur:.5,color:'#ef4444'});fx.push({k:'text',x:e.x,y:e.y,msg:'쓰러짐',t:0,dur:.9,color:'#fca5a5',sz:12})}
@@ -2259,7 +2331,7 @@ function drawBanner(dt){
   const a=p<.15?p/.15:p>.75?(1-p)/.25:1;ctx.globalAlpha=a;
   const y=HUD_H+GEO.FIELD_H*0.42;
   ctx.fillStyle='rgba(13,18,38,.7)';ctx.fillRect(0,y-38,GEO.W,74);
-  text(banner.big,GEO.W/2,y-6,30,C.ink,'center',800);
+  text(banner.big,GEO.W/2,y-6,30,banner.color||C.ink,'center',800);
   text(banner.small,GEO.W/2,y+22,13,C.gold,'center',700);
   ctx.globalAlpha=1;
 }
@@ -2335,12 +2407,13 @@ function rulesLines(){
 
 // 제목 글자: 금빛 그라데이션 + 굵은 어두운 테두리 + 은은한 빛
 function drawLogo(cx,cy){
-  const t='최후의 성문',sz=46;ctx.save();ctx.font=F(sz,900);ctx.textAlign='center';ctx.textBaseline='middle';
+  const t='LEGENDCALL';let sz=46;ctx.save();ctx.font=F(sz,900);const mw=ctx.measureText(t).width;if(mw>GEO.W-36){sz=Math.floor(sz*(GEO.W-36)/mw);ctx.font=F(sz,900)}ctx.textAlign='center';ctx.textBaseline='middle'; // 게임 이름(사용자 Dec 20: 레전드콜)
   ctx.shadowColor='rgba(251,191,36,.55)';ctx.shadowBlur=18;ctx.lineJoin='round';
   ctx.lineWidth=10;ctx.strokeStyle='#1c1208';ctx.strokeText(t,cx,cy);ctx.shadowBlur=0;
   ctx.lineWidth=4;ctx.strokeStyle='#7c2d12';ctx.strokeText(t,cx,cy);
   const g=ctx.createLinearGradient(0,cy-sz/2,0,cy+sz/2);g.addColorStop(0,'#fff7d6');g.addColorStop(.45,'#fcd34d');g.addColorStop(.55,'#f59e0b');g.addColorStop(1,'#b45309');
   ctx.fillStyle=g;ctx.fillText(t,cx,cy);ctx.restore();
+  text('레 전 드 콜',cx,cy-sz/2-10,12,'#fde68a','center',800);
 }
 // 첫 화면: 아이폰은 화면을 한 번 눌러야 소리가 나서, 눌러 달라는 화면을 먼저 보여 줌
 let splashT=0;
@@ -2807,6 +2880,8 @@ function onButton0(id){
   else if(id.startsWith('pack:')||id==='adpass')say('아직 준비 중이에요 (결제 연결 전)');
   else if(id==='attend'||id.startsWith('mis:')||id.startsWith('ach:'))claim(id);
   else if(id==='draw'){if(G)tryOpenPick(true)}
+  else if(id==='sealMana'){if(G&&sel!=null&&sealToMana(G,sel).ok){sel=null;sfx('coin_gem',0.7)}}
+  else if(id==='summon'){if(G){const r=summonLegend(G);if(!r.ok)say(r.msg);else{sel=null;info=null;moveFrom=null}}}
   else if(id==='moveCancel'){moveFrom=null}
   else if(id==='removeUnit'){if(G&&info!=null){removeUnit(G,info);info=null;sel=null}}
   else if(id.startsWith('pick:')){const i=+id.slice(5),cards=(G.offer||[]).slice();const r=pickOffer(G,i);if(r.ok){pickReveal={chosen:i,cards,t:0};autoArmed=true}else{say(r.msg);pickOpen=false}}
@@ -2898,7 +2973,7 @@ function frame(now){
   render(dt);
   requestAnimationFrame(frame);
 }
-window.__cardDefense={goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update,removeUnit,moveUnit},prepSprite,sliceWalk,SND,state:()=>({cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
+window.__cardDefense={goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update,removeUnit,moveUnit,summonLegend,summonInfo,sealToMana},prepSprite,sliceWalk,SND,state:()=>({cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
 function start(d){
   loadBest(d||{});loadSave(d||{});loadArt();
   window.claude?.hot?.snapshot?.(()=>({best,save}));
