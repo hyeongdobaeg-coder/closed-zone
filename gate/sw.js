@@ -1,6 +1,6 @@
 // 최후의 성문: keeps the game working offline after the first play.
-const V='gate-v1';
-const CORE=['./','index.html','manifest.webmanifest','icon-192.png','apple-touch-icon.png'];
+const V='gate-v2';
+const CORE=['./','index.html','manifest.webmanifest','app-icon-192.png','app-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('gate-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
