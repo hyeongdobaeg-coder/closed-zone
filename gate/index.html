@@ -682,6 +682,19 @@ function removeUnit(G,uid){
   G.events.push({k:'unitRemove',x:u.x,y:u.y,back,color:UNITS[u.key].color});
   return{ok:true,back};
 }
+// 놓은 캐릭터 자리 옮기기: 빈 칸이면 옮기고, 다른 캐릭터가 있으면 서로 자리를 바꿈. 탑승 카드도 같이, 마나는 안 듦
+function moveUnit(G,uid,col,row){
+  if(G.phase==='won'||G.phase==='lost')return{ok:false,msg:'게임이 끝났어요'};
+  const u=G.units.find(x=>x.id===uid&&!x.dead);if(!u)return{ok:false};
+  if(row<0||row>=CONFIG.ROWS||col<0||col>=rowCols(row))return{ok:false,msg:'칸 위에 놓아 주세요'};
+  if(u.col===col&&u.row===row)return{ok:false,msg:'같은 자리예요'};
+  const o=G.units.find(x=>!x.dead&&x!==u&&x.col===col&&x.row===row);
+  const put=(w,c,r)=>{w.col=c;w.row=r;w.x=slotX(c,r);w.y=cellTop(r)+GEO.CELL_H/2};
+  if(o)put(o,u.col,u.row);put(u,col,row);
+  G.stats.moved=(G.stats.moved||0)+1;
+  G.events.push({k:'unitMove',x:u.x,y:u.y,swap:!!o,ox:o&&o.x,oy:o&&o.y,color:UNITS[u.key].color});
+  return{ok:true,swap:!!o};
+}
 // 기본 능력치 + 탑승 카드 + 종족 능력으로 능력치를 다시 계산
 function recompute(G,u,healFull){
   const b=UNITS[u.key],share=rule(G,'RIDE_SHARE'),bs=unitStats(u.key,u.card.grade);
@@ -886,7 +899,7 @@ const C={bg:'#0d1226',field1:'#111836',field2:'#1c2550',cell:'#212a52',line:'#ff
 
 let view={s:1,ox:0,oy:0,w:360,h:640,lh:640,dpr:1};
 let screen='splash',paused=false,showRules=false,speed=1;
-let G=null,sel=null,drag=null,info=null,toast=null,buttons=[],fx=[],banner=null,shake=0,leakFlash=0;
+let G=null,sel=null,drag=null,info=null,moveFrom=null,upress=null,toast=null,buttons=[],fx=[],banner=null,shake=0,leakFlash=0;
 let best={wins:0,bestWave:0,plays:0,byRace:{}};
 let curRace=RACE_ORDER[0];
 let resultShown=null;
@@ -909,6 +922,7 @@ function resize(){
 // 좌표: 논리 화면(가로 360) 기준. 필드 좌표 y에 HUD_H를 더해 그린다
 const FY=y=>y+HUD_H;
 const handTop=()=>HUD_H+GEO.LINE_Y;
+function handSlotAt(x,y){const rs=cardRects();for(let i=0;i<rs.length;i++){const r=rs[i];if(x>=r.x-2&&x<=r.x+r.w+2&&y>=r.y-10&&y<=r.y+r.h+6)return i}return -1}
 function cardRects(){
   const n=CONFIG.HAND_MAX,gap=5,w=Math.min(84,(GEO.W-16-gap*(n-1))/n),h=94,total=w*n+gap*(n-1),x0=(GEO.W-total)/2,y=handTop()+46; // 뽑기 버튼(위 34까지)과 겹치지 않게 아래로
   return Array.from({length:n},(_,i)=>({x:x0+i*(w+gap),y,w,h}));
@@ -951,7 +965,7 @@ function newGame(raceKey){
   energyNeed=false;storeSave();
   G=createGame((Date.now()^Math.floor(Math.random()*1e9))>>>0,curRace,countsToList(dk),curStage);
   pickOpen=false;autoArmed=true;
-  sel=null;drag=null;info=null;toast=null;fx=[];banner={t:0,dur:2.2,big:'준비',small:'카드를 칸에 놓아 길을 막으세요'};
+  sel=null;drag=null;info=null;moveFrom=null;upress=null;toast=null;fx=[];banner={t:0,dur:2.2,big:'준비',small:'카드를 칸에 놓아 길을 막으세요'};
   paused=false;showRules=false;resultShown=null;screen='play';
   best.plays++;saveBest();
 }
@@ -1032,9 +1046,11 @@ function assetNames(){
 // 자홍색(#FF00FF) 바탕이면 그 색을 투명하게 뺌
 function keyMagenta(img){
   try{
+    // 먼저 왼쪽 위 한 점만 1x1 캔버스로 봄: 자홍 바탕이 아닌 그림은 큰 캔버스를 만들지 않음(아이폰 캔버스 메모리 아끼기)
+    const k1=keyMagenta.k1||(keyMagenta.k1=document.createElement('canvas'));k1.width=k1.height=1;const kx=k1.getContext('2d');kx.clearRect(0,0,1,1);kx.drawImage(img,0,0,1,1,0,0,1,1);
+    const q=kx.getImageData(0,0,1,1).data;if(!(q[0]>200&&q[1]<80&&q[2]>200&&q[3]>200))return img;
     const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);
-    const d=x.getImageData(0,0,c.width,c.height),p=d.data,near=i=>p[i]>200&&p[i+1]<80&&p[i+2]>200&&p[i+3]>200;
-    if(!near(0))return img;
+    const d=x.getImageData(0,0,c.width,c.height),p=d.data;
     for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];
       if(r>180&&b>180&&g<110){p[i+3]=0}
       else if(r>150&&b>150&&g<150&&Math.min(r,b)-g>70){p[i+3]=Math.round(p[i+3]*0.4);p[i]=p[i+2]=Math.max(g,Math.min(r,b)-80)}} // 가장자리 자홍빛 줄이기
@@ -1069,9 +1085,26 @@ function sliceWalk(n,src){
       out.push(prepSprite(n,c))}
     return out}catch(e){return null}
 }
+// 그림 불러오기: 첫 화면 그림부터 차례로, 한 번에 6장씩. 실패하면 조금 기다렸다 다시(최대 5번),
+// 앱으로 돌아오거나 인터넷이 다시 되면 아직 없는 그림을 또 불러옴. (아이폰에서 가끔 첫 화면 그림이 비던 문제)
+const artLoad={q:[],busy:new Set(),tries:{},active:0,names:null};
 function loadArt(){
   if(typeof Image==='undefined')return;
-  for(const n of assetNames()){const im=new Image();im.onload=()=>{let a=keyMagenta(im);if(/_(walk|attack|walk8|attack8|idle8)$/.test(n)){const f=sliceWalk(n,a);if(f)ART[n]=f;return}if(/^(enemy|unit)_/.test(n))a=prepSprite(n,a);ART[n]=a};im.onerror=()=>{};im.src='assets/'+n+'.png'}
+  const names=artLoad.names=assetNames(),pri=n=>/^(bg_title|ui_|race_)/.test(n)?0:/^(map_|bg_|card_back|pack|stage_)/.test(n)?1:/^(enemy|unit)_/.test(n)?2:3;
+  artLoad.q=names.slice().sort((a,b)=>pri(a)-pri(b));artPump();
+  if(!artLoad.hooked&&typeof document!=='undefined'&&document.addEventListener){artLoad.hooked=1;
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')artRetryMissing()});
+    if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('online',artRetryMissing);
+    setTimeout(artRetryMissing,15000);}
+}
+function artRetryMissing(){if(!artLoad.names)return;for(const n of artLoad.names)if(!ART[n]&&!artLoad.busy.has(n)&&!artLoad.q.includes(n)){artLoad.tries[n]=Math.min(artLoad.tries[n]||0,2);artLoad.q.push(n)}artPump()}
+function artPump(){while(artLoad.active<6&&artLoad.q.length){const n=artLoad.q.shift();if(ART[n]||artLoad.busy.has(n))continue;artLoadOne(n)}}
+function artLoadOne(n){
+  artLoad.active++;artLoad.busy.add(n);let fin=false;const done=()=>{if(fin)return;fin=true;artLoad.active--;artLoad.busy.delete(n);artPump()};
+  const im=new Image();
+  im.onload=()=>{try{let a=keyMagenta(im);if(/_(walk|attack|walk8|attack8|idle8)$/.test(n)){const f=sliceWalk(n,a);if(f)ART[n]=f}else{if(/^(enemy|unit)_/.test(n))a=prepSprite(n,a);ART[n]=a}}catch(e){if(!/_(walk|attack)/.test(n))ART[n]=im}done()};
+  im.onerror=()=>{const t=artLoad.tries[n]=(artLoad.tries[n]||0)+1;done();if(t<5)setTimeout(()=>{if(!ART[n]){artLoad.q.unshift(n);artPump()}},[700,2000,5000,10000][t-1])};
+  const t=artLoad.tries[n]||0;im.src='assets/'+n+'.png'+(t?'?r='+t:'');
 }
 const art=n=>ART[n]||null;
 // 다른 그림에 색을 입혀 빌려 씀 (오우거 대장 = 붉은 오우거)
@@ -1609,6 +1642,9 @@ function drawGrid(){
     slotHex(c,r,1);
     ctx.fillStyle=art('bg_battle')?(r===0?'rgba(20,26,60,.26)':'rgba(13,18,38,.22)'):(r===0?'#252f5c':C.cell);ctx.fill();
     ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,255,255,.2)';ctx.stroke();}
+    if(moveFrom!=null&&!card){const mu=G.units.find(u=>u.id===moveFrom&&!u.dead);
+      if(!mu)moveFrom=null;else{const me=mu.col===c&&mu.row===r,oc=unitAt(G,c,r),hv=upress&&upress.long&&(h=>h&&h.col===c&&h.row===r)(cellFromPoint(upress.x,upress.y));slotHex(c,r,1);if(hv&&!me){ctx.fillStyle=oc?'rgba(251,191,36,.25)':'rgba(74,222,128,.25)';ctx.fill()}ctx.lineWidth=me||hv?3.5:2;ctx.setLineDash(oc&&!me?[6,4]:[]);ctx.strokeStyle=me?'#93c5fd':oc?'#fbbf24':'#4ade80';ctx.stroke();ctx.setLineDash([]);
+        if(me){ctx.fillStyle='rgba(147,197,253,.18)';ctx.fill()}else if(!oc)text('여기로',x+CW/2,y+GEO.CELL_H/2,12,'#86efac','center',700)}}
     if(card){
       const m=targetMode(card,c,r);
       if(m){
@@ -1812,16 +1848,16 @@ function drawHand(){
   ctx.fillStyle='#e0e7ff';ctx.fillRect(mx+seg*CONFIG.DRAW_COST-1,my-3,2,mh+6);
   text(`마나 ${Math.floor(G.mana)}`,mx+mw-6,my+mh/2+1,11,'#fff','right',800);
   const why=drawBlock(G),open=!why||!!G.offer&&!why;
-  if(!why){const k=0.5+0.5*Math.sin((G.t||0)*5);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.25+0.35*k;rr(GEO.W-114,my-9,104,36,12);ctx.lineWidth=3;ctx.strokeStyle='#c4b5fd';ctx.stroke();ctx.restore()} // 뽑을 수 있으면 버튼이 은은하게 반짝
-  button('draw',GEO.W-112,my-7,100,28,`뽑기 · 마나 ${CONFIG.DRAW_COST}`,{r:10,sz:13,fill:!why?'#7c3aed':'#232c5a',color:!why?C.ink:C.mute});
+  if(!why){rr(GEO.W-114,my-12,104,38,12);ctx.lineWidth=2;ctx.strokeStyle='#c4b5fd';ctx.stroke()} // 뽑을 수 있으면 밝은 테두리(반짝이는 효과는 뺌)
+  button('draw',GEO.W-112,my-10,100,34,`뽑기 · 마나 ${CONFIG.DRAW_COST}`,{r:10,sz:13,fill:!why?'#7c3aed':'#232c5a',color:!why?C.ink:C.mute});
   text(`손패 ${handCount(G)}/${CONFIG.HAND_MAX} · 덱 ${G.deck.length} · 버림 ${G.discard.length}`,GEO.W-12,top+146,11,C.mute,'right',600);
   const rs=cardRects();
   G.hand.forEach((c,i)=>{
-    if(drag&&drag.moved&&drag.i===i){drawCard(c,rs[i],{alpha:0.25});return}
+    if(drag&&(drag.moved||drag.lp)&&drag.i===i){drawCard(c,rs[i],{alpha:0.25});return}
     const r=Object.assign({},rs[i]);if(sel===i)r.y-=6;
     drawCard(c,r,{selected:sel===i});
   });
-  const tip=sel!=null&&G.hand[sel]?(G.hand[sel].kind==='spell'?'필드를 눌러 주문을 써요':G.hand[sel].kind==='unit'?'빈 칸에 놓거나 캐릭터 위에 얹어요':'캐릭터 위에 얹어 강화해요'):'카드를 고르고 칸을 누르세요';
+  const tip=moveFrom!=null?'옮길 칸을 누르세요':sel!=null&&G.hand[sel]?(G.hand[sel].kind==='spell'?'필드를 눌러 주문을 써요':G.hand[sel].kind==='unit'?'빈 칸에 놓거나 캐릭터 위에 얹어요':'캐릭터 위에 얹어 강화해요'):'카드를 고르고 칸을 누르세요';
   text(tip,12,top+146,11,C.mute,'left',600);
 }
 
@@ -1838,7 +1874,8 @@ function drawInfo(){
   text(sp,x+12,y+62,12,'#c7d2fe','left',600);
   const rid=u.riders.length?u.riders.map(c=>cardDef(c).name+'('+(c.grade||'D')+')').join(', '):'없음';
   text(`탑승 ${u.riders.length}/${rule(G,'MAX_RIDE')}: ${rid}`,x+12,y+84,12,C.gold,'left',700);
-  text(u.riders.length?'탑승 카드도 사라져요':'빼면 칸이 비어요',x+12,y+117,11,C.mute,'left',600);
+  if(u.riders.length)text('제거하면 탑승 카드도 사라져요',x+w-12,y+84,10,C.mute,'right',600);
+    text('꾹 누르면 자리 옮기기',x+12,y+117,11,'#93c5fd','left',700);
   button('removeUnit',x+w-112,y+102,100,28,`제거 · 마나 +${removeRefund(u)}`,{r:9,sz:12,fill:'#7f1d1d'});
 }
 
@@ -2103,6 +2140,7 @@ function eatEvents(){
     else if(e.k==='zap'){fx.push({k:'bolt',x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1,t:0,delay:zapN*0.05,dur:.42,color:e.color||'#fde047'});zapN++}
     else if(e.k==='skill'&&!e.quiet){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:50,t:0,dur:.5,color:e.color});if(e.flash)fx.push({k:'flash',t:0,dur:.4,color:e.flash});fx.push({k:'text',x:e.x,y:e.y-34,msg:e.name+'!',t:0,dur:1,color:'#fef9c3',sz:16})}
     else if(e.k==='boom'){if(e.r>=50)explosion(e.x,e.y,e.r,'#ea580c',true);else{fx.push({k:'ring',x:e.x,y:e.y,r0:6,r1:e.r,t:0,dur:.25,color:e.color});burst(e.x,e.y,5,'#fb923c',e.r*3,0.3,2.4,{add:true});fx.push({k:'glow',x:e.x,y:e.y,r:e.r,t:0,dur:.2,color:'#fdba74'})}}
+    else if(e.k==='unitMove'){fx.push({k:'ring',x:e.x,y:e.y,r0:8,r1:28,t:0,dur:.35,color:'#93c5fd'});burst(e.x,e.y,8,'#bfdbfe',70,0.4,2,{add:true});if(e.swap){fx.push({k:'ring',x:e.ox,y:e.oy,r0:8,r1:28,t:0,dur:.35,color:'#fbbf24'})}}
     else if(e.k==='unitRemove'){fx.push({k:'ring',x:e.x,y:e.y,r0:8,r1:30,t:0,dur:.4,color:'#93c5fd'});burst(e.x,e.y,10,e.color,90,0.45,2.4,{add:true});fx.push({k:'text',x:e.x,y:e.y-10,msg:'제거 · 마나 +'+e.back,t:0,dur:1,color:'#93c5fd',sz:12})}
     else if(e.k==='unitDie'){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:36,t:0,dur:.5,color:'#ef4444'});fx.push({k:'text',x:e.x,y:e.y,msg:'쓰러짐',t:0,dur:.9,color:'#fca5a5',sz:12})}
     else if(e.k==='leak'){fx.push({k:'text',x:e.x,y:e.y-8,msg:`-${e.n}`,t:0,dur:.9,color:'#ff4d6d',sz:18});leakFlash=0.5;shake=e.n>=5?0.5:0.18}
@@ -2155,7 +2193,8 @@ function drawPhaseBar(){
 }
 
 function drawDrag(){
-  if(!drag||!drag.moved)return;const c=G.hand[drag.i];if(!c)return;
+  if(!drag||!(drag.moved||drag.lp))return;const c=G.hand[drag.i];if(!c)return;
+  {const j=handSlotAt(drag.x,drag.y);if(j>=0&&j!==drag.i){const r=cardRects()[j];rr(r.x-2,r.y-2,r.w+4,r.h+4,12);ctx.lineWidth=3;ctx.strokeStyle='#93c5fd';ctx.stroke()}} // 손패 다른 칸 위면 자리 바꾸기 표시
   const w=62,h=78;ctx.save();ctx.translate(drag.x-w/2,drag.y-h-34);
   drawCard(c,{x:0,y:0,w,h},{selected:true,alpha:.8});ctx.restore();
   const cell=cellFromPoint(drag.x,drag.y);
@@ -2415,10 +2454,13 @@ function drawRaceInfo(k){
 
 function drawPlay(dt){
   drawBackground();
-  RDT=Math.min(0.05,dt||1/60);drawDecals();
+  RDT=Math.min(0.05,dt||1/60);if(drag&&!drag.moved&&!drag.lp&&screen==='play'){drag.t=(drag.t||0)+RDT;if(drag.t>=0.4){drag.lp=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}} // 카드 꾹 누르기: 손패 자리 바꾸기
+  if(upress&&!upress.long&&screen==='play'){upress.t+=RDT;if(upress.t>=0.4&&G&&G.units.some(u=>u.id===upress.uid&&!u.dead)){upress.long=true;info=null;sel=null;moveFrom=upress.uid;sfx('button_tap',0.7);try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}}
+  drawDecals();
   drawGrid();
   drawAmbient();drawDust();
   for(const u of [...G.units].sort((a,b)=>a.row-b.row||a.col-b.col))drawUnit(u);
+  if(upress&&upress.long){const u=G.units.find(x=>x.id===upress.uid&&!x.dead);if(u){ctx.save();ctx.globalAlpha=0.6;ctx.translate(upress.x-u.x,upress.y-FY(u.y));drawUnit(u);ctx.restore()}} // 꾹 눌러 끄는 캐릭터가 손가락을 따라옴
   ctx.save();ctx.beginPath();ctx.rect(-view.ox/view.s,-view.oy,view.w/view.s,view.oy+FY(GEO.LINE_Y)+4);ctx.clip(); // 적이 아래 손패 칸을 덮지 않게
   for(const e of [...G.enemies].sort((a,b)=>(ENEMIES[a.type].boss?1:0)-(ENEMIES[b.type].boss?1:0)||a.y-b.y))drawEnemy(e); // 보스는 졸개 위에 그려서 가려지지 않게
   ctx.restore();
@@ -2546,6 +2588,7 @@ function soundButton(id){
 }
 
 function render(dt){
+  if(typeof box!=='undefined'&&box.clientHeight&&(Math.abs(box.clientWidth-view.w)>0.5||Math.abs(box.clientHeight-view.h)>0.5))resize(); // 상태 표시줄·안전 영역이 늦게 잡혀도 바로 다시 맞춤
   bgmForScreen();
   buttons=[];
   ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
@@ -2610,8 +2653,11 @@ function drawToast(dt){
 }
 
 // ---------- 터치 ----------
-function toLogical(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left-view.ox)/view.s,y:(ev.clientY-r.top)/view.s-view.oy}}
-function hitButton(p){const onCard=screen==='play'&&G&&!pickOpen&&cardRects().some((r,i)=>G.hand[i]&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y-6&&p.y<=r.y+r.h);for(const m of [0,8])for(let i=buttons.length-1;i>=0;i--){const b=buttons[i];if(m&&(b.w>=GEO.W-4||onCard))continue;if(p.x>=b.x-m&&p.x<=b.x+b.w+m&&p.y>=b.y-m&&p.y<=b.y+b.h+m)return b.id}return null} // 손가락이 버튼 가장자리를 살짝 벗어나도 눌리게
+function toLogical(ev){const r=cv.getBoundingClientRect(),kx=r.width?view.w/r.width:1,ky=r.height?view.h/r.height:1;return{x:((ev.clientX-r.left)*kx-view.ox)/view.s,y:(ev.clientY-r.top)*ky/view.s-view.oy}} // 화면에 실제로 보이는 캔버스 크기로 맞춰 계산(아이폰 앱에서 크기가 늦게 바뀌어 터치가 아래로 밀리던 문제)
+function hitButton(p){
+  // 뽑기 버튼은 둘레를 넉넉히: 오른쪽 끝까지, 위 6, 아래는 카드 바로 위까지
+  if(screen==='play'&&G&&!pickOpen&&!paused&&!showRules&&!soundOpen){const b=buttons.find(b=>b.id==='draw');if(b&&!buttons.some(o=>o!==b&&p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h)){const cy=cardRects()[0].y-7;if(p.x>=b.x-14&&p.x<=GEO.W&&p.y>=b.y-6&&p.y<=Math.max(b.y+b.h,cy))return'draw'}}
+const onCard=screen==='play'&&G&&!pickOpen&&cardRects().some((r,i)=>G.hand[i]&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y-6&&p.y<=r.y+r.h);for(const m of [0,8])for(let i=buttons.length-1;i>=0;i--){const b=buttons[i];if(m&&(b.w>=GEO.W-4||onCard))continue;if(p.x>=b.x-m&&p.x<=b.x+b.w+m&&p.y>=b.y-m&&p.y<=b.y+b.h+m)return b.id}return null} // 손가락이 버튼 가장자리를 살짝 벗어나도 눌리게
 function onButton(id){const g0=save?save.gems:0;onButton0(id);if(save&&save.gems>g0)sfx('coin_gem')}
 function onButton0(id){
   if(soundOpen){if(id==='soundClose')soundOpen=false;else if(/^(vol[-+]|mute):/.test(id))soundButton(id);return}
@@ -2670,6 +2716,7 @@ function onButton0(id){
   else if(id.startsWith('pack:')||id==='adpass')say('아직 준비 중이에요 (결제 연결 전)');
   else if(id==='attend'||id.startsWith('mis:')||id.startsWith('ach:'))claim(id);
   else if(id==='draw'){if(G)tryOpenPick(true)}
+  else if(id==='moveCancel'){moveFrom=null}
   else if(id==='removeUnit'){if(G&&info!=null){removeUnit(G,info);info=null;sel=null}}
   else if(id.startsWith('pick:')){const i=+id.slice(5),cards=(G.offer||[]).slice();const r=pickOffer(G,i);if(r.ok){pickReveal={chosen:i,cards,t:0};autoArmed=true}else{say(r.msg);pickOpen=false}}
   else if(id==='pickDone'){if(pickReveal&&pickReveal.t>0.5){pickReveal=null;pickOpen=false}}
@@ -2689,7 +2736,7 @@ let activePointer=null;
 cv.addEventListener('pointerdown',ev=>{
   ev.preventDefault();
   audioUnlock();if(SND.ctx&&!SND.titleVoiced&&screen==='title'){SND.titleVoiced=true;setTimeout(()=>voice('vo_title'),300)}
-  if(activePointer!=null){if(activePointer===ev.pointerId)return;activePointer=null;drag=null;listDrag=null;packDrag=null} // 아이폰에서 끝 신호를 놓친 지난 터치가 새 터치를 막던 문제
+  if(activePointer!=null){activePointer=null;drag=null;listDrag=null;packDrag=null;if(upress&&upress.long)moveFrom=null;upress=null} // 끝 신호를 놓친 지난 터치는 버림(아이폰은 같은 번호를 다시 쓰기도 해서 번호가 같아도 새 터치로 받음) // 아이폰에서 끝 신호를 놓친 지난 터치가 새 터치를 막던 문제
   const p=toLogical(ev);
   if(ad)return;
   if(screen==='shop'&&packOpen&&packOpen.torn<0&&!packOpen.tearing){activePointer=ev.pointerId;try{cv.setPointerCapture(ev.pointerId)}catch(e){}packDrag={sx:p.x,sy:p.y,moved:false};return}
@@ -2702,18 +2749,20 @@ cv.addEventListener('pointerdown',ev=>{
   if(screen!=='play'||paused||showRules||pickOpen||!G||G.phase==='won'||G.phase==='lost')return;
   activePointer=ev.pointerId;try{cv.setPointerCapture(ev.pointerId)}catch(e){}
   const rs=cardRects();
-  for(let i=0;i<rs.length;i++){const r=rs[i],dy=sel===i?6:0;if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y-dy&&p.y<=r.y+r.h&&G.hand[i]){drag={i,sx:p.x,sy:p.y,x:p.x,y:p.y,moved:false,wasSel:sel===i};sel=i;info=null;return}}
+  for(let i=0;i<rs.length;i++){const r=rs[i],dy=sel===i?6:0;if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y-dy&&p.y<=r.y+r.h&&G.hand[i]){drag={i,sx:p.x,sy:p.y,x:p.x,y:p.y,moved:false,wasSel:sel===i};sel=i;info=null;moveFrom=null;return}}
   if(sel!=null&&G.hand[sel]&&G.hand[sel].kind==='spell'&&p.y>=HUD_H-20&&p.y<=FY(GEO.LINE_Y)){trySpell(sel,p);return}
   const cell=cellFromPoint(p.x,p.y);
+  if(moveFrom!=null){const id=moveFrom;moveFrom=null;if(cell){const r=moveUnit(G,id,cell.col,cell.row);if(!r.ok&&r.msg&&r.msg!=='같은 자리예요')say(r.msg);else if(r.ok)sfx('button_tap',0.6)}return}
   if(cell){
     if(sel!=null&&G.hand[sel]){tryPlay(sel,cell);return}
-    const u=unitAt(G,cell.col,cell.row);info=u&&info!==u.id?u.id:null;return;
+    const u=unitAt(G,cell.col,cell.row);if(u){upress={uid:u.id,sx:p.x,sy:p.y,x:p.x,y:p.y,t:0,long:false,wasInfo:info===u.id};return}info=null;return; // 짧게 누르면 정보창, 꾹 누르면(0.4초) 자리 옮기기
   }
   sel=null;info=null;
 },{passive:false});
 cv.addEventListener('pointermove',ev=>{
   if(packDrag&&ev.pointerId===activePointer){const p=toLogical(ev);if(Math.hypot(p.x-packDrag.sx,p.y-packDrag.sy)>8)packDrag.moved=true;const P=packOpen;if(P&&P.torn<0&&!P.tearing){const x0=GEO.W/2-85;P.tear=Math.max(P.tear,Math.min(1,(p.x-x0)/170));if(P.tear>=1){P.torn=0;sfx('pack_open')}}return}
   if(listDrag&&ev.pointerId===activePointer){const p=toLogical(ev);if(Math.abs(p.y-listDrag.sy)>8)listDrag.moved=true;if(listDrag.moved)listScroll=Math.max(0,Math.min(listMax,listDrag.s0-(p.y-listDrag.sy)));return}
+  if(upress&&ev.pointerId===activePointer){const p=toLogical(ev);upress.x=p.x;upress.y=p.y;if(!upress.long&&Math.hypot(p.x-upress.sx,p.y-upress.sy)>12)upress=null;return}
   if(!drag||ev.pointerId!==activePointer)return;
   const p=toLogical(ev);drag.x=p.x;drag.y=p.y;
   if(!drag.moved&&Math.hypot(p.x-drag.sx,p.y-drag.sy)>10)drag.moved=true;
@@ -2723,9 +2772,16 @@ function endPointer(ev,cancel){
   activePointer=null;
   if(packDrag){const d=packDrag;packDrag=null;const P=packOpen;if(P&&P.torn<0&&!cancel&&(!d.moved||P.tear>0.2))P.tearing=true;return}
   if(listDrag){const d=listDrag;listDrag=null;if(!cancel&&!d.moved){const b=hitButton(d.p);if(b)onButton(b)}return}
+  if(upress){const d=upress;upress=null;if(cancel){if(d.long)moveFrom=null;return}
+    if(!d.long){info=d.wasInfo?null:d.uid;return} // 짧게 누름: 정보창 열고 닫기
+    const cell=cellFromPoint(d.x,d.y),mu=G&&G.units.find(u=>u.id===d.uid);
+    if(cell&&mu&&!(cell.col===mu.col&&cell.row===mu.row)){moveFrom=null;const r=moveUnit(G,d.uid,cell.col,cell.row);if(!r.ok&&r.msg)say(r.msg)}
+    else if(!cell)moveFrom=null; // 칸 밖에 놓으면 취소. 제자리에서 떼면 옮길 칸을 한 번 더 누를 수 있음
+    return}
   if(!drag)return;
   const d=drag;drag=null;
   if(cancel)return;
+  {const j=handSlotAt(d.x,d.y);if((d.moved||d.lp)&&j>=0&&j!==d.i){const t=G.hand[j];G.hand[j]=G.hand[d.i];G.hand[d.i]=t;sel=j;sfx('button_tap',0.5);return}if(d.lp&&!d.moved)return} // 손패 다른 칸에 놓으면 서로 자리 바꿈
   if(d.moved&&G.hand[d.i]&&G.hand[d.i].kind==='spell'){if(d.y>=HUD_H-20&&d.y<=FY(GEO.LINE_Y))trySpell(d.i,d);else sel=null;return}
   if(d.moved){const cell=cellFromPoint(d.x,d.y);if(!cell||!tryPlay(d.i,cell))sel=null}
   else if(d.wasSel)sel=null;
@@ -2734,7 +2790,9 @@ cv.addEventListener('pointerup',ev=>endPointer(ev,false));
 cv.addEventListener('pointercancel',ev=>endPointer(ev,true));
 cv.addEventListener('lostpointercapture',ev=>{if(activePointer===ev.pointerId)endPointer(ev,true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play'&&G&&G.phase!=='won'&&G.phase!=='lost')paused=true});
-addEventListener('resize',resize);
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));addEventListener('pageshow',resize);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resize()});
+if(window.visualViewport)visualViewport.addEventListener('resize',resize);
+try{new ResizeObserver(()=>resize()).observe(box)}catch(e){}
 
 // ---------- 반복 ----------
 let last=0,acc=0;const STEP=1/60;
@@ -2749,7 +2807,7 @@ function frame(now){
   render(dt);
   requestAnimationFrame(frame);
 }
-window.__cardDefense={goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update,removeUnit},prepSprite,sliceWalk,SND,state:()=>({cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
+window.__cardDefense={goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update,removeUnit,moveUnit},prepSprite,sliceWalk,SND,state:()=>({cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
 function start(d){
   loadBest(d||{});loadSave(d||{});loadArt();
   window.claude?.hot?.snapshot?.(()=>({best,save}));
