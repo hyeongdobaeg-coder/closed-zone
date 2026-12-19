@@ -656,16 +656,16 @@ function playCard(G,hi,col,row){
   if(card&&card.kind==='spell')return castSpell(G,hi,slotX(col,row),cellTop(row)+GEO.CELL_H/2);
   const chk=checkPlay(G,card,col,row);
   if(!chk.ok)return chk;
-  G.mana-=cardDef(card).cost;
+  const paid=cardDef(card).cost;G.mana-=paid;
   G.hand[hi]=null;
   if(chk.mode==='place'){
-    const u={id:G.nextId++,key:card.key,card,col,row,x:slotX(col,row),y:cellTop(row)+GEO.CELL_H/2,riders:[],hp:0,maxHp:0,cd:0.2,flash:0,healT:1};
+    const u={id:G.nextId++,key:card.key,card,col,row,x:slotX(col,row),y:cellTop(row)+GEO.CELL_H/2,spent:paid,riders:[],hp:0,maxHp:0,cd:0.2,flash:0,healT:1};
     recompute(G,u,false);
     G.units.push(u);G.stats.placed++;
     G.events.push({k:'place',uid:u.id,x:u.x,y:u.y,color:UNITS[card.key].color});
   }else{
     const u=chk.unit;
-    u.riders.push(card);
+    u.riders.push(card);u.spent=(u.spent||0)+paid;
     recompute(G,u,card.kind==='boost'&&BOOSTS[card.key].heal);
     G.stats.rides++;if(u.riders.length>=rule(G,'MAX_RIDE'))G.stats.fullRide=true;
     G.events.push({k:'ride',uid:u.id,x:u.x,y:u.y,color:cardDef(card).color});
@@ -673,6 +673,15 @@ function playCard(G,hi,col,row){
   return{ok:true,mode:chk.mode};
 }
 
+// 놓은 캐릭터 빼기: 이 캐릭터에 쓴 마나(탑승 포함)의 절반을 돌려받음(내림). 캐릭터 카드는 버림 더미로, 탑승 카드는 같이 사라짐
+const removeRefund=u=>Math.floor((u.spent!=null?u.spent:cardDef(u.card).cost)/2);
+function removeUnit(G,uid){
+  const u=G.units.find(x=>x.id===uid&&!x.dead);if(!u||G.phase==='won'||G.phase==='lost')return{ok:false};
+  const back=removeRefund(u);u.dead=true;u.removed=true;G.discard.push(u.card);
+  G.mana=Math.min(CONFIG.MANA_MAX,G.mana+back);G.stats.removed=(G.stats.removed||0)+1;
+  G.events.push({k:'unitRemove',x:u.x,y:u.y,back,color:UNITS[u.key].color});
+  return{ok:true,back};
+}
 // 기본 능력치 + 탑승 카드 + 종족 능력으로 능력치를 다시 계산
 function recompute(G,u,healFull){
   const b=UNITS[u.key],share=rule(G,'RIDE_SHARE'),bs=unitStats(u.key,u.card.grade);
@@ -901,7 +910,7 @@ function resize(){
 const FY=y=>y+HUD_H;
 const handTop=()=>HUD_H+GEO.LINE_Y;
 function cardRects(){
-  const n=CONFIG.HAND_MAX,gap=5,w=Math.min(84,(GEO.W-16-gap*(n-1))/n),h=98,total=w*n+gap*(n-1),x0=(GEO.W-total)/2,y=handTop()+38;
+  const n=CONFIG.HAND_MAX,gap=5,w=Math.min(84,(GEO.W-16-gap*(n-1))/n),h=94,total=w*n+gap*(n-1),x0=(GEO.W-total)/2,y=handTop()+46; // 뽑기 버튼(위 34까지)과 겹치지 않게 아래로
   return Array.from({length:n},(_,i)=>({x:x0+i*(w+gap),y,w,h}));
 }
 function cellFromPoint(x,y){
@@ -1803,23 +1812,23 @@ function drawHand(){
   ctx.fillStyle='#e0e7ff';ctx.fillRect(mx+seg*CONFIG.DRAW_COST-1,my-3,2,mh+6);
   text(`마나 ${Math.floor(G.mana)}`,mx+mw-6,my+mh/2+1,11,'#fff','right',800);
   const why=drawBlock(G),open=!why||!!G.offer&&!why;
-  if(!why){const k=0.5+0.5*Math.sin((G.t||0)*5);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.25+0.35*k;rr(GEO.W-116,my-11,108,40,13);ctx.lineWidth=4;ctx.strokeStyle='#c4b5fd';ctx.stroke();ctx.restore()} // 뽑을 수 있으면 버튼이 은은하게 반짝
-  button('draw',GEO.W-112,my-7,100,32,`뽑기 · 마나 ${CONFIG.DRAW_COST}`,{r:10,sz:13,fill:!why?'#7c3aed':'#232c5a',color:!why?C.ink:C.mute});
-  text(`손패 ${handCount(G)}/${CONFIG.HAND_MAX} · 덱 ${G.deck.length} · 버림 ${G.discard.length}`,GEO.W-12,top+144,11,C.mute,'right',600);
+  if(!why){const k=0.5+0.5*Math.sin((G.t||0)*5);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.25+0.35*k;rr(GEO.W-114,my-9,104,36,12);ctx.lineWidth=3;ctx.strokeStyle='#c4b5fd';ctx.stroke();ctx.restore()} // 뽑을 수 있으면 버튼이 은은하게 반짝
+  button('draw',GEO.W-112,my-7,100,28,`뽑기 · 마나 ${CONFIG.DRAW_COST}`,{r:10,sz:13,fill:!why?'#7c3aed':'#232c5a',color:!why?C.ink:C.mute});
+  text(`손패 ${handCount(G)}/${CONFIG.HAND_MAX} · 덱 ${G.deck.length} · 버림 ${G.discard.length}`,GEO.W-12,top+146,11,C.mute,'right',600);
   const rs=cardRects();
   G.hand.forEach((c,i)=>{
     if(drag&&drag.moved&&drag.i===i){drawCard(c,rs[i],{alpha:0.25});return}
-    const r=Object.assign({},rs[i]);if(sel===i)r.y-=8;
+    const r=Object.assign({},rs[i]);if(sel===i)r.y-=6;
     drawCard(c,r,{selected:sel===i});
   });
   const tip=sel!=null&&G.hand[sel]?(G.hand[sel].kind==='spell'?'필드를 눌러 주문을 써요':G.hand[sel].kind==='unit'?'빈 칸에 놓거나 캐릭터 위에 얹어요':'캐릭터 위에 얹어 강화해요'):'카드를 고르고 칸을 누르세요';
-  text(tip,12,top+144,11,C.mute,'left',600);
+  text(tip,12,top+146,11,C.mute,'left',600);
 }
 
 function drawInfo(){
   const u=G.units.find(x=>x.id===info);if(!u){info=null;return}
   ctx.beginPath();ctx.arc(u.x,FY(u.y),u.range,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.05)';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke();
-  const d=UNITS[u.key],w=250,h=104;
+  const d=UNITS[u.key],w=250,h=136;
   const x=Math.max(8,Math.min(GEO.W-w-8,u.x-w/2)),y=FY(cellTop(0))-h-10;
   rr(x,y,w,h,12);ctx.fillStyle='rgba(13,18,38,.94)';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=d.color;ctx.stroke();
   text(`${d.name} · ${u.card.grade||'D'}등급`,x+12,y+18,15,d.color,'left',800);
@@ -1829,6 +1838,8 @@ function drawInfo(){
   text(sp,x+12,y+62,12,'#c7d2fe','left',600);
   const rid=u.riders.length?u.riders.map(c=>cardDef(c).name+'('+(c.grade||'D')+')').join(', '):'없음';
   text(`탑승 ${u.riders.length}/${rule(G,'MAX_RIDE')}: ${rid}`,x+12,y+84,12,C.gold,'left',700);
+  text(u.riders.length?'탑승 카드도 사라져요':'빼면 칸이 비어요',x+12,y+117,11,C.mute,'left',600);
+  button('removeUnit',x+w-112,y+102,100,28,`제거 · 마나 +${removeRefund(u)}`,{r:9,sz:12,fill:'#7f1d1d'});
 }
 
 // ---------- 효과(그리기만): 투사체, 맞을 때, 주문·영웅 기술. 입자는 최대 320개까지만 ----------
@@ -1882,7 +1893,7 @@ function drawParticles(){
   parts=parts.filter(q=>q.t<q.life);
 }
 // 투사체 종류: 화살 · 석궁 볼트 · 투창 · 마법탄 · 근접(안 그림)
-const SHOT_KIND={hawkRider:'arrow',longbow:'arrow',gyroPilot:'bolt',goblinBomber:'javelin',slinger:'javelin',cannoneer:'javelin',spiderRider:'magic',moonPriestess:'magic',thornDruid:'magic',flamer:'magic',elfArcher:'arrow',rapid:'arrow',venomArch:'arrow',crossbow:'bolt',javelin:'javelin',shaman:'magic',frostMage:'magic',urga:'magic',seril:'magic',bordan:'magic'};
+const SHOT_KIND={hawkRider:'arrow',longbow:'arrow',gyroPilot:'bolt',goblinBomber:'bomb',slinger:'rock',cannoneer:'ball',spiderRider:'magic',moonPriestess:'magic',thornDruid:'magic',flamer:'magic',elfArcher:'arrow',rapid:'arrow',venomArch:'arrow',crossbow:'bolt',javelin:'javelin',shaman:'magic',frostMage:'magic',urga:'magic',seril:'magic',bordan:'magic'};
 const SHOT_TRAIL={elfArcher:'#a7f3d0',rapid:'#6ee7b7',longbow:'#fde68a',hawkRider:'#f5f5f4',crossbow:'#ffffff',gyroPilot:'#7dd3fc'}; // 화살 꼬리 색(캐릭터마다)
 const MAGIC_COL={spiderRider:['#e9d5ff','#22c55e'],moonPriestess:['#ffffff','#c7d2fe'],thornDruid:['#d9f99d','#16a34a'],flamer:['#fef08a','#ea580c'],shaman:['#d9f99d','#a855f7'],frostMage:['#f0f9ff','#38bdf8'],urga:['#fef9c3','#84cc16'],seril:['#faf5ff','#8b5cf6'],bordan:['#fffbeb','#f59e0b'],runePriest:['#fffbeb','#f59e0b']};
 const shotKind=s=>SHOT_KIND[s.src]||(s.ranged?'arrow':'melee');
@@ -1901,6 +1912,7 @@ function drawShot(s){
   let x=s.x,y=FY(s.y)-14*(1-Math.min(1,s._age/0.12)); // 처음 0.12초는 활·석궁 끝(머리 위)에서 나오는 것처럼
   const fire=fireOn()&&kind!=='magic';
   if(kind==='javelin'){const off=Math.sin(Math.PI*prog)*12;x+=Math.cos(ang+Math.PI/2)*off;y+=Math.sin(ang+Math.PI/2)*off}
+  else if(kind==='rock'||kind==='bomb'||kind==='ball')y-=Math.sin(Math.PI*prog)*Math.min(kind==='ball'?30:44,s._d0*0.3); // 돌·폭탄·포탄은 높이 포물선으로 던짐
   else if(kind==='arrow'||kind==='bolt')y-=Math.sin(Math.PI*prog)*Math.min(kind==='bolt'?12:24,s._d0*0.12); // 화살은 살짝 위로 휘어 날아감
   // 날아가는 방향(휘는 길을 따라 머리가 돌아감)과 지나온 자리(꼬리)
   let hd=ang;if(s._hx!=null&&Math.hypot(x-s._hx,y-s._hy)>0.4)hd=Math.atan2(y-s._hy,x-s._hx);s._hx=x;s._hy=y;
@@ -1914,6 +1926,11 @@ function drawShot(s){
     if(s.src==='frostMage'&&Math.random()<0.5)spawnP(s.x,s.y,(Math.random()-.5)*30,10+Math.random()*20,0.5,1.6,'#ffffff',{add:true});
     if(s.src==='seril'&&Math.random()<0.4)spawnP(s.x,s.y,(Math.random()-.5)*20,(Math.random()-.5)*20,0.4,3,'#e9d5ff',{add:true,shape:'star'});
     if(s.src==='bordan'&&Math.random()<0.3)spawnP(s.x,s.y,(Math.random()-.5)*16,(Math.random()-.5)*16,0.45,2.2,'#fde047',{add:true,shape:'shard'});
+  }else if(kind==='rock'||kind==='bomb'||kind==='ball'){
+    // 던진 물건: 빛 꼬리 없이 흙먼지(돌)나 불꽃 심지 연기(폭탄)
+    if(kind==='bomb'){if(Math.random()<0.8)spawnP(x,y-6,(Math.random()-.5)*18,-10-Math.random()*16,0.3,2.2,Math.random()<.5?'#fde047':'#fb923c',{add:true});}
+    else if(Math.random()<0.25)spawnP(s.x,s.y-(FY(s.y)-y),(Math.random()-.5)*8,(Math.random()-.5)*8,0.35,1.8,kind==='ball'?'#94a3b8':'#a8a29e');
+    if(fire&&Math.random()<0.6)spawnP(s.x,s.y,(Math.random()-.5)*20,(Math.random()-.5)*20,0.3,2.6,Math.random()<.5?'#fb923c':'#fde047',{add:true});
   }else{
     const tc=fire?'#fb923c':(s.poison||s.src==='venomArch')?'#4ade80':SHOT_TRAIL[s.src]||'#e2e8f0',n=tr.length/2;
     // 빛 꼬리: 지나온 자리를 따라 점점 가늘고 옅게
@@ -1926,6 +1943,15 @@ function drawShot(s){
   ctx.restore();
   if(kind==='magic')return;
   ctx.save();ctx.translate(x,y);ctx.rotate(kind==='javelin'?ang+Math.cos(Math.PI*prog)*-0.35:hd);ctx.scale(1.45,1.45);
+  if(kind==='rock'||kind==='bomb'||kind==='ball'){ctx.restore();ctx.save();ctx.translate(x,y);ctx.rotate(s._age*(kind==='rock'?9:5));
+    // 땅 그림자는 따로 그리지 않음(높이 날아감). 물건 그리기
+    const R=kind==='rock'?6.2:kind==='ball'?6:6.6;
+    ctx.lineWidth=2.4;ctx.strokeStyle='rgba(15,10,5,.85)';
+    if(kind==='rock'){ctx.fillStyle='#8b8175';ctx.beginPath();ctx.moveTo(-R,-1);ctx.lineTo(-R*0.4,-R);ctx.lineTo(R*0.7,-R*0.8);ctx.lineTo(R,R*0.2);ctx.lineTo(R*0.3,R);ctx.lineTo(-R*0.8,R*0.7);ctx.closePath();ctx.stroke();ctx.fill();ctx.fillStyle='#b7ada0';ctx.beginPath();ctx.arc(-R*0.25,-R*0.35,R*0.35,0,Math.PI*2);ctx.fill()}
+    else{const g=ctx.createRadialGradient(-R*0.35,-R*0.35,1,0,0,R);g.addColorStop(0,kind==='ball'?'#64748b':'#4b5563');g.addColorStop(1,kind==='ball'?'#1e293b':'#111827');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.stroke();ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(-R*0.35,-R*0.4,R*0.28,0,Math.PI*2);ctx.fill();
+      if(kind==='bomb'){ctx.strokeStyle='#a16207';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(R*0.5,-R*0.7);ctx.quadraticCurveTo(R*1.1,-R*1.3,R*1.4,-R*1.0);ctx.stroke();ctx.fillStyle='#fde047';ctx.beginPath();ctx.arc(R*1.45,-R*1.05,2.2+Math.random()*1.2,0,Math.PI*2);ctx.fill()}}
+    ctx.restore();return}
   if(kind==='arrow')drawArrowShape(16,'#c8a46a',s.src==='venomArch'?'#22c55e':fire?'#f97316':'#e2e8f0');
   else if(kind==='bolt'){ctx.lineWidth=3.2;ctx.strokeStyle='#5b3a1a';ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.stroke();ctx.fillStyle='#e2e8f0';ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(4,-3.5);ctx.lineTo(4,3.5);ctx.closePath();ctx.fill()}
   else if(kind==='javelin'){ctx.lineWidth=2.6;ctx.strokeStyle='#a16207';ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(11,0);ctx.stroke();ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(10,-3.5);ctx.lineTo(10,3.5);ctx.closePath();ctx.fill()}
@@ -1936,6 +1962,8 @@ let numCount=0;
 function hitFx(e){
   const kind=SHOT_KIND[e.src]||(e.ranged?'arrow':'melee'),x=e.x,y=e.y;if(x==null)return;
   if(kind==='melee'){fx.push({k:'swoosh',x,y:y-4,ang:-Math.PI/2+(Math.random()-.5)*0.8,t:0,dur:.22,color:e.color||'#fff'});burst(x,y,3,'#fff',90,0.18,1.6,{add:true,shape:'line'})}
+  else if(kind==='bomb'||kind==='ball'){fx.push({k:'glow',x,y,r:kind==='bomb'?26:20,t:0,dur:.25,color:'#fb923c'});fx.push({k:'ring',x,y,r0:4,r1:kind==='bomb'?30:22,t:0,dur:.3,color:'#fde047'});burst(x,y,8,'#fb923c',130,0.35,2.6,{add:true});burst(x,y,5,'#57534e',60,0.6,3.2)}
+  else if(kind==='rock'){burst(x,y,6,'#a8a29e',90,0.35,2.4);burst(x,y,4,'#fffbeb',120,0.15,1.6,{add:true,shape:'line'});fx.push({k:'ring',x,y,r0:3,r1:14,t:0,dur:.18,color:'#e7e5e4'})}
   else if(kind==='magic'){const [c1,c2]=MAGIC_COL[e.src]||['#fff',e.color];fx.push({k:'glow',x,y,r:22,t:0,dur:.25,color:c2});fx.push({k:'ring',x,y,r0:4,r1:26,t:0,dur:.3,color:c1});
     burst(x,y,7,c2,110,0.35,2.4,{add:true});if(e.src==='frostMage')burst(x,y,5,'#e0f2fe',90,0.45,3,{shape:'shard',add:true});if(e.src==='seril')burst(x,y,4,'#f5f3ff',80,0.4,3.5,{shape:'star',add:true})}
   else{const tc=e.poison?'#4ade80':SHOT_TRAIL[e.src]||'#fffbeb';burst(x,y,7,'#fffbeb',150,0.2,2,{add:true,shape:'line'});burst(x,y,3,tc,70,0.3,2.2,{add:true});fx.push({k:'glow',x,y,r:13,t:0,dur:.15,color:'#ffffff'});fx.push({k:'ring',x,y,r0:3,r1:15,t:0,dur:.18,color:tc})}
@@ -2075,6 +2103,7 @@ function eatEvents(){
     else if(e.k==='zap'){fx.push({k:'bolt',x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1,t:0,delay:zapN*0.05,dur:.42,color:e.color||'#fde047'});zapN++}
     else if(e.k==='skill'&&!e.quiet){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:50,t:0,dur:.5,color:e.color});if(e.flash)fx.push({k:'flash',t:0,dur:.4,color:e.flash});fx.push({k:'text',x:e.x,y:e.y-34,msg:e.name+'!',t:0,dur:1,color:'#fef9c3',sz:16})}
     else if(e.k==='boom'){if(e.r>=50)explosion(e.x,e.y,e.r,'#ea580c',true);else{fx.push({k:'ring',x:e.x,y:e.y,r0:6,r1:e.r,t:0,dur:.25,color:e.color});burst(e.x,e.y,5,'#fb923c',e.r*3,0.3,2.4,{add:true});fx.push({k:'glow',x:e.x,y:e.y,r:e.r,t:0,dur:.2,color:'#fdba74'})}}
+    else if(e.k==='unitRemove'){fx.push({k:'ring',x:e.x,y:e.y,r0:8,r1:30,t:0,dur:.4,color:'#93c5fd'});burst(e.x,e.y,10,e.color,90,0.45,2.4,{add:true});fx.push({k:'text',x:e.x,y:e.y-10,msg:'제거 · 마나 +'+e.back,t:0,dur:1,color:'#93c5fd',sz:12})}
     else if(e.k==='unitDie'){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:36,t:0,dur:.5,color:'#ef4444'});fx.push({k:'text',x:e.x,y:e.y,msg:'쓰러짐',t:0,dur:.9,color:'#fca5a5',sz:12})}
     else if(e.k==='leak'){fx.push({k:'text',x:e.x,y:e.y-8,msg:`-${e.n}`,t:0,dur:.9,color:'#ff4d6d',sz:18});leakFlash=0.5;shake=e.n>=5?0.5:0.18}
     else if(e.k==='wave'){const bt=G.waves[e.n-1].find(x=>ENEMIES[x[0]].boss);if(bt){fx.push({k:'dark',t:0,dur:1.8});shake=Math.max(shake,fxLow()?0.3:0.6)}banner={t:0,dur:1.8,big:`웨이브 ${e.n}`,small:bt?`보스 등장: ${ENEMIES[bt[0]].name}`:`${G.waves.length}개 중 ${e.n}번째`}}
@@ -2582,7 +2611,7 @@ function drawToast(dt){
 
 // ---------- 터치 ----------
 function toLogical(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left-view.ox)/view.s,y:(ev.clientY-r.top)/view.s-view.oy}}
-function hitButton(p){for(const m of [0,8])for(let i=buttons.length-1;i>=0;i--){const b=buttons[i];if(b.w>=GEO.W-4&&m)continue;if(p.x>=b.x-m&&p.x<=b.x+b.w+m&&p.y>=b.y-m&&p.y<=b.y+b.h+m)return b.id}return null} // 손가락이 버튼 가장자리를 살짝 벗어나도 눌리게
+function hitButton(p){const onCard=screen==='play'&&G&&!pickOpen&&cardRects().some((r,i)=>G.hand[i]&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y-6&&p.y<=r.y+r.h);for(const m of [0,8])for(let i=buttons.length-1;i>=0;i--){const b=buttons[i];if(m&&(b.w>=GEO.W-4||onCard))continue;if(p.x>=b.x-m&&p.x<=b.x+b.w+m&&p.y>=b.y-m&&p.y<=b.y+b.h+m)return b.id}return null} // 손가락이 버튼 가장자리를 살짝 벗어나도 눌리게
 function onButton(id){const g0=save?save.gems:0;onButton0(id);if(save&&save.gems>g0)sfx('coin_gem')}
 function onButton0(id){
   if(soundOpen){if(id==='soundClose')soundOpen=false;else if(/^(vol[-+]|mute):/.test(id))soundButton(id);return}
@@ -2641,6 +2670,7 @@ function onButton0(id){
   else if(id.startsWith('pack:')||id==='adpass')say('아직 준비 중이에요 (결제 연결 전)');
   else if(id==='attend'||id.startsWith('mis:')||id.startsWith('ach:'))claim(id);
   else if(id==='draw'){if(G)tryOpenPick(true)}
+  else if(id==='removeUnit'){if(G&&info!=null){removeUnit(G,info);info=null;sel=null}}
   else if(id.startsWith('pick:')){const i=+id.slice(5),cards=(G.offer||[]).slice();const r=pickOffer(G,i);if(r.ok){pickReveal={chosen:i,cards,t:0};autoArmed=true}else{say(r.msg);pickOpen=false}}
   else if(id==='pickDone'){if(pickReveal&&pickReveal.t>0.5){pickReveal=null;pickOpen=false}}
   else if(id==='pickLater'){pickOpen=false;autoArmed=false}
@@ -2672,7 +2702,7 @@ cv.addEventListener('pointerdown',ev=>{
   if(screen!=='play'||paused||showRules||pickOpen||!G||G.phase==='won'||G.phase==='lost')return;
   activePointer=ev.pointerId;try{cv.setPointerCapture(ev.pointerId)}catch(e){}
   const rs=cardRects();
-  for(let i=0;i<rs.length;i++){const r=rs[i],dy=sel===i?8:0;if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y-dy&&p.y<=r.y+r.h&&G.hand[i]){drag={i,sx:p.x,sy:p.y,x:p.x,y:p.y,moved:false,wasSel:sel===i};sel=i;info=null;return}}
+  for(let i=0;i<rs.length;i++){const r=rs[i],dy=sel===i?6:0;if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y-dy&&p.y<=r.y+r.h&&G.hand[i]){drag={i,sx:p.x,sy:p.y,x:p.x,y:p.y,moved:false,wasSel:sel===i};sel=i;info=null;return}}
   if(sel!=null&&G.hand[sel]&&G.hand[sel].kind==='spell'&&p.y>=HUD_H-20&&p.y<=FY(GEO.LINE_Y)){trySpell(sel,p);return}
   const cell=cellFromPoint(p.x,p.y);
   if(cell){
@@ -2719,7 +2749,7 @@ function frame(now){
   render(dt);
   requestAnimationFrame(frame);
 }
-window.__cardDefense={goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update},prepSprite,sliceWalk,SND,state:()=>({cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
+window.__cardDefense={goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update,removeUnit},prepSprite,sliceWalk,SND,state:()=>({cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
 function start(d){
   loadBest(d||{});loadSave(d||{});loadArt();
   window.claude?.hot?.snapshot?.(()=>({best,save}));
