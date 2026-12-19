@@ -545,7 +545,8 @@ function tone(freq, t0, dur, type='triangle', vol=.15) {
 function play(k, step=0) {
   if (!sfxVol) return;
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (!ac) return;
+    if (ac.state !== 'running') try { ac.resume(); } catch(e) {}
     loadSfx();
     if (buf[k]) {
       const src = ac.createBufferSource(), g = ac.createGain();
@@ -575,21 +576,33 @@ function musLabel() {
   const on = bgmVol > 0 || sfxVol > 0;
   ['mus2','mus3'].map($).forEach(b => { b.style.opacity = on ? 1 : .5 });
 }
-async function startBgm() {
-  if (bgmStarted) return; bgmStarted = true;
+function unlockAudio() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+  } catch(e) {}
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
+    if (ac.state !== 'running') {
+      ac.resume();
+      // 아주 짧은 무음을 터치 안에서 바로 재생하면 아이폰이 소리를 열어 줘요
+      const b = ac.createBuffer(1, 1, 22050), s0 = ac.createBufferSource(); s0.buffer = b; s0.connect(ac.destination); s0.start(0);
+    }
+  } catch(e) {}
+  startBgm();
+}
+async function startBgm() {
+  if (bgmStarted || !ac) return; bgmStarted = true;
+  try {
     loadSfx();
     bgmGain = ac.createGain(); bgmGain.gain.value = BGM_VOL * bgmVol; bgmGain.connect(ac.destination);
     const buf = await ac.decodeAudioData(await (await fetch('bgm.mp3')).arrayBuffer());
     const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(bgmGain); src.start();
-  } catch(e) { bgmStarted = false; }
+  } catch(e) { bgmStarted = false; bgmGain = null; }
 }
 function setBgm(v) {
   bgmVol = v; saveVol(); musLabel();
   if (bgmGain) bgmGain.gain.setTargetAtTime(BGM_VOL * bgmVol, ac.currentTime, .05);
-  else startBgm();
+  else unlockAudio();
 }
 function setSfx(v) { sfxVol = v; saveVol(); musLabel(); }
 // 배경음·효과음 밀대 두 줄 (소리 창, 일시정지 창, 설정 창에 같이 써요)
@@ -613,8 +626,10 @@ function openSound(e) {
   $('sndClose').onclick = () => { hideOv(); if (inGame) { document.body.classList.remove('held'); resumeGame(); } };
 }
 ['mus2','mus3'].forEach(id => $(id).onclick = openSound);
-addEventListener('pointerdown', startBgm, { capture:true });
-$('tap').addEventListener('click', () => { startBgm(); play('click', 3); $('tap').classList.add('off'); document.body.classList.remove('tapwait'); });
+['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => addEventListener(ev, () => { if (!ac || ac.state !== 'running' || !bgmStarted) unlockAudio(); }, { capture:true, passive:true }));
+// 앱을 내렸다가 다시 열면 아이폰이 소리를 멈춰요: 돌아오면 다시 켜요
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') try { ac.resume(); } catch(e) {} });
+$('tap').addEventListener('click', () => { unlockAudio(); play('click', 3); $('tap').classList.add('off'); document.body.classList.remove('tapwait'); });
 musLabel();
 
 // ---- 상태 ----
