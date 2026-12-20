@@ -2720,6 +2720,7 @@ function eventSounds(e){
     case 'wave':{sfx('wave_start');const boss=G&&G.waves[e.n-1]&&G.waves[e.n-1].some(x=>ENEMIES[x[0]].boss);if(boss){setTimeout(()=>{sfx('boss_roar');voice('vo_boss_appear')},900)}else if(e.n===1)setTimeout(()=>voice('vo_wave_start'),700);break}
     case 'spell':{sfx('spell_cast');const k=e.key;if(/quake|powderKeg|cannonVolley/.test(k))sfx('explosion');else if(/frostStorm/.test(k))sfx('freeze');else if(/earthBless/.test(k))sfx('heal');else if(/arrowRain/.test(k))sfx('hit_arrow');else if(SPELLS[k]&&SPELLS[k].equip)sfx('level_up',0.8);break}
     case 'skill':{const u=e.hero;if(e.name==='별똥별')sfx('spell_cast');if(u&&(!SND.last['vo_'+u]||SND.ctx.currentTime-SND.last['vo_'+u]>25)){SND.last['vo_'+u]=SND.ctx.currentTime;voice('vo_hero_'+u)}break}
+    case 'legend':setTimeout(()=>voice('vo_legend_summon'),300);setTimeout(()=>voice('vo_legend_'+e.key),2700);break; // 전설 소환: 해설 → 전설 대사
     case 'end':bgm(e.win?'bgm_win':'bgm_lose',true);setTimeout(()=>voice(e.win?'vo_win':'vo_lose'),400);break;
   }
 }
