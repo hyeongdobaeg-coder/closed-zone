@@ -479,7 +479,7 @@ function cardDetail(card){
   return L;
 }
 function cardLines(card){
-  if(card.kind==='seal'){const se=SEALS[card.key];return[se.part,'세 부위 + 대장','전설 소환']}
+  if(card.kind==='seal'){const se=SEALS[card.key];return[UNITS[se.legend].name+'의 부위','세 부위 + 대장','전설 소환']}
   if(card.kind==='spell')return spellLines(card.key,card.grade);
   if(card.kind==='unit'&&isHero(card.key)){const sk=heroSkill(card.key,card.grade);return[UNITS[card.key].title,`${sk.cd}초마다`,sk.name+(sk.dmg?' '+sk.dmg:'')]}
   if(card.kind==='unit'){const st=unitStats(card.key,card.grade);return[`공격 ${st.atk}`,`체력 ${st.hp}`,UNITS[card.key].note]}
