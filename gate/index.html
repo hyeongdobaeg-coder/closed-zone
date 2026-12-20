@@ -35,6 +35,8 @@ const CONFIG = {
   COLS: 5, ROWS: 2,     // 적이 내려오는 줄 5개, 배치 줄 2개. 앞줄이 위쪽
   ROW_COLS: [3,5],      // 줄마다 칸 수: 앞줄(적 쪽) 3칸, 뒷줄(성벽 쪽) 5칸 = 8자리
   STAGE_GROWTH: 1.0128,  // 단계마다 적 세기 배율(1단계 0.8에서 곱해 감). 8자리로 줄면서 1.01472에서 낮춤
+  ENEMY_POWER: 1.3,     // 적 체력·공격력 배율 (사용자 Dec 20: 해 보니 쉬움 → 레벨 올림)
+  ENEMY_COUNT: 1.3,     // 웨이브마다 적 수 배율 (양도 늘림)
   ENEMY_DRAW_SCALE: 1.2, // 적 그림 크기 배율(보이는 크기만)
   UNIT_DRAW_SCALE: 1.1,  // 우리 캐릭터 그림 크기 배율(보이는 크기만)
   MANA_MAX: 10,         // 마나 최대치
@@ -42,6 +44,7 @@ const CONFIG = {
   MANA_PER_SEC: 0.55,   // 초당 차오르는 마나
   WAVE_CLEAR_MANA: 2,   // 웨이브를 막으면 받는 보너스 마나
   HAND_MAX: 5,          // 손패 최대 장수
+  LEGEND_MANA: 8,       // 전설 소환에 드는 마나 (사용자 Dec 20: 너무 쉬워서 마나 8)
   START_HAND: 4,        // 시작 손패 장수
   START_UNITS: 2,       // 첫 손패에 들어갈 최소 유닛 카드 수
   DRAW_COST: 2,         // 카드 뽑기에 드는 마나 (덱 위 3장 중 1장 고르기)
@@ -180,17 +183,17 @@ const RACES = {
           passive:'탑승 3장까지, 유닛 탑승 효과 70%', rules:{MAX_RIDE:3, RIDE_SHARE:0.7},
           aff:{strong:'언데드', weak:'야수'},
           starter:{S:'berserk', A:'shaman', B:'javelin', C:'orcGrunt'},
-          deck:{urga:1,orcGrunt:1,wolf:1,javelin:1,berserk:1,shaman:1,troll:1,boarRider:1,slinger:1,goblinBomber:1,bloodDrummer:1,spiderRider:1,warChief:0, warDrum:1,frenzy:1,hide:1,firePot:1,ironTusk:0,rageMask:0, quake:1,fearDrum:1,bloodRage:1,bloodBlade:1,warHorn:0,bloodFeast:0, partBoarTusk:0,partBoarCrown:0,partBoarHeart:0}},
+          deck:{urga:1,orcGrunt:1,wolf:1,javelin:1,berserk:1,shaman:1,troll:1,boarRider:1,slinger:1,goblinBomber:1,bloodDrummer:1,spiderRider:1,warChief:0, warDrum:1,frenzy:1,hide:1,firePot:1,ironTusk:0,rageMask:0, quake:1,fearDrum:1,bloodRage:1,bloodBlade:1,warHorn:0,bloodFeast:0, partBoarTusk:0,partBoarCrown:0,partBoarHeart:0, warBanner:0,bloodTotem:0}},
   elf:   {name:'엘프',   color:'#5eead4', style:'멀리서 빠르게 쏘는 원거리형',
           passive:'공격 속도 +20%', rateMul:1.2,
           aff:{strong:'야수', weak:'거인'},
           starter:{S:'elfArcher', A:'rapid', B:'frostMage', C:'warden'},
-          deck:{seril:1,elfArcher:1,frostMage:1,rapid:1,warden:1,venomArch:1,hawkRider:1,bladeDancer:1,moonPriestess:1,thornDruid:1,treant:1,longbow:0, hawkEye:1,windBless:1,volley:1,venom:1,moonArrow:1,leafCloak:0,starQuiver:0, arrowRain:1,exposeWeak:1,frostStorm:1,fireArrow:1,entangle:0,moonShield:0, partDragonWing:0,partDragonClaw:0,partDragonEye:0}},
+          deck:{seril:1,elfArcher:1,frostMage:1,rapid:1,warden:1,venomArch:1,hawkRider:1,bladeDancer:1,moonPriestess:1,thornDruid:1,treant:1,longbow:0, hawkEye:1,windBless:1,volley:1,venom:1,moonArrow:1,leafCloak:0,starQuiver:0, arrowRain:1,exposeWeak:1,frostStorm:1,fireArrow:1,entangle:0,moonShield:0, partDragonWing:0,partDragonClaw:0,partDragonEye:0, hawkFeather:0,moonCharm:0}},
   dwarf: {name:'드워프', color:'#f59e0b', style:'느리지만 단단히 버티는 방어형',
           passive:'캐릭터 체력 +30%, 시작 마나 +2', hpMul:1.3, rules:{MANA_START:7},
           aff:{strong:'거인', weak:'언데드'},
           starter:{S:'hammer', A:'crossbow', B:'axe', C:'shieldDw'},
-          deck:{bordan:1,shieldDw:1,axe:1,runePriest:1,crossbow:1,hammer:1,miner:1,gyroPilot:1,runeSmith:1,flamer:1,cannoneer:1,ironGolem:0, steel:1,spikes:1,rune:1,warCry:1,scope:1,gearUp:0,runeShield:0, powderKeg:1,cannonVolley:1,earthBless:1,thunderAxe:1,chainLightning:0,stoneWall:0, partGiantCore:0,partGiantHammer:0,partGiantHelm:0}},
+          deck:{bordan:1,shieldDw:1,axe:1,runePriest:1,crossbow:1,hammer:1,miner:1,gyroPilot:1,runeSmith:1,flamer:1,cannoneer:1,ironGolem:0, steel:1,spikes:1,rune:1,warCry:1,scope:1,gearUp:0,runeShield:0, powderKeg:1,cannonVolley:1,earthBless:1,thunderAxe:1,chainLightning:0,stoneWall:0, partGiantCore:0,partGiantHammer:0,partGiantHelm:0, guardRune:0,forgeEmber:0}},
 };
 const RACE_ORDER=['orc','elf','dwarf'];
 
@@ -313,7 +316,7 @@ function genWaves(n){
   const S=stageInfo(n),rng=makeRng(n*7919+13),avail=S.R.pool.filter(([t,f])=>S.i>=f).map(([t])=>t);
   const nw=S.boss?8:5+Math.floor((S.i-1)/6),waves=[];
   for(let w=1;w<=nw;w++){
-    const budget=12+78*Math.pow((w-1)/(nw-1),1.2),kinds=Math.min(avail.length,1+Math.floor(rng()*Math.min(3,avail.length))),picked=[];
+    const budget=(12+78*Math.pow((w-1)/(nw-1),1.2))*CONFIG.ENEMY_COUNT,kinds=Math.min(avail.length,1+Math.floor(rng()*Math.min(3,avail.length))),picked=[];
     const pool=avail.slice();if(rng()<0.6&&pool.includes('grunt'))picked.push(pool.splice(pool.indexOf('grunt'),1)[0]);
     while(picked.length<kinds&&pool.length)picked.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);
     const share=budget/picked.length,entries=[];
@@ -349,10 +352,32 @@ const SEALS={
   partGiantHelm:  {name:'아이언하르트의 뿔 투구', part:'뿔 투구', race:'dwarf', cost:0, color:'#94a3b8', legend:'legendRuneGiant', img:'card_sealDwarf'},
 };
 const SEAL_MANA=2; // 손에서 마나 2로 바꿀 수 있음
+// 효과 카드(부적): 칸에 놓지 않고 손에 들고만 있으면 효과가 남(사용자 Dec 20). 손 한 칸을 차지하는 대신 계속 강화. 필요 없으면 마나 1로 바꿈
+// rate 공격 속도, atk 공격력, melee 근접 공격력, ranged 원거리 공격력(사거리 120 넘는 캐릭터), guard 받는 피해 감소(한 장 최대 50%)
+const CHARMS={
+  warBanner:  {name:'전쟁 깃발',  race:'orc',   cost:0, rate:1.12,  color:'#a3e635', note:'공격 속도'},
+  bloodTotem: {name:'피의 토템',  race:'orc',   cost:0, melee:1.25, color:'#dc2626', note:'근접 공격'},
+  hawkFeather:{name:'매의 깃털',  race:'elf',   cost:0, ranged:1.25,color:'#5eead4', note:'원거리 공격'},
+  moonCharm:  {name:'달빛 부적',  race:'elf',   cost:0, guard:0.2,  color:'#c7d2fe', note:'받는 피해 감소'},
+  guardRune:  {name:'수호 룬석',  race:'dwarf', cost:0, guard:0.3,  color:'#60a5fa', note:'받는 피해 감소'},
+  forgeEmber: {name:'대장간 불씨',race:'dwarf', cost:0, atk:1.15,   color:'#f97316', note:'공격력'},
+};
+const CHARM_MANA=1;
+const isCharm=k=>!!CHARMS[k];
+const raceCharms=r=>Object.keys(CHARMS).filter(k=>CHARMS[k].race===r);
+function charmEff(key,grade){const b=CHARMS[key],m=gmul(grade),o={};
+  for(const k of ['rate','atk','melee','ranged'])if(b[k])o[k]=Math.round((1+(b[k]-1)*m)*100)/100;
+  if(b.guard)o.guard=Math.min(0.5,Math.round(b.guard*m*100)/100);return o}
+function charmLines(key,grade){const e=charmEff(key,grade),x=v=>'x'+v;
+  return['손에 들고 있으면',e.rate?'공격 속도 '+x(e.rate):e.atk?'공격력 '+x(e.atk):e.melee?'근접 공격 '+x(e.melee):e.ranged?'원거리 공격 '+x(e.ranged):'받는 피해 -'+Math.round(e.guard*100)+'%','칸에 안 놓음']}
+// 지금 손에 든 효과 카드를 모두 합침
+function handCharms(G){const o={rate:1,atk:1,melee:1,ranged:1,taken:1,n:0};
+  for(const c of G.hand||[])if(c&&c.kind==='charm'){const e=charmEff(c.key,c.grade);o.n++;for(const k of ['rate','atk','melee','ranged'])if(e[k])o[k]*=e[k];if(e.guard)o.taken*=1-e.guard}
+  o.taken=Math.max(0.4,o.taken);return o}
 const isSeal=k=>!!SEALS[k];
 const raceSeals=r=>Object.keys(SEALS).filter(k=>SEALS[k].race===r);
-function kindOf(k){return UNITS[k]?'unit':BOOSTS[k]?'boost':SEALS[k]?'seal':'spell'}
-function defOf(k){return UNITS[k]||BOOSTS[k]||SPELLS[k]||SEALS[k]}
+function kindOf(k){return UNITS[k]?'unit':BOOSTS[k]?'boost':SEALS[k]?'seal':CHARMS[k]?'charm':'spell'}
+function defOf(k){return UNITS[k]||BOOSTS[k]||SPELLS[k]||SEALS[k]||CHARMS[k]}
 function cardDef(card){return defOf(card.key)}
 function laneX(col){return GEO.GRID_X+col*GEO.CELL_W+GEO.CELL_W/2}
 // 배치 칸: 줄마다 칸 수가 다름(앞 3, 뒤 5). 앞줄 칸은 넓고 뒷줄 칸 사이사이에 걸쳐 있음
@@ -431,8 +456,15 @@ function spellLines(key,grade){
 function cardDetail(card){
   const L=[],g=card.grade||'D',gm=gmul(g),pct=v=>Math.round(v*100)+'%',x=v=>'x'+(Math.round(v*100)/100);
   if(card.kind==='seal'){const se=SEALS[card.key],lg=UNITS[se.legend],h=UNITS[raceHero(se.race)],ps=raceSeals(se.race).map(k=>SEALS[k].part).join(' · ');
-    return[`전설 「${lg.title} ${lg.name}」의 부위예요. 덱 20장과 따로 판마다 1장씩 섞이고, 칸에 놓을 수는 없어요.`,`${ps} 세 장을 손에 모으고 ${h.name}이 전장에 있으면 「전설 소환」 버튼이 떠요.`,`세 장과 ${h.name}(탑승 카드 포함)을 바치면 그 자리에 ${lg.name}이 내려와요. 한 판에 한 번.`,`세 장 등급의 평균이 전설의 등급이 돼요. 지금 이 등급이면: 체력 ${unitStats(se.legend,g).hp}, 공격 ${unitStats(se.legend,g).atk}, ${lg.skill.cd}초마다 「${lg.skill.name}」.`,`필요 없으면 손에서 마나 ${SEAL_MANA}로 바꿀 수 있어요.`]}
-  if(card.kind==='unit'){
+    return[`전설 「${lg.title} ${lg.name}」의 부위예요. 덱 20장과 따로 판마다 1장씩 섞이고, 칸에 놓을 수는 없어요.`,`${ps} 세 장을 손에 모으고 ${h.name}이 전장에 있고 마나가 ${CONFIG.LEGEND_MANA} 있으면 「전설 소환」 버튼이 떠요.`,`세 장과 ${h.name}(탑승 카드 포함)을 바치면 그 자리에 ${lg.name}이 내려와요. 한 판에 한 번.`,`세 장 등급의 평균이 전설의 등급이 돼요. 지금 이 등급이면: 체력 ${unitStats(se.legend,g).hp}, 공격 ${unitStats(se.legend,g).atk}, ${lg.skill.cd}초마다 「${lg.skill.name}」.`,`필요 없으면 손에서 마나 ${SEAL_MANA}로 바꿀 수 있어요.`]}
+  if(card.kind==='charm'){const e=charmEff(card.key,g);
+    L.push('효과 카드: 칸에 놓지 않아요. 손에 들고 있는 동안 내 캐릭터 전체에 효과가 나요.');
+    if(e.rate)L.push(`공격 속도 ${x(e.rate)}`);if(e.atk)L.push(`공격력 ${x(e.atk)}`);
+    if(e.melee)L.push(`근접 캐릭터(사거리 120 이하) 공격력 ${x(e.melee)}`);if(e.ranged)L.push(`원거리 캐릭터(사거리 120 넘음) 공격력 ${x(e.ranged)}`);
+    if(e.guard)L.push(`내 캐릭터가 받는 피해 -${pct(e.guard)}`+(e.guard>=0.5?' (반감)':''));
+    L.push('손 한 칸을 차지해요. 여러 장 들면 겹쳐요(받는 피해는 최대 60%까지 줄어요).');
+    L.push(`필요 없으면 손에서 마나 ${CHARM_MANA}로 바꿀 수 있어요.`);
+  }else if(card.kind==='unit'){
     const b=UNITS[card.key],st=unitStats(card.key,g);
     if(b.hero){const sk=heroSkill(card.key,g);L.push(`영웅(${b.title}): 덱에 1장만 넣을 수 있고, 빈 칸에 놓아요.`);
       L.push(`기술 「${sk.name}」: ${sk.cd}초마다 저절로 써요. `+(sk.chain?`적 ${sk.chain}명에게 번개가 이어지며 ${sk.dmg} 피해.`:sk.all?`적 전체에 ${sk.dmg} 피해, ${Math.round(sk.slow*100)}% 느리게 ${sk.slowT}초.`:`반경 ${sk.radius} 범위에 ${sk.dmg} 피해`+(sk.healAll?`, 아군 전체 ${sk.healAll} 회복.`:'.')))}
@@ -479,7 +511,8 @@ function cardDetail(card){
   return L;
 }
 function cardLines(card){
-  if(card.kind==='seal'){const se=SEALS[card.key];return[UNITS[se.legend].name+'의 부위','세 부위 + 대장','전설 소환']}
+  if(card.kind==='charm')return charmLines(card.key,card.grade);
+  if(card.kind==='seal'){const se=SEALS[card.key];return[UNITS[se.legend].name+'의 부위','세 부위 + 대장',`마나 ${CONFIG.LEGEND_MANA} · 전설 소환`]}
   if(card.kind==='spell')return spellLines(card.key,card.grade);
   if(card.kind==='unit'&&isHero(card.key)){const sk=heroSkill(card.key,card.grade);return[UNITS[card.key].title,`${sk.cd}초마다`,sk.name+(sk.dmg?' '+sk.dmg:'')]}
   if(card.kind==='unit'){const st=unitStats(card.key,card.grade);return[`공격 ${st.atk}`,`체력 ${st.hp}`,UNITS[card.key].note]}
@@ -638,6 +671,7 @@ function checkPlay(G,card,col,row){
   if(G.phase==='won'||G.phase==='lost')return{ok:false,msg:'게임이 끝났어요'};
   if(!card)return{ok:false,msg:'카드가 없어요'};
   if(card.kind==='seal')return{ok:false,msg:'전설 부위는 세 장을 모아 대장과 함께 전설을 불러요'};
+  if(card.kind==='charm')return{ok:false,msg:'효과 카드는 손에 들고만 있으면 효과가 나요'};
   if(card.kind==='spell'){if(G.mana+1e-9<cardDef(card).cost)return{ok:false,msg:'마나가 부족해요',mode:'spell'};return{ok:true,mode:'spell'}}
   if(row<0||row>=CONFIG.ROWS||col<0||col>=rowCols(row))return{ok:false,msg:'칸 위에 놓아 주세요'};
   const u=unitAt(G,col,row),maxRide=rule(G,'MAX_RIDE');
@@ -721,10 +755,12 @@ function summonInfo(G){
   const hero=G.units.find(u=>!u.dead&&UNITS[u.key].hero&&!UNITS[u.key].legend);if(!hero)return null;
   return{idx,hero,legend:SEALS[ks[0]].legend};
 }
-function sealToMana(G,i){const c=G.hand[i];if(!c||c.kind!=='seal'||G.phase==='won'||G.phase==='lost')return{ok:false};
-  G.hand[i]=null;G.discard.push(c);G.mana=Math.min(CONFIG.MANA_MAX,G.mana+SEAL_MANA);G.events.push({k:'sealMana',n:SEAL_MANA});return{ok:true}}
+function sealToMana(G,i){const c=G.hand[i];if(!c||(c.kind!=='seal'&&c.kind!=='charm')||G.phase==='won'||G.phase==='lost')return{ok:false};
+  const n=c.kind==='charm'?CHARM_MANA:SEAL_MANA;G.hand[i]=null;G.discard.push(c);G.mana=Math.min(CONFIG.MANA_MAX,G.mana+n);G.events.push({k:'sealMana',n});return{ok:true}}
 function summonLegend(G){
   const s=summonInfo(G);if(!s)return{ok:false,msg:'전설 부위 세 장과 전장의 대장이 필요해요'};
+  if(G.mana+1e-9<CONFIG.LEGEND_MANA)return{ok:false,msg:`전설 소환에는 마나 ${CONFIG.LEGEND_MANA}이 필요해요`};
+  G.mana-=CONFIG.LEGEND_MANA;
   const sg=GRADE_ORDER[Math.min(4,Math.round(s.idx.reduce((a,i)=>a+GRADE_ORDER.indexOf(G.hand[i].grade||'D'),0)/s.idx.length))]; // 세 부위 등급의 평균으로 전설 세기
   for(const i of s.idx)G.hand[i]=null; // 부위 카드는 사라짐
   const h=s.hero;h.dead=true;h.removed=true;G.units=G.units.filter(x=>!x.dead); // 대장과 탑승 카드도 바침
@@ -784,7 +820,7 @@ function skipBreak(G){if(G.phase==='ready'||G.phase==='break')G.phaseT=0}
 function spawn(G,type,k){
   const d=ENEMIES[type];
   const lane=d.boss?Math.floor(CONFIG.COLS/2):Math.floor(G.rng()*CONFIG.COLS);
-  const SM=stageInfo(G.stage).mul,ramp=G.waves.length>1?(G.wave-1)/(G.waves.length-1):1,sm=d.boss?SM:1+(SM-1)*(0.5+0.5*ramp); // 스테이지 배율은 앞 웨이브에서 반만, 마지막 웨이브에서 전부
+  const SM=stageInfo(G.stage).mul,ramp=G.waves.length>1?(G.wave-1)/(G.waves.length-1):1,sm=(d.boss?SM:1+(SM-1)*(0.5+0.5*ramp))*CONFIG.ENEMY_POWER; // 스테이지 배율은 앞 웨이브에서 반만, 마지막 웨이브에서 전부
   const hp=Math.round((d.boss?d.hp:d.hp*(1+CONFIG.HP_GROWTH*(G.wave-1)))*sm); // 보스는 웨이브 증가 없이 스테이지 배율만
   const lx=laneX(lane)+(d.boss?0:(G.rng()-0.5)*(GEO.CELL_W-2*d.r-6));
   const e={id:G.nextId++,type,lane,lx,off:d.boss?0:(lx-GEO.W/2)/(GEO.W/2)*1.4,x:0,y:-d.r-(d.boss?0:G.rng()*28+(k||0)%4*6),hp,maxHp:hp,
@@ -820,7 +856,7 @@ function heroCast(G,u){
 }
 function affMul(G,e){const t=ENEMIES[e.type].tribe,a=G.race.aff;if(!a)return 1;return t===a.strong?1+CONFIG.AFFINITY:t===a.weak?1-CONFIG.AFFINITY:1}
 function hurtUnit(G,u,dmg){
-  if(u.dead)return;u.hp-=dmg*(G.shieldT>0?0.5:1);u.flash=0.15;
+  if(u.dead)return;u.hp-=dmg*(G.shieldT>0?0.5:1)*(G.charm?G.charm.taken:1);u.flash=0.15;
   if(u.hp<=0){u.dead=true;G.stats.unitsLost++;if(!UNITS[u.key].legend)G.discard.push(u.card);G.discard.push(...u.riders);G.events.push({k:'unitDie',x:u.x,y:u.y,color:UNITS[u.key].color})}
 }
 // 부하·분열: 지정한 자리에 적을 냄 (길을 따라가는 자리 off는 x에서 거꾸로 셈)
@@ -846,6 +882,7 @@ function update(G,dt){
   }
 
   for(const k of ['weakT','vulnT','buffT','shieldT'])if(G[k]>0)G[k]=Math.max(0,G[k]-dt);
+  G.charm=handCharms(G); // 손에 든 효과 카드
   // 캐릭터: 회복과 공격
   for(const u of G.units){
     u.flash=Math.max(0,u.flash-dt);
@@ -861,9 +898,10 @@ function update(G,dt){
     for(const e of G.enemies){if(e.dead)continue;const dx=e.x-u.x,dy=e.y-u.y;if(dx*dx+dy*dy<=(u.range+e.r)*(u.range+e.r))inRange.push(e)}
     if(inRange.length){
       inRange.sort((a,b)=>b.y-a.y);
+      const CH=G.charm,chm=CH?CH.atk*(u.range>120?CH.ranged:CH.melee):1;
       for(const tg of inRange.slice(0,u.multi))
-        G.shots.push({x:u.x,y:u.y-14,tid:tg.id,dmg:u.atk*(G.buffT>0?G.buffMul:1),splash:u.splash,slow:u.slow,poison:u.poison,color:UNITS[u.key].color,lx:tg.x,ly:tg.y,ranged:u.range>120,src:u.key});
-      u.cd=1/u.rate;u.atkN=(u.atkN||0)+1;u.atkX=inRange[0].x;u.atkY=inRange[0].y; // 그리기용(공격 동작)
+        G.shots.push({x:u.x,y:u.y-14,tid:tg.id,dmg:u.atk*(G.buffT>0?G.buffMul:1)*chm,splash:u.splash,slow:u.slow,poison:u.poison,color:UNITS[u.key].color,lx:tg.x,ly:tg.y,ranged:u.range>120,src:u.key});
+      u.cd=1/(u.rate*(CH?CH.rate:1));u.atkN=(u.atkN||0)+1;u.atkX=inRange[0].x;u.atkY=inRange[0].y; // 그리기용(공격 동작)
     }else u.cd=0;
   }
 
@@ -1031,7 +1069,7 @@ function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 function freshDay(){return{date:today(),played:0,maxWave:0,kills:0,claimed:{},ads:0}}
 function freshSave(){
   const s={v:9,stages:{cleared:0,first:{},stars:{}},gems:GEMS.START,bags:{},decks:{},shards:0,day:freshDay(),attend:{last:'',idx:0},ach:{},totals:{kills:0,wins:0,winsBy:{},boss:false,fullRide:false,gotS:false},adPass:false};
-  for(const k of RACE_ORDER){const c=listToCounts(defaultDeck(k));s.bags[k]={...c};s.decks[k]=autoDeck(k,c);for(const sk of raceSeals(k))s.bags[k][sk+':D']=1} // 전설 부위 D 기본
+  for(const k of RACE_ORDER){const c=listToCounts(defaultDeck(k));s.bags[k]={...c};s.decks[k]=autoDeck(k,c);for(const sk of raceSeals(k))s.bags[k][sk+':D']=1;for(const ck of raceCharms(k))s.bags[k][ck+':D']=1} // 전설 부위·효과 카드 D 기본
   return s;
 }
 function loadSave(d){
@@ -1054,7 +1092,7 @@ function loadSave(d){
     if(save.v<9)migrateV9(save); // v9: 같은 카드는 가장 높은 등급 1장만, 나머지는 조각. 조각은 공용 숫자
   }
   if(!save.stages.stars)save.stages.stars={};
-  for(const k of RACE_ORDER){for(const id of Object.keys(save.bags[k]||{}))if(!defOf(id.split(':')[0]))delete save.bags[k][id];for(const sk of raceSeals(k))if(!ownedGrade(save,k,sk))save.bags[k][sk+':D']=1;for(const id of Object.keys(save.decks[k]||{}))if(isSeal(id.split(':')[0]))delete save.decks[k][id]} // 예전 저장에도 봉인석 D, 덱 20장에는 안 넣음
+  for(const k of RACE_ORDER){for(const id of Object.keys(save.bags[k]||{}))if(!defOf(id.split(':')[0]))delete save.bags[k][id];for(const sk of raceSeals(k))if(!ownedGrade(save,k,sk))save.bags[k][sk+':D']=1;for(const ck of raceCharms(k))if(!ownedGrade(save,k,ck))save.bags[k][ck+':D']=1;for(const id of Object.keys(save.decks[k]||{}))if(isSeal(id.split(':')[0]))delete save.decks[k][id]} // 예전 저장에도 봉인석 D, 덱 20장에는 안 넣음
   curStage=Math.min(STAGE_COUNT,(save.stages.cleared||0)+1);if(stageLock(curStage))curStage--;curStage=Math.max(1,curStage);
   rollDay();
 }
@@ -1095,7 +1133,7 @@ function assetNames(){
   return['bg_battle','bg_battle_swamp','bg_battle_ice','bg_battle_volcano','bg_battle_castle','bg_title','bg_race','bg_bag','bg_shop','bg_rewards','bg_win','bg_lose','card_back','pack','icon_gem','icon_energy',
     'emblem_orc','emblem_elf','emblem_dwarf','map_1','map_2','map_3','map_4','map_5','stage_node','stage_node_boss','race_orc','race_elf','race_dwarf','ui_btn_main','ui_btn_menu','ui_row_frame','bg_title_bottom','icon_shop','icon_bag','icon_rewards','icon_attend','icon_mission','icon_trophy',
     'ui_hand_tap','card_sealOrc','card_sealElf','card_sealDwarf',...Object.keys(SEALS).map(k=>'card_'+k),'wall_full','wall_cracked','wall_broken','fx_explosion','fx_lightning','fx_icebreak','fx_circle_orc','fx_circle_elf','fx_circle_dwarf',...Object.keys(ENEMIES).map(k=>'enemy_'+k),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk'),...Object.keys(ENEMIES).map(k=>'enemy_'+k+'_walk8'),...Object.keys(ENEMIES).filter(k=>ENEMIES[k].boss).map(k=>'enemy_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack8'),...Object.keys(UNITS).map(k=>'unit_'+k+'_idle8'),...Object.keys(UNITS).map(k=>'unit_'+k),...Object.keys(UNITS).map(k=>'unit_'+k+'_attack'),...Object.keys(UNITS).map(k=>'card_'+k),
-    ...Object.keys(BOOSTS).map(k=>'boost_'+k),...Object.keys(SPELLS).map(k=>'spell_'+k)];
+    ...Object.keys(BOOSTS).map(k=>'boost_'+k),...Object.keys(SPELLS).map(k=>'spell_'+k),...Object.keys(CHARMS).map(k=>'charm_'+k)];
 }
 // 자홍색(#FF00FF) 바탕이면 그 색을 투명하게 뺌
 function keyMagenta(img){
@@ -1168,7 +1206,7 @@ function tintedArt(name,col){const src=art(name);if(!src||typeof document==='und
 function drawCover(im,x,y,w,h,bottom){const iw=im.width||im.naturalWidth,ih=im.height||im.naturalHeight,s=Math.max(w/iw,h/ih),dw=iw*s,dh=ih*s;ctx.drawImage(im,x+(w-dw)/2,bottom?y+h-dh:y+(h-dh)/2,dw,dh)}
 function drawFit(im,cx,cy,size){const iw=im.width||im.naturalWidth,ih=im.height||im.naturalHeight,s=size/Math.max(iw,ih);ctx.drawImage(im,cx-iw*s/2,cy-ih*s/2,iw*s,ih*s)}
 // 유닛 카드 앞면: card_<키>(액션 장면) → 없으면 unit_<키>(전장 그림)
-function cardArtName(card){if(card.kind==='seal')return art('card_'+card.key)?'card_'+card.key:SEALS[card.key].img;if(card.kind==='unit')return art('card_'+card.key)?'card_'+card.key:'unit_'+card.key;return(card.kind==='boost'?'boost_':'spell_')+card.key}
+function cardArtName(card){if(card.kind==='charm')return'charm_'+card.key;if(card.kind==='seal')return art('card_'+card.key)?'card_'+card.key:SEALS[card.key].img;if(card.kind==='unit')return art('card_'+card.key)?'card_'+card.key:'unit_'+card.key;return(card.kind==='boost'?'boost_':'spell_')+card.key}
 function gemText(x,y,align='right'){const im=art('icon_gem');if(!im){text(`◆ ${save.gems}`,x,y,15,'#67e8f9',align,800);return}
   ctx.font=F(15,800);const t=String(save.gems),w=ctx.measureText(t).width,x0=align==='right'?x-w:x;text(t,x0,y,15,'#67e8f9','left',800);drawFit(im,x0-11,y,18)}
 function drawBolt(x,y,s,col){const im=art('icon_energy');if(im&&!col){drawFit(im,x,y,s*1.3);return}ctx.beginPath();ctx.moveTo(x+s*0.15,y-s*0.55);ctx.lineTo(x-s*0.35,y+s*0.08);ctx.lineTo(x-s*0.02,y+s*0.08);ctx.lineTo(x-s*0.15,y+s*0.55);ctx.lineTo(x+s*0.35,y-s*0.1);ctx.lineTo(x+s*0.02,y-s*0.1);ctx.closePath();ctx.fillStyle=col||'#facc15';ctx.fill()}
@@ -1229,7 +1267,7 @@ function drawBag(){
     rr(12,y+3,GEO.W-24,rh-6,10);ctx.lineWidth=grade==='S'&&!miss?2.2:1.5;ctx.strokeStyle=gcol;ctx.stroke();}
     {const an=cardArtName(card),im=art(an);if(im){ctx.save();rr(20,y+6,30,rh-12,6);ctx.clip();if(an.startsWith('card_'))drawCover(im,20,y+6,30,rh-12);else{ctx.fillStyle='rgba(0,0,0,.25)';ctx.fill();drawFit(im,35,y+rh/2,rh-12)}ctx.restore();if(!miss){rr(20,y+6,30,rh-12,6);ctx.lineWidth=1.5;ctx.strokeStyle=gcol;ctx.stroke();gradeBadge(48,y+13,8,grade)}}else if(!miss)gradeBadge(34,y+rh/2,11,grade)}
     text(d.name,56,y+17,14,C.ink,'left',800);
-    ctx.font=F(14,800);text(`${(SPELLS[card.key]&&SPELLS[card.key].equip?'장비':({unit:'유닛',boost:'탑승',spell:'주문',seal:'전설'})[card.kind])} · 마나 ${d.cost}`,56+ctx.measureText(d.name).width+4,y+18,11,C.mute,'left',600);
+    ctx.font=F(14,800);text(`${(SPELLS[card.key]&&SPELLS[card.key].equip?'장비':({unit:'유닛',boost:'탑승',spell:'주문',seal:'전설',charm:'효과'})[card.kind])} · 마나 ${d.cost}`,56+ctx.measureText(d.name).width+4,y+18,11,C.mute,'left',600);
     fitText(cardLines(card).filter(Boolean).join(' · '),56,y+35,11,GEO.W-52-(miss?170:176),'#c7d2fe',600,'left');
     if(miss){text('없음 · 뽑기나 조각 상점에서',GEO.W-22,y+rh/2,11,C.mute,'right',700);ctx.globalAlpha=1}
     else if(y>=L0-2&&y+rh<=L1+2){
@@ -1263,7 +1301,7 @@ function drawBigCard(card,x,y,cw,ch,miss){
   if(!miss){gradeBadge(x+cw-24,y+24,16,grade);}
   textOutline=3;
   fitText(d.name,cx,y+ch-40,22,cw-20,C.ink,900);
-  fitText((SPELLS[key]&&SPELLS[key].equip?'장비':({unit:'캐릭터',boost:'탑승',spell:'주문'})[card.kind])+` · 마나 ${d.cost}`+(miss?' · 아직 없음':` · ${grade}등급`),cx,y+ch-16,13,cw-20,miss?'#fda4af':gc.color,800);
+  fitText((SPELLS[key]&&SPELLS[key].equip?'장비':({unit:'캐릭터',boost:'탑승',spell:'주문',seal:'전설',charm:'효과'})[card.kind])+` · 마나 ${d.cost}`+(miss?' · 아직 없음':` · ${grade}등급`),cx,y+ch-16,13,cw-20,miss?'#fda4af':gc.color,800);
   textOutline=0;
 }
 function drawCardView(){
@@ -1961,9 +1999,9 @@ function drawCard(card,r,opt={}){
   ctx.beginPath();ctx.arc(x+12*k,y+12*k,10*k,0,Math.PI*2);ctx.fillStyle=afford?C.mana:'#64748b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#0d1226';ctx.stroke();
   text(String(d.cost),x+12*k,y+12.5*k,12*k,'#fff','center',800);
   gradeBadge(x+w-11*k,y+12*k,9*k,card.grade||'D');
-  text((SPELLS[card.key]&&SPELLS[card.key].equip?'장비':({unit:'유닛',boost:'탑승',spell:'주문',seal:'전설'})[card.kind]),x+w/2,y+12.5*k,10*k,'#0d1226','center',800);
+  text((SPELLS[card.key]&&SPELLS[card.key].equip?'장비':({unit:'유닛',boost:'탑승',spell:'주문',seal:'전설',charm:'효과'})[card.kind]),x+w/2,y+12.5*k,10*k,'#0d1226','center',800);
   textOutline=art(cardArtName(card))?Math.max(2,3*k):0;
-  fitText(d.name,x+w/2,y+37*k,13*k,w-6,card.kind==='unit'?C.ink:card.kind==='spell'?'#93c5fd':card.kind==='seal'?'#fca5a5':C.gold,800);
+  fitText(d.name,x+w/2,y+37*k,13*k,w-6,card.kind==='unit'?C.ink:card.kind==='spell'?'#93c5fd':card.kind==='seal'?'#fca5a5':card.kind==='charm'?'#a7f3d0':C.gold,800);
   cardLines(card).filter(Boolean).forEach((l,i)=>fitText(l,x+w/2,y+(55+i*14)*k,12*k,w-6,i===2?'#c7d2fe':C.ink,600));
   textOutline=0;
   ctx.restore();
@@ -1996,10 +2034,13 @@ function drawHand(){
   for(let i=0;i<CONFIG.MANA_MAX;i++){const f=Math.max(0,Math.min(1,G.mana-i));if(f>0){rr(mx+i*seg+1.5,my+2,(seg-3)*f,mh-4,4);ctx.fillStyle=f>=1?C.mana:'rgba(96,165,250,.55)';ctx.fill()}}
   ctx.fillStyle='#e0e7ff';ctx.fillRect(mx+seg*CONFIG.DRAW_COST-1,my-3,2,mh+6);
   text(`마나 ${Math.floor(G.mana)}`,mx+mw-6,my+mh/2+1,11,'#fff','right',800);
-  const sm=summonInfo(G);if(sm){const L=UNITS[sm.legend],k=0.5+0.5*Math.sin((G.t||0)*6),bw=GEO.W-24-118; // 소환할 수 있으면 마나 막대 자리에 전설 소환 버튼
+  const sm0=summonInfo(G),sm=sm0&&G.mana+1e-9>=CONFIG.LEGEND_MANA?sm0:null;
+  if(sm0&&!sm){ctx.fillStyle='#facc15';ctx.fillRect(mx+seg*CONFIG.LEGEND_MANA-1.5,my-5,3,mh+10);text(`전설 ${CONFIG.LEGEND_MANA}`,mx+seg*CONFIG.LEGEND_MANA,my-9,10,'#fde047','center',800)} // 부위가 다 모였지만 마나가 모자라면 8칸 자리에 금색 표시
+  if(sm){const L=UNITS[sm.legend],k=0.5+0.5*Math.sin((G.t||0)*6),bw=GEO.W-24-118; // 소환할 수 있으면 마나 막대 자리에 전설 소환 버튼
     rr(mx-2,my-12,bw+4,38,12);ctx.lineWidth=2.5;ctx.strokeStyle=`rgba(253,224,71,${0.5+0.5*k})`;ctx.stroke();
-    button('summon',mx,my-10,bw,34,`전설 소환 · ${L.name}`,{r:10,sz:13,fill:'#9a3412',color:'#fef3c7'})}
-  if(!sm&&sel!=null&&G.hand[sel]&&G.hand[sel].kind==='seal'){const bw=GEO.W-24-118;button('sealMana',mx,my-10,bw,34,`이 부위 → 마나 +${SEAL_MANA}`,{r:10,sz:13,fill:'#7f1d1d',color:'#fee2e2'})} // 봉인석만 마나로 바꿀 수 있음
+    button('summon',mx,my-10,bw,34,`전설 소환 · ${L.name} · 마나 ${CONFIG.LEGEND_MANA}`,{r:10,sz:13,fill:'#9a3412',color:'#fef3c7'})}
+  if(!sm&&sel!=null&&G.hand[sel]&&G.hand[sel].kind==='seal'){const bw=GEO.W-24-118;button('sealMana',mx,my-10,bw,34,`이 부위 → 마나 +${SEAL_MANA}`,{r:10,sz:13,fill:'#7f1d1d',color:'#fee2e2'})}
+  if(!sm&&sel!=null&&G.hand[sel]&&G.hand[sel].kind==='charm'){const bw=GEO.W-24-118;button('sealMana',mx,my-10,bw,34,`이 효과 카드 → 마나 +${CHARM_MANA}`,{r:10,sz:13,fill:'#134e4a',color:'#ccfbf1'})} // 봉인석만 마나로 바꿀 수 있음
   const why=drawBlock(G),open=!why||!!G.offer&&!why;
   if(!why){rr(GEO.W-114,my-12,104,38,12);ctx.lineWidth=2;ctx.strokeStyle='#c4b5fd';ctx.stroke()} // 뽑을 수 있으면 밝은 테두리(반짝이는 효과는 뺌)
   button('draw',GEO.W-112,my-10,100,34,`뽑기 · 마나 ${CONFIG.DRAW_COST}`,{r:10,sz:13,fill:!why?'#7c3aed':'#232c5a',color:!why?C.ink:C.mute});
@@ -2010,7 +2051,7 @@ function drawHand(){
     const r=Object.assign({},rs[i]);if(sel===i)r.y-=6;
     drawCard(c,r,{selected:sel===i});
   });
-  const tip=moveFrom!=null?'옮길 칸을 누르세요':sel!=null&&G.hand[sel]?(G.hand[sel].kind==='seal'?'세 부위 + 대장이면 전설 소환, 위 버튼으로 마나로 바꿀 수도':G.hand[sel].kind==='spell'?'필드를 눌러 주문을 써요':G.hand[sel].kind==='unit'?'빈 칸에 놓거나 캐릭터 위에 얹어요':'캐릭터 위에 얹어 강화해요'):'카드를 고르고 칸을 누르세요';
+  const tip=moveFrom!=null?'옮길 칸을 누르세요':sel!=null&&G.hand[sel]?(G.hand[sel].kind==='seal'?`세 부위 + 대장 + 마나 ${CONFIG.LEGEND_MANA}이면 전설 소환, 위 버튼으로 마나로 바꿀 수도`:G.hand[sel].kind==='charm'?'손에 들고 있으면 효과가 나요. 위 버튼으로 마나로 바꿀 수도':G.hand[sel].kind==='spell'?'필드를 눌러 주문을 써요':G.hand[sel].kind==='unit'?'빈 칸에 놓거나 캐릭터 위에 얹어요':'캐릭터 위에 얹어 강화해요'):'카드를 고르고 칸을 누르세요';
   text(tip,12,top+146,11,C.mute,'left',600);
 }
 
@@ -2343,6 +2384,7 @@ function drawEffects(){
   if(G.vulnT>0)list.push([`적 방어 반감 ${Math.ceil(G.vulnT)}초`,'#5eead4']);
   if(G.buffT>0)list.push([`아군 공격 x${G.buffMul} ${Math.ceil(G.buffT)}초`,'#fdba74']);
   if(G.perm&&G.perm.n)list.push([`장비 ${G.perm.n}장 · 공격 x${Math.round(G.perm.atkMul*100)/100}`+(G.perm.rateMul>1?` · 연사 x${Math.round(G.perm.rateMul*100)/100}`:"")+(G.perm.splashAdd?` · 범위 +${G.perm.splashAdd}`:""),"#fde047"]);
+  {const H=G.charm;if(H&&H.n){const p=[];if(H.rate>1)p.push('공속 x'+Math.round(H.rate*100)/100);if(H.atk>1)p.push('공격 x'+Math.round(H.atk*100)/100);if(H.melee>1)p.push('근접 x'+Math.round(H.melee*100)/100);if(H.ranged>1)p.push('원거리 x'+Math.round(H.ranged*100)/100);if(H.taken<1)p.push('피해 -'+Math.round((1-H.taken)*100)+'%');list.push([`효과 카드 ${H.n}장 · `+p.join(' · '),'#a7f3d0'])}}
   list.forEach(([t,c],i)=>{ctx.font=F(11,800);const w=ctx.measureText(t).width+16,x=8,y=HUD_H+8+i*24;rr(x,y,w,20,10);ctx.fillStyle='rgba(13,18,38,.85)';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=c;ctx.stroke();text(t,x+8,y+10.5,11,c,'left',800)});
 }
 function drawPhaseBar(){
