@@ -44,7 +44,7 @@ const CONFIG = {
   UNIT_DRAW_SCALE: 1.1,  // 우리 캐릭터 그림 크기 배율(보이는 크기만)
   MANA_MAX: 10,         // 마나 최대치
   MANA_START: 5,        // 시작 마나
-  MANA_PER_SEC: 0.55,   // 초당 차오르는 마나
+  MANA_PER_SEC: 0.6,    // 초당 차오르는 마나 (Dec 21: 카드 35장으로 늘며 0.55→0.6, 봇 승률 예전만큼)
   WAVE_CLEAR_MANA: 2,   // 웨이브를 막으면 받는 보너스 마나
   HAND_MAX: 5,          // 손패 최대 장수
   LEGEND_MANA: 8,       // 전설 소환에 드는 마나 (사용자 Dec 20: 너무 쉬워서 마나 8)
@@ -123,6 +123,13 @@ const UNITS = {
   gyroPilot: {name:'자이로 조종사', cost:3, hp:45, atk:6, rate:1.8, range:190, role:'back', color:'#0ea5e9', note:'빠른 연사'},
   runeSmith: {name:'룬 대장장이', cost:3, hp:110, atk:4, rate:0.8, range:75, role:'back', color:'#eab308', note:'주변 회복', heal:5},
   flamer:    {name:'화염방사병', cost:3, hp:100, atk:6, rate:1.2, range:115, role:'front', color:'#ea580c', note:'불길 범위', splash:28, poison:4},
+  // 새 캐릭터 2차 (종족마다 2종, 사용자 Dec 21 "이대로 만들어")
+  ogreBrute: {name:'오우거 투사', cost:5, hp:380, atk:18, rate:0.7, range:85,  role:'front', color:'#a3a35a', note:'넓게 휘두름', splash:30},
+  wolfRider: {name:'늑대 기수',   cost:3, hp:100, atk:12, rate:1.6, range:80,  role:'front', color:'#737373', note:'빠른 근접'},
+  unicornKnight:{name:'유니콘 기사', cost:4, hp:220, atk:10, rate:1.0, range:85, role:'front', color:'#f0abfc', note:'막고 회복', heal:4},
+  shadowAssassin:{name:'그림자 암살자', cost:3, hp:40, atk:16, rate:0.9, range:180, role:'back', color:'#7c3aed', note:'약한 적부터', weakest:true},
+  steamTank: {name:'증기 전차',   cost:5, hp:200, atk:22, rate:0.5, range:220, role:'back',  color:'#78716c', note:'관통 포탄', pierce:true},
+  bearRider: {name:'곰 기수',     cost:4, hp:300, atk:14, rate:0.9, range:80,  role:'front', color:'#92400e', note:'돌진 밀치기', push:14},
 };
 const isHero=k=>!!(UNITS[k]&&UNITS[k].hero);
 function heroSkill(key,grade){const s=UNITS[key].skill,m=gmul(grade),o=Object.assign({},s);for(const k of ['dmg','healAll'])if(s[k])o[k]=Math.round(s[k]*m);return o}
@@ -152,6 +159,10 @@ const BOOSTS = {
   starQuiver:{name:'별빛 화살통', cost:2, multiAdd:1, rangeAdd:30, color:'#fef9c3'},
   gearUp:    {name:'톱니 개조', cost:2, rateMul:1.3, rangeAdd:30, color:'#d97706'},
   runeShield:{name:'룬 방패',   cost:2, hpAdd:100, thornsAdd:0.5, target:'front', color:'#fcd34d'},
+  // 새 탑승 2차 (종족마다 1종)
+  warPaint:  {name:'전투 페인트', cost:2, atkMul:1.2, takenAdd:0.1, color:'#f43f5e'},
+  silverString:{name:'은빛 활시위', cost:2, rateMul:1.2, rangeAdd:20, color:'#e2e8f0'},
+  mithrilArmor:{name:'미스릴 갑옷', cost:2, hpAdd:50, guardAdd:0.15, target:'front', color:'#a5f3fc'},
 };
 
 // 주문 카드: 칸 없이 바로 쓰고 버린 더미로 감. point는 필드의 한 곳을 골라 쓰는 범위 주문, 나머지는 필드 전체
@@ -181,6 +192,13 @@ const SPELLS = {
   moonShield:{name:'달빛 보호막', cost:3, shield:8,  color:'#c7d2fe', note:'아군 피해 절반'},
   chainLightning:{name:'연쇄 번개', cost:4, chain:8, dmg:35, color:'#fde047', note:'8명 연쇄 공격'},
   stoneWall: {name:'돌 방벽',     cost:4, push:45, slowAll:3, dmg:10, color:'#a8a29e', note:'적 밀어내기·둔화'},
+  // 새 주문 2차 (종족마다 2종). ally: 내 캐릭터 위에 씀, lane: 누른 곳 세로 한 줄, random: 무작위 적
+  lastStand: {name:'최후의 저항', cost:5, undying:8, color:'#f59e0b', note:'아군이 안 쓰러짐'},
+  sacrifice: {name:'제물',       cost:2, ally:true, sacrifice:true, radius:90, color:'#991b1b', note:'아군 바쳐 폭발'},
+  timeFreeze:{name:'시간 정지',   cost:5, freeze:4, color:'#a5b4fc', note:'적 전체 멈춤'},
+  starfall:  {name:'별똥별',     cost:4, random:8, dmg:40, color:'#fde68a', note:'무작위 적 8명'},
+  mineCollapse:{name:'갱도 붕괴', cost:5, point:true, lane:true, radius:34, dmg:85, color:'#78716c', note:'세로 한 줄 적 전부'},
+  giant:     {name:'거대화',     cost:4, ally:true, giant:{mul:2,dur:10}, color:'#fb923c', note:'아군 1명 2배'},
 };
 
 // 종족: 카드 25종. deck 값 1 = 처음부터 가방에 있는 20종, 0 = 뽑기·조각 상점에서만 나오는 5종. 고유 능력, 상성(aff: 강한 적·약한 적 종류)
@@ -189,17 +207,17 @@ const RACES = {
           passive:'탑승 3장까지, 유닛 탑승 효과 70%', rules:{MAX_RIDE:3, RIDE_SHARE:0.7},
           aff:{strong:'언데드', weak:'야수'},
           starter:{S:'berserk', A:'shaman', B:'javelin', C:'orcGrunt'},
-          deck:{urga:1,orcGrunt:1,wolf:1,javelin:1,berserk:1,shaman:1,troll:1,boarRider:1,slinger:1,goblinBomber:1,bloodDrummer:1,spiderRider:1,warChief:0, warDrum:1,frenzy:1,hide:1,firePot:1,ironTusk:0,rageMask:0, quake:1,fearDrum:1,bloodRage:1,bloodBlade:1,warHorn:0,bloodFeast:0, partBoarTusk:0,partBoarCrown:0,partBoarHeart:0, warBanner:0,bloodTotem:0}},
+          deck:{urga:1,orcGrunt:1,wolf:1,javelin:1,berserk:1,shaman:1,troll:1,boarRider:1,slinger:1,goblinBomber:1,bloodDrummer:1,spiderRider:1,warChief:0, warDrum:1,frenzy:1,hide:1,firePot:1,ironTusk:0,rageMask:0, quake:1,fearDrum:1,bloodRage:1,bloodBlade:1,warHorn:0,bloodFeast:0, partBoarTusk:0,partBoarCrown:0,partBoarHeart:0, warBanner:0,bloodTotem:0, ogreBrute:1,wolfRider:1,warPaint:1,lastStand:1,sacrifice:1,skullCrown:1,lootPouch:1,luckyCoin:1}},
   elf:   {name:'엘프',   color:'#5eead4', style:'멀리서 빠르게 쏘는 원거리형',
           passive:'공격 속도 +20%', rateMul:1.2,
           aff:{strong:'야수', weak:'거인'},
           starter:{S:'elfArcher', A:'rapid', B:'frostMage', C:'warden'},
-          deck:{seril:1,elfArcher:1,frostMage:1,rapid:1,warden:1,venomArch:1,hawkRider:1,bladeDancer:1,moonPriestess:1,thornDruid:1,treant:1,longbow:0, hawkEye:1,windBless:1,volley:1,venom:1,moonArrow:1,leafCloak:0,starQuiver:0, arrowRain:1,exposeWeak:1,frostStorm:1,fireArrow:1,entangle:0,moonShield:0, partDragonWing:0,partDragonClaw:0,partDragonEye:0, hawkFeather:0,moonCharm:0}},
+          deck:{seril:1,elfArcher:1,frostMage:1,rapid:1,warden:1,venomArch:1,hawkRider:1,bladeDancer:1,moonPriestess:1,thornDruid:1,treant:1,longbow:0, hawkEye:1,windBless:1,volley:1,venom:1,moonArrow:1,leafCloak:0,starQuiver:0, arrowRain:1,exposeWeak:1,frostStorm:1,fireArrow:1,entangle:0,moonShield:0, partDragonWing:0,partDragonClaw:0,partDragonEye:0, hawkFeather:0,moonCharm:0, unicornKnight:1,shadowAssassin:1,silverString:1,timeFreeze:1,starfall:1,lifeSeed:1,windPlume:1,starTear:1}},
   dwarf: {name:'드워프', color:'#f59e0b', style:'느리지만 단단히 버티는 방어형',
           passive:'캐릭터 체력 +30%, 시작 마나 +2', hpMul:1.3, rules:{MANA_START:7},
           aff:{strong:'거인', weak:'언데드'},
           starter:{S:'hammer', A:'crossbow', B:'axe', C:'shieldDw'},
-          deck:{bordan:1,shieldDw:1,axe:1,runePriest:1,crossbow:1,hammer:1,miner:1,gyroPilot:1,runeSmith:1,flamer:1,cannoneer:1,ironGolem:0, steel:1,spikes:1,rune:1,warCry:1,scope:1,gearUp:0,runeShield:0, powderKeg:1,cannonVolley:1,earthBless:1,thunderAxe:1,chainLightning:0,stoneWall:0, partGiantCore:0,partGiantHammer:0,partGiantHelm:0, guardRune:0,forgeEmber:0}},
+          deck:{bordan:1,shieldDw:1,axe:1,runePriest:1,crossbow:1,hammer:1,miner:1,gyroPilot:1,runeSmith:1,flamer:1,cannoneer:1,ironGolem:0, steel:1,spikes:1,rune:1,warCry:1,scope:1,gearUp:0,runeShield:0, powderKeg:1,cannonVolley:1,earthBless:1,thunderAxe:1,chainLightning:0,stoneWall:0, partGiantCore:0,partGiantHammer:0,partGiantHelm:0, guardRune:0,forgeEmber:0, steamTank:1,bearRider:1,mithrilArmor:1,mineCollapse:1,giant:1,beerKeg:1,veinMap:1,shieldBanner:1}},
 };
 const RACE_ORDER=['orc','elf','dwarf'];
 
@@ -367,19 +385,34 @@ const CHARMS={
   moonCharm:  {name:'달빛 부적',  race:'elf',   cost:0, guard:0.2,  color:'#c7d2fe', note:'받는 피해 감소'},
   guardRune:  {name:'수호 룬석',  race:'dwarf', cost:0, guard:0.3,  color:'#60a5fa', note:'받는 피해 감소'},
   forgeEmber: {name:'대장간 불씨',race:'dwarf', cost:0, atk:1.15,   color:'#f97316', note:'공격력'},
+  // 새 효과 카드 2차 (종족마다 3종)
+  skullCrown: {name:'해골 왕관',   race:'orc',   cost:0, hp:1.15,      color:'#e5e7eb', note:'아군 체력'},
+  lootPouch:  {name:'약탈자 주머니',race:'orc',  cost:0, mana:1.15,    color:'#ca8a04', note:'마나 속도'},
+  luckyCoin:  {name:'행운 동전',   race:'orc',   cost:0, killMana:0.1, color:'#facc15', note:'처치 시 마나'},
+  lifeSeed:   {name:'생명의 씨앗', race:'elf',   cost:0, regen:0.01,   color:'#4ade80', note:'계속 회복'},
+  windPlume:  {name:'바람의 깃',   race:'elf',   cost:0, range:1.15,   color:'#bae6fd', note:'사거리'},
+  starTear:   {name:'별의 눈물',   race:'elf',   cost:0, spell:1.25,   color:'#c4b5fd', note:'주문 피해'},
+  beerKeg:    {name:'맥주통',      race:'dwarf', cost:0, rate:1.1,     color:'#d97706', note:'공격 속도'},
+  veinMap:    {name:'광맥 지도',   race:'dwarf', cost:0, mana:1.15,    color:'#fbbf24', note:'마나 속도'},
+  shieldBanner:{name:'방패벽 깃발',race:'dwarf', cost:0, front:0.25,   color:'#60a5fa', note:'앞줄 피해 감소'},
 };
 const CHARM_MANA=1;
 const isCharm=k=>!!CHARMS[k];
 const raceCharms=r=>Object.keys(CHARMS).filter(k=>CHARMS[k].race===r);
+const CHARM_MULS=['rate','atk','melee','ranged','hp','mana','range','spell'];
 function charmEff(key,grade){const b=CHARMS[key],m=gmul(grade),o={};
-  for(const k of ['rate','atk','melee','ranged'])if(b[k])o[k]=Math.round((1+(b[k]-1)*m)*100)/100;
-  if(b.guard)o.guard=Math.min(0.5,Math.round(b.guard*m*100)/100);return o}
+  for(const k of CHARM_MULS)if(b[k])o[k]=Math.round((1+(b[k]-1)*m)*100)/100;
+  if(b.guard)o.guard=Math.min(0.5,Math.round(b.guard*m*100)/100);
+  if(b.front)o.front=Math.min(0.5,Math.round(b.front*m*100)/100);
+  if(b.killMana)o.killMana=Math.min(0.3,Math.round(b.killMana*m*1000)/1000);
+  if(b.regen)o.regen=Math.round(b.regen*m*1000)/1000;return o}
 function charmLines(key,grade){const e=charmEff(key,grade),x=v=>'x'+v;
-  return['손에 들고 있으면',e.rate?'공격 속도 '+x(e.rate):e.atk?'공격력 '+x(e.atk):e.melee?'근접 공격 '+x(e.melee):e.ranged?'원거리 공격 '+x(e.ranged):'받는 피해 -'+Math.round(e.guard*100)+'%','칸에 안 놓음']}
+  const pc=v=>Math.round(v*100)+'%';
+  return['손에 들고 있으면',e.rate?'공격 속도 '+x(e.rate):e.atk?'공격력 '+x(e.atk):e.melee?'근접 공격 '+x(e.melee):e.ranged?'원거리 공격 '+x(e.ranged):e.hp?'아군 체력 '+x(e.hp):e.mana?'마나 속도 '+x(e.mana):e.range?'사거리 '+x(e.range):e.spell?'주문 피해 '+x(e.spell):e.killMana?'처치 '+pc(e.killMana)+' 마나+1':e.regen?'초당 '+(Math.round(e.regen*1000)/10)+'% 회복':e.front?'앞줄 피해 -'+pc(e.front):'받는 피해 -'+pc(e.guard),'칸에 안 놓음']}
 // 지금 손에 든 효과 카드를 모두 합침
-function handCharms(G){const o={rate:1,atk:1,melee:1,ranged:1,taken:1,n:0};
-  for(const c of G.hand||[])if(c&&c.kind==='charm'){const e=charmEff(c.key,c.grade);o.n++;for(const k of ['rate','atk','melee','ranged'])if(e[k])o[k]*=e[k];if(e.guard)o.taken*=1-e.guard}
-  o.taken=Math.max(0.4,o.taken);return o}
+function handCharms(G){const o={rate:1,atk:1,melee:1,ranged:1,hp:1,mana:1,range:1,spell:1,taken:1,front:1,killMana:0,regen:0,n:0};
+  for(const c of G.hand||[])if(c&&c.kind==='charm'){const e=charmEff(c.key,c.grade);o.n++;for(const k of CHARM_MULS)if(e[k])o[k]*=e[k];if(e.guard)o.taken*=1-e.guard;if(e.front)o.front*=1-e.front;if(e.killMana)o.killMana+=e.killMana;if(e.regen)o.regen+=e.regen}
+  o.taken=Math.max(0.4,o.taken);o.front=Math.max(0.4,o.front);o.killMana=Math.min(0.5,o.killMana);for(const k of CHARM_MULS)o[k]=Math.round(o[k]*1000)/1000;return o}
 const isSeal=k=>!!SEALS[k];
 const raceSeals=r=>Object.keys(SEALS).filter(k=>SEALS[k].race===r);
 function kindOf(k){return UNITS[k]?'unit':BOOSTS[k]?'boost':SEALS[k]?'seal':CHARMS[k]?'charm':'spell'}
@@ -423,10 +456,15 @@ function boostEff(key,grade){
   for(const k of ['rangeAdd','hpAdd','poisonAdd','splashAdd'])if(b[k])o[k]=Math.round(b[k]*m);
   if(b.thornsAdd)o.thornsAdd=Math.round(b.thornsAdd*m*100)/100;
   if(b.multiAdd)o.multiAdd=Math.max(1,Math.round(b.multiAdd*m));
+  if(b.takenAdd)o.takenAdd=b.takenAdd; // 대가(받는 피해 증가)는 등급과 상관없이 그대로
+  if(b.guardAdd)o.guardAdd=Math.min(0.3,Math.round(b.guardAdd*m*100)/100);
   return o;
 }
 function boostLines(key,grade){
   const e=boostEff(key,grade),x=v=>'x'+(Math.round(v*100)/100);
+  if(e.takenAdd)return['공격력 '+x(e.atkMul),'받는 피해 +'+Math.round(e.takenAdd*100)+'%'];
+  if(e.guardAdd)return['체력 +'+sv(e.hpAdd||0),'받는 피해 -'+Math.round(e.guardAdd*100)+'%'];
+  if(e.rateMul&&e.rangeAdd)return['공격 속도 '+x(e.rateMul),'사거리 +'+e.rangeAdd];
   if(e.atkMul)return['공격력',x(e.atkMul)];
   if(e.rateMul)return['공격 속도',x(e.rateMul)];
   if(e.rangeAdd)return['사거리','+'+e.rangeAdd];
@@ -443,14 +481,21 @@ function spellEff(key,grade){
   for(const k of ['weaken','vuln','freeze'])if(b[k])o[k]=Math.round(b[k]*m*10)/10;
   if(b.buff)o.buff={mul:Math.round((1+(b.buff.mul-1)*m)*100)/100,dur:b.buff.dur};
   if(b.healAll)o.healAll=Math.round(b.healAll*m);
-  for(const k of ['mana','push','chain','shield','slowAll'])if(b[k])o[k]=k==='chain'?b[k]:Math.round(b[k]*m*10)/10;
+  for(const k of ['mana','push','chain','shield','slowAll','undying'])if(b[k])o[k]=k==='chain'?b[k]:Math.round(b[k]*m*10)/10;
+  if(b.random)o.random=b.random;if(b.ally)o.ally=true;if(b.lane)o.lane=true;if(b.sacrifice)o.sacrifice=Math.round(m*100)/100;
+  if(b.giant)o.giant={mul:b.giant.mul,dur:Math.round(b.giant.dur*m*10)/10};
   if(b.equip){const q=b.equip;o.equip={};if(q.atkMul)o.equip.atkMul=Math.round((1+(q.atkMul-1)*m)*100)/100;if(q.rateMul)o.equip.rateMul=Math.round((1+(q.rateMul-1)*m)*100)/100;if(q.splashAdd)o.equip.splashAdd=Math.round(q.splashAdd*m);if(q.poisonAdd)o.equip.poisonAdd=Math.round(q.poisonAdd*m)}
   return o;
 }
 function spellLines(key,grade){
   const e=spellEff(key,grade),l=[];
   if(e.freeze)l.push(`${e.freeze}초 얼림`);
-  if(e.dmg)l.push(e.point?`범위 피해 ${sv(e.dmg)}`:`전체 피해 ${sv(e.dmg)}`);
+  if(e.undying)l.push('아군 안 쓰러짐',`${e.undying}초`);
+  if(e.sacrifice)l.push('아군 1명 바침','남은 체력만큼',`주변 피해`);
+  if(e.giant)l.push('아군 1명',`체력·공격 x${e.giant.mul}`,`${e.giant.dur}초`);
+  if(e.random&&e.dmg)l.push(`무작위 적 ${e.random}명`,`피해 ${sv(e.dmg)}`);
+  else if(e.lane&&e.dmg)l.push('세로 한 줄 전부',`피해 ${sv(e.dmg)}`);
+  else if(e.dmg)l.push(e.point?`범위 피해 ${sv(e.dmg)}`:`전체 피해 ${sv(e.dmg)}`);
   if(e.weaken)l.push('적 공격 반감',`${e.weaken}초`);
   if(e.vuln)l.push('받는 피해 1.5배',`${e.vuln}초`);
   if(e.buff)l.push(`아군 공격 x${e.buff.mul}`,`${e.buff.dur}초`);
@@ -473,6 +518,9 @@ function cardDetail(card){
     if(e.rate)L.push(`공격 속도 ${x(e.rate)}`);if(e.atk)L.push(`공격력 ${x(e.atk)}`);
     if(e.melee)L.push(`근접 캐릭터(사거리 120 이하) 공격력 ${x(e.melee)}`);if(e.ranged)L.push(`원거리 캐릭터(사거리 120 넘음) 공격력 ${x(e.ranged)}`);
     if(e.guard)L.push(`내 캐릭터가 받는 피해 -${pct(e.guard)}`+(e.guard>=0.5?' (반감)':''));
+    if(e.hp)L.push(`내 캐릭터 최대 체력 ${x(e.hp)}`);if(e.mana)L.push(`마나가 차는 속도 ${x(e.mana)}`);if(e.range)L.push(`내 캐릭터 사거리 ${x(e.range)}`);
+    if(e.spell)L.push(`주문 피해 ${x(e.spell)}`);if(e.killMana)L.push(`적을 쓰러뜨릴 때 ${pct(e.killMana)} 확률로 마나 +1`);
+    if(e.regen)L.push(`내 캐릭터가 1초마다 최대 체력의 ${Math.round(e.regen*1000)/10}%씩 회복`);if(e.front)L.push(`앞줄 캐릭터가 받는 피해 -${pct(e.front)}`);
     L.push('손 한 칸을 차지해요. 여러 장 들면 겹쳐요(받는 피해는 최대 60%까지 줄어요).');
     L.push(`필요 없으면 손에서 마나 ${CHARM_MANA}로 바꿀 수 있어요.`);
   }else if(card.kind==='unit'){
@@ -487,6 +535,9 @@ function cardDetail(card){
     if(b.slow)L.push(`맞은 적을 ${pct(b.slow)} 느리게 해요(2초).`);
     if(b.poison)L.push(`맞은 적에게 3초 동안 초당 ${sv(b.poison)} 독 피해.`);
     if(b.heal)L.push(`주변 아군을 1초마다 ${sv(b.heal)}씩 회복해요.`);
+    if(b.weakest)L.push('사거리 안에서 체력이 가장 적은 적부터 노려요.');
+    if(b.pierce)L.push('포탄이 맞은 적 뒤로 꿰뚫어, 같은 줄 뒤쪽 적에게도 피해를 줘요.');
+    if(b.push)L.push(`때린 적을 ${b.push}만큼 밀쳐내요(보스는 안 밀려요).`);
     if(!b.hero)L.push('다른 캐릭터 위에 탑승시키면 이 카드의 공격력·체력 일부(오크 70%, 다른 종족 50%)와 특기를 얹어 줘요.');
   }else if(card.kind==='boost'){
     const b=BOOSTS[card.key],e=boostEff(card.key,g);
@@ -499,14 +550,19 @@ function cardDetail(card){
     if(e.multiAdd)L.push(`한 번에 ${e.multiAdd}명 더 공격`);
     if(e.poisonAdd)L.push(`독 피해 초당 +${sv(e.poisonAdd)}`);
     if(e.splashAdd)L.push(`범위 피해 +${e.splashAdd}`);
+    if(e.takenAdd)L.push(`대신 이 캐릭터가 받는 피해 +${pct(e.takenAdd)}`);
+    if(e.guardAdd)L.push(`이 캐릭터가 받는 피해 -${pct(e.guardAdd)}`);
     if(b.target==='front')L.push('앞줄에서 버티는 캐릭터에게 잘 어울려요.');
   }else{
     const b=SPELLS[card.key],e=spellEff(card.key,g);
     if(e.equip){const q=e.equip;L.push('특수 장비: 내면 이번 판이 끝날 때까지 내 캐릭터 전체에 적용돼요(여러 장 내면 겹쳐요).');
       if(q.atkMul)L.push(`공격력 ${x(q.atkMul)}`);if(q.rateMul)L.push(`공격 속도 ${x(q.rateMul)}`);if(q.splashAdd)L.push(`범위 피해 +${q.splashAdd}`);if(q.poisonAdd)L.push(`독 피해 초당 +${sv(q.poisonAdd)}`)}
     else{
-      L.push(e.point?`주문: 필드에서 누른 곳 반경 ${e.radius}에 써요.`:b.chain?'주문: 방어선에 가까운 적부터 번개가 이어져요.':'주문: 필드를 누르면 바로 써요.');
-      if(e.dmg)L.push(`${e.chain?`적 ${e.chain}명에게 `:e.point?'범위 안 적에게 ':'적 전체에 '}${sv(e.dmg)} 피해`);
+      L.push(e.ally?'주문: 내 캐릭터 위에 놓아 써요.':e.lane?'주문: 필드에서 누른 곳의 세로 한 줄 전체에 써요.':e.point?`주문: 필드에서 누른 곳 반경 ${e.radius}에 써요.`:b.chain?'주문: 방어선에 가까운 적부터 번개가 이어져요.':e.random?'주문: 필드를 누르면 무작위 적에게 떨어져요.':'주문: 필드를 누르면 바로 써요.');
+      if(e.dmg)L.push(`${e.chain?`적 ${e.chain}명에게 `:e.random?`무작위 적 ${e.random}명에게 `:e.lane?'그 줄의 적 모두에게 ':e.point?'범위 안 적에게 ':'적 전체에 '}${sv(e.dmg)} 피해`);
+      if(e.undying)L.push(`${e.undying}초 동안 내 캐릭터 체력이 1 아래로 안 떨어져요.`);
+      if(e.sacrifice)L.push(`고른 캐릭터를 바치고, 남은 체력${e.sacrifice!==1?'의 '+x(e.sacrifice):'만큼'} 둘레 ${b.radius} 범위 적에게 피해를 줘요(전설은 못 바쳐요).`);
+      if(e.giant)L.push(`고른 캐릭터가 ${e.giant.dur}초 동안 커져서 체력·공격력 x${e.giant.mul}`);
       if(e.freeze)L.push(`${e.freeze}초 동안 꼼짝 못 하게 해요.`);
       if(e.weaken)L.push(`${e.weaken}초 동안 적 공격력 절반`);
       if(e.vuln)L.push(`${e.vuln}초 동안 적이 받는 피해 1.5배(방어력 반감)`);
@@ -715,9 +771,15 @@ function castSpell(G,hi,x,y){
   if(!card||card.kind!=='spell')return{ok:false,msg:'주문 카드가 아니에요'};
   const chk=checkPlay(G,card,0,0);if(!chk.ok)return chk;
   const e=spellEff(card.key,card.grade),d=SPELLS[card.key];
-  G.mana-=d.cost;G.hand[hi]=null;G.discard.push(card);G.stats.spells=(G.stats.spells||0)+1;
   const tx=Math.max(0,Math.min(GEO.W,x??GEO.W/2)),ty=Math.max(0,Math.min(GEO.LINE_Y,y??GEO.FIELD_H/2));
-  let targets=G.enemies.filter(en=>!en.dead&&(!e.point||Math.hypot(en.x-tx,en.y-ty)<=e.radius+en.r));
+  let ally=null; // 내 캐릭터 위에 쓰는 주문: 누른 곳에 가장 가까운 캐릭터
+  if(e.ally){for(const u of G.units){if(u.dead||(e.sacrifice&&UNITS[u.key].legend))continue;const dx=Math.abs(u.x-tx),dy=Math.abs(u.y-ty);if(dx<=GEO.CELL_W*0.6&&dy<=GEO.CELL_H*0.6&&(!ally||dx+dy<Math.abs(ally.x-tx)+Math.abs(ally.y-ty)))ally=u}
+    if(!ally)return{ok:false,msg:e.sacrifice?'바칠 내 캐릭터 위에 놓아 주세요':'내 캐릭터 위에 놓아 주세요'}}
+  G.mana-=d.cost;G.hand[hi]=null;G.discard.push(card);G.stats.spells=(G.stats.spells||0)+1;
+  const SPM=handCharms(G).spell; // 별의 눈물: 주문 피해 업
+  if(e.dmg)e.dmg*=SPM;
+  let targets=G.enemies.filter(en=>!en.dead&&(!e.point||(e.lane?Math.abs(en.x-tx)<=e.radius+en.r&&en.y>-10:Math.hypot(en.x-tx,en.y-ty)<=e.radius+en.r)));
+  if(e.random){targets=shuffle(targets.filter(en=>en.y>-10),G.rng).slice(0,e.random);for(const en of targets)G.events.push({k:'star',x:en.x,y:en.y})}
   if(e.chain){targets=targets.filter(en=>en.y>-10).sort((a,b)=>b.y-a.y).slice(0,e.chain);let px=GEO.W/2,py=GEO.GRID_Y;for(const en of targets){G.events.push({k:'zap',x0:px,y0:py,x1:en.x,y1:en.y,color:'#fef08a'});px=en.x;py=en.y}}
   if(e.freeze)for(const en of targets)en.freezeT=Math.max(en.freezeT||0,e.freeze);
   if(e.dmg)for(const en of targets)damageEnemy(G,en,e.dmg);
@@ -727,10 +789,17 @@ function castSpell(G,hi,x,y){
   if(e.push)for(const en of targets)if(!en.dead)en.y=Math.max(-20,en.y-e.push);
   if(e.slowAll)for(const en of targets)if(!en.dead){en.slowT=Math.max(en.slowT,e.slowAll);en.slowF=Math.min(en.slowF,0.6)}
   if(e.vuln)G.vulnT=Math.max(G.vulnT||0,e.vuln);
+  if(e.undying){G.undyingT=Math.max(G.undyingT||0,e.undying);for(const u of G.units)if(!u.dead)G.events.push({k:'ride',uid:u.id,x:u.x,y:u.y,color:d.color})}
+  let px=tx,py=ty,pr=e.radius;
+  if(e.sacrifice){const u=ally,dmg=Math.max(0,u.hp)*e.sacrifice*SPM;px=u.x;py=u.y;
+    u.dead=true;G.stats.sacrificed=(G.stats.sacrificed||0)+1;G.discard.push(u.card);G.discard.push(...u.riders);G.events.push({k:'unitDie',x:u.x,y:u.y,color:UNITS[u.key].color});
+    targets=G.enemies.filter(en=>!en.dead&&Math.hypot(en.x-u.x,en.y-u.y)<=e.radius+en.r);for(const en of targets)damageEnemy(G,en,dmg);
+    G.events.push({k:'boom',x:u.x,y:u.y,r:e.radius,color:d.color});G.events.push({k:'shake'})}
+  if(e.giant){const u=ally;u.giantT=e.giant.dur;u.giantMul=e.giant.mul;recompute(G,u,false);px=u.x;py=u.y;pr=40;G.events.push({k:'ride',uid:u.id,x:u.x,y:u.y,color:d.color})}
   if(e.buff){G.buffT=e.buff.dur;G.buffMul=e.buff.mul}
   if(e.healAll)for(const u of G.units){u.hp=Math.min(u.maxHp,u.hp+e.healAll);G.events.push({k:'heal',x:u.x,y:u.y})}
   if(e.equip){const P=G.perm,q=e.equip;P.atkMul*=q.atkMul||1;P.rateMul*=q.rateMul||1;P.splashAdd+=q.splashAdd||0;P.poisonAdd+=q.poisonAdd||0;P.n++;P.names.push(d.name);for(const u of G.units)if(!u.dead){recompute(G,u,false);G.events.push({k:'ride',uid:u.id,x:u.x,y:u.y,color:d.color})}}
-  G.events.push({k:'spell',key:card.key,name:d.name,color:d.color,point:e.point,x:tx,y:ty,r:e.radius,hits:targets.length});
+  G.events.push({k:'spell',key:card.key,name:d.name,color:d.color,point:e.point||!!ally,lane:!!e.lane,x:px,y:py,r:pr,hits:targets.length});
   return{ok:true,mode:'spell'};
 }
 function playCard(G,hi,col,row){
@@ -803,7 +872,7 @@ function moveUnit(G,uid,col,row){
 // 기본 능력치 + 탑승 카드 + 종족 능력으로 능력치를 다시 계산
 function recompute(G,u,healFull){
   const b=UNITS[u.key],share=rule(G,'RIDE_SHARE'),bs=unitStats(u.key,u.card.mul||u.card.grade);
-  let atk=bs.atk,hp=bs.hp,rate=b.rate,range=b.range,am=1,rm=1,ra=0,ha=0;
+  let atk=bs.atk,hp=bs.hp,rate=b.rate,range=b.range,am=1,rm=1,ra=0,ha=0,tm=1;
   const sp={splash:b.splash||0,slow:b.slow||0,multi:b.multi||1,heal:b.heal||0,thorns:b.thorns||0,poison:b.poison||0};
   for(const c of u.riders){
     if(c.kind==='unit'){
@@ -813,15 +882,17 @@ function recompute(G,u,healFull){
     }else{
       const r=boostEff(c.key,c.grade);if(r.atkMul)am*=r.atkMul;if(r.rateMul)rm*=r.rateMul;if(r.rangeAdd)ra+=r.rangeAdd;if(r.hpAdd)ha+=r.hpAdd;
       if(r.multiAdd)sp.multi+=r.multiAdd;if(r.poisonAdd)sp.poison+=r.poisonAdd;if(r.splashAdd)sp.splash+=r.splashAdd;if(r.thornsAdd)sp.thorns+=r.thornsAdd;
+      if(r.takenAdd)tm*=1+r.takenAdd;if(r.guardAdd)tm*=1-r.guardAdd;
     }
   }
   const oldMax=u.maxHp;
   const P=G.perm||{atkMul:1,rateMul:1,splashAdd:0,poisonAdd:0};
   if(P.splashAdd)sp.splash+=P.splashAdd;if(P.poisonAdd)sp.poison+=P.poisonAdd;
-  u.atk=Math.round(atk*am*P.atkMul*10)/10;u.rate=rate*rm*P.rateMul*(G.race.rateMul||1);u.range=range+ra;
-  u.maxHp=Math.round((hp+ha)*(G.race.hpMul||1));
-  Object.assign(u,sp);
-  u.hp=healFull?u.maxHp:Math.min(u.maxHp,u.hp+(u.maxHp-oldMax));
+  const gm=u.giantT>0?(u.giantMul||2):1,chp=(G.charm&&G.charm.hp)||1; // 거대화 주문, 해골 왕관(손에 든 효과 카드)
+  u.atk=Math.round(atk*am*P.atkMul*gm*10)/10;u.rate=rate*rm*P.rateMul*(G.race.rateMul||1);u.range=range+ra;
+  u.maxHp=Math.round((hp+ha)*(G.race.hpMul||1)*gm*chp);
+  Object.assign(u,sp);u.takenMul=tm;u.pierce=!!b.pierce;u.push=b.push||0;u.weakest=!!b.weakest;
+  u.hp=healFull?u.maxHp:Math.max(1,Math.min(u.maxHp,u.hp+(u.maxHp-oldMax)));
 }
 
 function beginWave(G){
@@ -873,7 +944,8 @@ function heroCast(G,u){
 }
 function affMul(G,e){const t=ENEMIES[e.type].tribe,a=G.race.aff;if(!a)return 1;return t===a.strong?1+CONFIG.AFFINITY:t===a.weak?1-CONFIG.AFFINITY:1}
 function hurtUnit(G,u,dmg){
-  if(u.dead)return;u.hp-=dmg*(G.shieldT>0?0.5:1)*(G.charm?G.charm.taken:1);u.flash=0.15;
+  if(u.dead)return;const CH=G.charm;u.hp-=dmg*(G.shieldT>0?0.5:1)*(CH?CH.taken*(UNITS[u.key].role==='front'?CH.front:1):1)*(u.takenMul||1);u.flash=0.15;
+  if(u.hp<1&&G.undyingT>0)u.hp=1; // 최후의 저항: 체력 1 아래로 안 떨어짐
   if(u.hp<=0){u.dead=true;G.stats.unitsLost++;if(!UNITS[u.key].legend)G.discard.push(u.card);G.discard.push(...u.riders);G.events.push({k:'unitDie',x:u.x,y:u.y,color:UNITS[u.key].color})}
 }
 // 부하·분열: 지정한 자리에 적을 냄 (길을 따라가는 자리 off는 x에서 거꾸로 셈)
@@ -884,13 +956,13 @@ function damageEnemy(G,e,dmg){
   const dealt=dmg*(G.vulnT>0?1.5:(1-(d.armor||0)))*affMul(G,e)*(e.shT>0?1-d.shieldPhase.red:1);e.hp-=dealt;e.hitT=0.12;if(dealt>0)G.events.push({k:'dmg',id:e.id,x:e.x,y:e.y-e.r*0.6,n:dealt,boss:!!d.boss}); // 피해 숫자용(실제로 깎인 양) // 방어력 반감 주문이 걸리면 갑옷 무시 + 1.5배, 보호막 중엔 피해가 크게 줆
   if(e.hp<=0&&d.revive&&!e.revived){e.revived=true;e.hp=e.maxHp*d.revive.hp;e.freezeT=0;G.events.push({k:'erevive',x:e.x,y:e.y,r:e.r});return}
   if(e.hp<=0&&d.split&&!e.child){for(let k=0;k<d.split.n;k++){const c=spawnAt(G,e.type,e.x+(k?1:-1)*18,e.y-6);c.child=true;c.hp=c.maxHp=Math.round(e.maxHp*d.split.hp);c.r=Math.round(e.r*0.72);c.life=Math.max(1,Math.round(e.life/2))}G.events.push({k:'esplit',x:e.x,y:e.y})}
-  if(e.hp<=0){e.dead=true;G.stats.kills++;if(ENEMIES[e.type].boss&&!ENEMIES[e.type].mid)G.stats.bossKilled=true;G.events.push({k:'kill',type:e.type,size:e.r,x:e.x,y:e.y,color:ENEMIES[e.type].color,boss:!!ENEMIES[e.type].boss})}
+  if(e.hp<=0){e.dead=true;G.stats.kills++;if(G.charm&&G.charm.killMana>0&&G.rng()<G.charm.killMana){G.mana=Math.min(CONFIG.MANA_MAX,G.mana+1);G.events.push({k:'coinMana',x:e.x,y:e.y})} /* 행운 동전 */if(ENEMIES[e.type].boss&&!ENEMIES[e.type].mid)G.stats.bossKilled=true;G.events.push({k:'kill',type:e.type,size:e.r,x:e.x,y:e.y,color:ENEMIES[e.type].color,boss:!!ENEMIES[e.type].boss})}
 }
 
 function update(G,dt){
   if(G.phase==='won'||G.phase==='lost')return;
   G.t+=dt;
-  G.mana=Math.min(CONFIG.MANA_MAX,G.mana+CONFIG.MANA_PER_SEC*dt);
+  G.mana=Math.min(CONFIG.MANA_MAX,G.mana+CONFIG.MANA_PER_SEC*dt*(G.charm?G.charm.mana:1)); // 약탈자 주머니·광맥 지도
 
   if(G.phase==='ready'||G.phase==='break'){G.phaseT-=dt;if(G.phaseT<=0)beginWave(G)}
   if(G.phase==='wave'){
@@ -898,8 +970,11 @@ function update(G,dt){
     while(G.queue.length&&G.queue[0].at<=G.waveT){const s=G.queue.shift();spawn(G,s.type,s.k)}
   }
 
-  for(const k of ['weakT','vulnT','buffT','shieldT'])if(G[k]>0)G[k]=Math.max(0,G[k]-dt);
+  for(const k of ['weakT','vulnT','buffT','shieldT','undyingT'])if(G[k]>0)G[k]=Math.max(0,G[k]-dt);
   G.charm=handCharms(G); // 손에 든 효과 카드
+  if(G.charm.hp!==(G.charmHp||1)){G.charmHp=G.charm.hp;for(const u of G.units)if(!u.dead)recompute(G,u,false)} // 해골 왕관을 들거나 내면 체력 다시 계산
+  for(const u of G.units)if(u.giantT>0){u.giantT-=dt;if(u.giantT<=0){u.giantT=0;recompute(G,u,false)}} // 거대화 끝
+  if(G.charm.regen>0){G.regenT=(G.regenT||0)+dt;if(G.regenT>=1){G.regenT-=1;for(const u of G.units)if(!u.dead&&u.hp<u.maxHp){u.hp=Math.min(u.maxHp,u.hp+u.maxHp*G.charm.regen);if(G.rng()<0.3)G.events.push({k:'heal',x:u.x,y:u.y})}}} // 생명의 씨앗
   // 캐릭터: 회복과 공격
   for(const u of G.units){
     u.flash=Math.max(0,u.flash-dt);
@@ -911,13 +986,13 @@ function update(G,dt){
     if(UNITS[u.key].hero){u.skT=(u.skT??3)-dt;if(u.skT<=0){if(heroCast(G,u))u.skT=UNITS[u.key].skill.cd;else u.skT=0.5}}
     u.cd-=dt;
     if(u.cd>0)continue;
-    const inRange=[];
-    for(const e of G.enemies){if(e.dead)continue;const dx=e.x-u.x,dy=e.atWall?Math.min(Math.abs(e.y-u.y),20):e.y-u.y;if(dx*dx+dy*dy<=(u.range+e.r)*(u.range+e.r))inRange.push(e)} // 성벽에 붙은 적은 위아래 거리를 거의 안 봄(돌아서 때림)
+    const inRange=[],RG=u.range*G.charm.range; // 바람의 깃: 사거리 업
+    for(const e of G.enemies){if(e.dead)continue;const dx=e.x-u.x,dy=e.atWall?Math.min(Math.abs(e.y-u.y),20):e.y-u.y;if(dx*dx+dy*dy<=(RG+e.r)*(RG+e.r))inRange.push(e)} // 성벽에 붙은 적은 위아래 거리를 거의 안 봄(돌아서 때림)
     if(inRange.length){
-      inRange.sort((a,b)=>b.y-a.y);
+      if(u.weakest)inRange.sort((a,b)=>a.hp-b.hp);else inRange.sort((a,b)=>b.y-a.y); // 그림자 암살자: 약한 적부터
       const CH=G.charm,chm=CH?CH.atk*(u.range>120?CH.ranged:CH.melee):1;
       for(const tg of inRange.slice(0,u.multi))
-        G.shots.push({x:u.x,y:u.y-14,tid:tg.id,dmg:u.atk*(G.buffT>0?G.buffMul:1)*chm,splash:u.splash,slow:u.slow,poison:u.poison,color:UNITS[u.key].color,lx:tg.x,ly:tg.y,ranged:u.range>120,src:u.key});
+        G.shots.push({x:u.x,y:u.y-14,tid:tg.id,dmg:u.atk*(G.buffT>0?G.buffMul:1)*chm,splash:u.splash,slow:u.slow,poison:u.poison,color:UNITS[u.key].color,lx:tg.x,ly:tg.y,ranged:u.range>120,src:u.key,pierce:u.pierce,push:u.push});
       u.cd=1/(u.rate*(CH?CH.rate:1));u.atkN=(u.atkN||0)+1;u.atkX=inRange[0].x;u.atkY=inRange[0].y; // 그리기용(공격 동작)
     }else u.cd=0;
   }
@@ -935,7 +1010,11 @@ function update(G,dt){
       if(s.splash){
         for(const e of G.enemies){if(!e.dead&&Math.hypot(e.x-tg.x,e.y-tg.y)<=s.splash+e.r)damageEnemy(G,e,s.dmg)}
         G.events.push({k:'boom',x:tg.x,y:tg.y,r:s.splash,color:s.color});
+      }else if(s.pierce){ // 증기 전차: 맞은 적과 그 뒤(위쪽) 같은 줄 적 모두
+        for(const e of G.enemies){if(!e.dead&&Math.abs(e.x-tg.x)<=14+e.r&&e.y<=tg.y+e.r)damageEnemy(G,e,s.dmg)}
+        G.events.push({k:'pierce',x:tg.x,y:tg.y,color:s.color});
       }else damageEnemy(G,tg,s.dmg);
+      if(s.push&&!tg.dead&&!ENEMIES[tg.type].boss){tg.y=Math.max(-20,tg.y-s.push);tg.atWall=false} // 곰 기수: 밀쳐냄
       if(!tg.dead){
         if(s.slow){tg.slowT=2;tg.slowF=Math.min(tg.slowT>0?tg.slowF:1,1-s.slow)}
         if(s.poison){tg.poisonT=3;tg.poisonD=Math.max(tg.poisonT>0?tg.poisonD:0,s.poison)}
@@ -1089,7 +1168,7 @@ const SAVE_KEY='cardDefenseSave_v1';
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function freshDay(){return{date:today(),played:0,maxWave:0,kills:0,claimed:{},ads:0}}
 function freshSave(){
-  const s={v:10,stages:{cleared:0,first:{},stars:{}},gems:GEMS.START,bags:{},decks:{},shards:0,day:freshDay(),attend:{last:'',idx:0},ach:{},totals:{kills:0,wins:0,winsBy:{},boss:false,fullRide:false,gotS:false},adPass:false};
+  const s={v:11,stages:{cleared:0,first:{},stars:{}},gems:GEMS.START,bags:{},decks:{},shards:0,day:freshDay(),attend:{last:'',idx:0},ach:{},totals:{kills:0,wins:0,winsBy:{},boss:false,fullRide:false,gotS:false},adPass:false};
   for(const k of RACE_ORDER){const c=listToCounts(defaultDeck(k));s.bags[k]={...c};s.decks[k]=autoDeck(k,c);for(const sk of raceSeals(k))s.bags[k][sk+':D']=1;for(const ck of raceCharms(k))s.bags[k][ck+':D']=1} // 전설 부위·효과 카드 D 기본
   return s;
 }
@@ -1112,6 +1191,7 @@ function loadSave(d){
     if(save.v<8){const st=save.stages.stars||(save.stages.stars={});for(let n=1;n<=(save.stages.cleared||0);n++)st[n]=Math.max(st[n]||0,1);for(const n of Object.keys(save.stages.first||{}))st[n]=Math.max(st[n]||0,1);save.v=8} // v8: 별. 예전에 깬 단계는 별 1개
     if(save.v<9)migrateV9(save); // v9: 같은 카드는 가장 높은 등급 1장만, 나머지는 조각. 조각은 공용 숫자
     if(save.v<10){for(const k of RACE_ORDER)for(const x of defaultDeck(k))if(!ownedGrade(save,k,x.key))save.bags[k][x.key+':D']=1;save.v=10} // v10: 없는 카드는 D로 다 줌. 가진 높은 등급은 그대로
+    if(save.v<11){for(const k of RACE_ORDER)for(const x of defaultDeck(k))if(!ownedGrade(save,k,x.key))save.bags[k][x.key+':D']=1;save.v=11} // v11: 새 카드 24장(종족마다 8장)도 D로 줌
   }
   if(!save.stages.stars)save.stages.stars={};
   for(const k of RACE_ORDER){for(const id of Object.keys(save.bags[k]||{}))if(!defOf(id.split(':')[0]))delete save.bags[k][id];for(const sk of raceSeals(k))if(!ownedGrade(save,k,sk))save.bags[k][sk+':D']=1;for(const ck of raceCharms(k))if(!ownedGrade(save,k,ck))save.bags[k][ck+':D']=1;for(const id of Object.keys(save.decks[k]||{}))if(isSeal(id.split(':')[0]))delete save.decks[k][id]} // 예전 저장에도 봉인석 D, 덱에는 안 넣음
@@ -1777,8 +1857,10 @@ function drawSpellAim(card){
   const e=spellEff(card.key,card.grade),poor=G.mana+1e-9<SPELLS[card.key].cost;
   ctx.fillStyle=poor?'rgba(100,116,139,.08)':'rgba(147,197,253,.08)';ctx.fillRect(0,HUD_H,GEO.W,GEO.LINE_Y);
   ctx.setLineDash([8,6]);ctx.lineWidth=2;ctx.strokeStyle=poor?'rgba(148,163,184,.5)':'rgba(147,197,253,.7)';ctx.strokeRect(4,HUD_H+4,GEO.W-8,GEO.LINE_Y-8);ctx.setLineDash([]);
-  text(poor?'마나가 부족해요':e.point?'필드에서 쓸 곳을 누르세요':'필드 아무 곳이나 누르면 써요',GEO.W/2,HUD_H+GEO.FIELD_H*0.25,14,poor?C.mute:'#bfdbfe','center',800);
-  if(e.point&&drag&&drag.moved&&drag.y<=FY(GEO.LINE_Y)){ctx.beginPath();ctx.arc(drag.x,drag.y,e.radius,0,Math.PI*2);ctx.fillStyle='rgba(251,146,60,.18)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fb923c';ctx.stroke()}
+  text(poor?'마나가 부족해요':e.ally?'내 캐릭터 위에 놓으세요':e.lane?'무너뜨릴 줄을 누르세요':e.point?'필드에서 쓸 곳을 누르세요':'필드 아무 곳이나 누르면 써요',GEO.W/2,HUD_H+GEO.FIELD_H*0.25,14,poor?C.mute:'#bfdbfe','center',800);
+  if(e.ally&&!poor)for(const u of G.units)if(!u.dead&&!(e.sacrifice&&UNITS[u.key].legend)){ctx.lineWidth=2;ctx.strokeStyle=e.sacrifice?'#f87171':'#fdba74';ctx.setLineDash([5,4]);ctx.strokeRect(u.x-GEO.CELL_W/2+3,FY(u.y)-GEO.CELL_H/2+3,GEO.CELL_W-6,GEO.CELL_H-6);ctx.setLineDash([])}
+  if(e.lane&&drag&&drag.moved&&drag.y<=FY(GEO.LINE_Y)){ctx.fillStyle='rgba(168,162,158,.22)';ctx.fillRect(drag.x-e.radius,HUD_H,e.radius*2,GEO.LINE_Y);ctx.lineWidth=2;ctx.strokeStyle='#a8a29e';ctx.strokeRect(drag.x-e.radius,HUD_H,e.radius*2,GEO.LINE_Y)}
+  else if(e.point&&!e.ally&&drag&&drag.moved&&drag.y<=FY(GEO.LINE_Y)){ctx.beginPath();ctx.arc(drag.x,drag.y,e.radius,0,Math.PI*2);ctx.fillStyle='rgba(251,146,60,.18)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fb923c';ctx.stroke()}
 }
 function drawGrid(){
   const card=drag?G.hand[drag.i]:(sel!=null?G.hand[sel]:null);
@@ -1866,7 +1948,11 @@ const FLY_UNITS=new Set(['gyroPilot']);
 const UNIT_H=86; // 캐릭터 보이는 키: 앞줄·뒷줄 모두 똑같이
 function hexPath(cx,cy,hw,hh){ctx.beginPath();ctx.moveTo(cx,cy-hh);ctx.lineTo(cx+hw,cy-hh/2);ctx.lineTo(cx+hw,cy+hh/2);ctx.lineTo(cx,cy+hh);ctx.lineTo(cx-hw,cy+hh/2);ctx.lineTo(cx-hw,cy-hh/2);ctx.closePath()}
 function slotHex(c,r,inset){hexPath(slotX(c,r),FY(cellTop(r)+GEO.CELL_H/2),HEX_W/2-1-(inset||0),GEO.CELL_H/2-1-(inset||0))}
-function drawUnit(u){
+function drawUnit(u){ // 거대화 중이면 발밑 기준으로 크게 그림
+  if(!(u.giantT>0))return drawUnit0(u);
+  const cx=slotX(u.col,u.row),fy=FY(cellTop(u.row))+GEO.CELL_H-9,k=1.35;ctx.save();ctx.translate(cx,fy);ctx.scale(k,k);ctx.translate(-cx,-fy);drawUnit0(u);ctx.restore();
+}
+function drawUnit0(u){
   const d=UNITS[u.key],CW=HEX_W,x=slotX(u.col,u.row)-HEX_W/2,y=FY(cellTop(u.row));
   const pad=7,uim=art('unit_'+u.key),cx=x+CW/2,t=G.t||0;
   // 그리기용 상태: 공격 동작, 놓을 때 깡충, 표적 쪽으로 기울기
@@ -2368,6 +2454,8 @@ function eatEvents(){
     else if(e.k==='zap'){fx.push({k:'bolt',x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1,t:0,delay:zapN*0.05,dur:.42,color:e.color||'#fde047'});zapN++}
     else if(e.k==='skill'&&!e.quiet){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:50,t:0,dur:.5,color:e.color});if(e.flash)fx.push({k:'flash',t:0,dur:.4,color:e.flash});fx.push({k:'text',x:e.x,y:e.y-34,msg:e.name+'!',t:0,dur:1,color:'#fef9c3',sz:16})}
     else if(e.k==='boom'){if(e.r>=50)explosion(e.x,e.y,e.r,'#ea580c',true);else{fx.push({k:'ring',x:e.x,y:e.y,r0:6,r1:e.r,t:0,dur:.25,color:e.color});burst(e.x,e.y,5,'#fb923c',e.r*3,0.3,2.4,{add:true});fx.push({k:'glow',x:e.x,y:e.y,r:e.r,t:0,dur:.2,color:'#fdba74'})}}
+    else if(e.k==='coinMana'){fx.push({k:'text',x:e.x,y:e.y-14,msg:'마나 +1',t:0,dur:.8,color:'#fde047',sz:13})}
+    else if(e.k==='pierce'){fx.push({k:'pillar',x:e.x,y:e.y,w:22,h:Math.max(60,e.y+20),t:0,dur:.35,color:e.color})}
     else if(e.k==='sealMana'){fx.push({k:'text',x:GEO.W/2-60,y:GEO.LINE_Y-10,msg:`마나 +${e.n}`,t:0,dur:.9,color:'#93c5fd',sz:16})}
     else if(e.k==='legend'){ // 전설 소환: 하늘에서 번개 여러 줄기, 빛기둥, 번쩍임, 흔들림, 큰 글자
       const col=e.color;for(let i=0;i<6;i++){const x0=e.x+(Math.random()-.5)*160;fx.push({k:'bolt',x0,y0:-40,x1:e.x+(Math.random()-.5)*20,y1:e.y-10,t:0,delay:i*0.07,dur:.5,color:i%2?'#fde047':col})}
@@ -2393,7 +2481,8 @@ function eatEvents(){
     else if(e.k==='clear')banner={t:0,dur:1.6,big:'막았어요!',small:`보너스 마나 +${CONFIG.WAVE_CLEAR_MANA}`};
     else if(e.k==='reshuffle')say('버린 카드를 다시 섞었어요');
     else if(e.k==='spell'){
-      if(e.point){fx.push({k:'mcircle',x:e.x,y:e.y,t:0,dur:.9,color:e.color,R:Math.max(40,(e.r||60)*0.9)});fx.push({k:'pillar',x:e.x,y:e.y,w:34,h:180,t:0,dur:.5,color:e.color});fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:e.r,t:0,dur:.5,color:e.color});fx.push({k:'ring',x:e.x,y:e.y,r0:e.r*0.5,r1:e.r*1.2,t:0,dur:.7,color:'#fde68a'})}
+      if(e.lane){fx.push({k:'pillar',x:e.x,y:GEO.LINE_Y-10,w:e.r*2.2,h:GEO.LINE_Y,t:0,dur:.7,color:e.color});burst(e.x,GEO.FIELD_H*0.5,16,'#a8a29e',90,0.9,6,{shape:'smoke',grow:1});shake=Math.max(shake,0.25)}
+      else if(e.point){fx.push({k:'mcircle',x:e.x,y:e.y,t:0,dur:.9,color:e.color,R:Math.max(40,(e.r||60)*0.9)});fx.push({k:'pillar',x:e.x,y:e.y,w:34,h:180,t:0,dur:.5,color:e.color});fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:e.r,t:0,dur:.5,color:e.color});fx.push({k:'ring',x:e.x,y:e.y,r0:e.r*0.5,r1:e.r*1.2,t:0,dur:.7,color:'#fde68a'})}
       else{fx.push({k:'flash',t:0,dur:.5,color:e.color});if(!fxLow())for(let i=0;i<14;i++)spawnP(Math.random()*GEO.W,GEO.GRID_Y*Math.random(),0,-30-Math.random()*40,0.9,2.2,e.color,{add:true,shape:i%3?'dot':'star'})}
       fx.push({k:'text',x:e.point?e.x:GEO.W/2,y:e.point?e.y-20:GEO.FIELD_H*0.35,msg:e.name+'!',t:0,dur:1.1,color:'#fef9c3',sz:20});
     }
@@ -2417,8 +2506,9 @@ function drawEffects(){
   if(G.shieldT>0)list.push([`보호막 ${Math.ceil(G.shieldT)}초`,'#c7d2fe']);
   if(G.vulnT>0)list.push([`적 방어 반감 ${Math.ceil(G.vulnT)}초`,'#5eead4']);
   if(G.buffT>0)list.push([`아군 공격 x${G.buffMul} ${Math.ceil(G.buffT)}초`,'#fdba74']);
+  if(G.undyingT>0)list.push([`최후의 저항 ${Math.ceil(G.undyingT)}초`,'#fbbf24']);
   if(G.perm&&G.perm.n)list.push([`장비 ${G.perm.n}장 · 공격 x${Math.round(G.perm.atkMul*100)/100}`+(G.perm.rateMul>1?` · 연사 x${Math.round(G.perm.rateMul*100)/100}`:"")+(G.perm.splashAdd?` · 범위 +${G.perm.splashAdd}`:""),"#fde047"]);
-  {const H=G.charm;if(H&&H.n){const p=[];if(H.rate>1)p.push('공속 x'+Math.round(H.rate*100)/100);if(H.atk>1)p.push('공격 x'+Math.round(H.atk*100)/100);if(H.melee>1)p.push('근접 x'+Math.round(H.melee*100)/100);if(H.ranged>1)p.push('원거리 x'+Math.round(H.ranged*100)/100);if(H.taken<1)p.push('피해 -'+Math.round((1-H.taken)*100)+'%');list.push([`효과 카드 ${H.n}장 · `+p.join(' · '),'#a7f3d0'])}}
+  {const H=G.charm;if(H&&H.n){const p=[];if(H.rate>1)p.push('공속 x'+Math.round(H.rate*100)/100);if(H.atk>1)p.push('공격 x'+Math.round(H.atk*100)/100);if(H.melee>1)p.push('근접 x'+Math.round(H.melee*100)/100);if(H.ranged>1)p.push('원거리 x'+Math.round(H.ranged*100)/100);if(H.taken<1)p.push('피해 -'+Math.round((1-H.taken)*100)+'%');if(H.hp>1)p.push('체력 x'+H.hp);if(H.mana>1)p.push('마나 x'+H.mana);if(H.range>1)p.push('사거리 x'+H.range);if(H.spell>1)p.push('주문 x'+H.spell);if(H.killMana>0)p.push('처치 마나 '+Math.round(H.killMana*100)+'%');if(H.regen>0)p.push('회복 '+Math.round(H.regen*1000)/10+'%/초');if(H.front<1)p.push('앞줄 -'+Math.round((1-H.front)*100)+'%');list.push([`효과 카드 ${H.n}장 · `+p.join(' · '),'#a7f3d0'])}}
   list.forEach(([t,c],i)=>{ctx.font=F(11,800);const w=ctx.measureText(t).width+16,x=8,y=HUD_H+8+i*24;rr(x,y,w,20,10);ctx.fillStyle='rgba(13,18,38,.85)';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=c;ctx.stroke();text(t,x+8,y+10.5,11,c,'left',800)});
 }
 function drawPhaseBar(){
