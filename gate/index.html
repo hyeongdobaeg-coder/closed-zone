@@ -33,7 +33,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 const CONFIG = {
   LIVES: 1000,          // 성문 체력(사용자 Dec 19: 1000, 적마다 깎는 양이 다름)
   COLS: 5, ROWS: 2,     // 적이 내려오는 줄 5개, 배치 줄 2개. 앞줄이 위쪽
-  ROW_COLS: [3,5],      // 줄마다 칸 수: 앞줄(적 쪽) 3칸, 뒷줄(성벽 쪽) 5칸 = 8자리
+  ROW_COLS: [4,5],      // 줄마다 칸 수: 앞줄(적 쪽) 4칸, 뒷줄(성벽 쪽) 5칸 = 9자리 (Dec 21 사용자: 앞줄 4명)
   STAGE_GROWTH: 1.0128,  // 단계마다 적 세기 배율(1단계 0.8에서 곱해 감). 8자리로 줄면서 1.01472에서 낮춤
   ENEMY_POWER: 1.3,     // 적 체력·공격력 배율 (사용자 Dec 20: 해 보니 쉬움 → 레벨 올림)
   ENEMY_COUNT: 1.3,     // 웨이브마다 적 수 배율 (양도 늘림)
@@ -388,7 +388,7 @@ const rowCols=r=>CONFIG.ROW_COLS[r]||CONFIG.COLS;
 const slotW=r=>CONFIG.COLS*GEO.CELL_W/rowCols(r);
 const slotLeft=(c,r)=>GEO.GRID_X+c*slotW(r);
 // 캐릭터가 서는 자리(육각 칸 가운데): 뒷줄 5칸은 나란히, 앞줄 3칸은 뒷줄 칸 사이(1.5·3·4.5번째 자리)에 벌집처럼
-const slotX=(c,r)=>rowCols(r)===3&&CONFIG.COLS===5?GEO.GRID_X+(1+1.5*c)*GEO.CELL_W:slotLeft(c,r)+slotW(r)/2;
+const slotX=(c,r)=>CONFIG.COLS===5&&rowCols(r)===3?GEO.GRID_X+(1+1.5*c)*GEO.CELL_W:CONFIG.COLS===5&&rowCols(r)===4?GEO.GRID_X+(1+c)*GEO.CELL_W:slotLeft(c,r)+slotW(r)/2; // 앞줄 4칸은 뒷줄 칸 사이(1·2·3·4번째 경계)에 벌집처럼
 const HEX_W=GEO.CELL_W; // 육각 칸 너비(앞뒤 같음)
 const SLOT_COUNT=()=>CONFIG.ROW_COLS.reduce((a,b)=>a+b,0);
 // 전투 배경은 논리 좌표에 고정: 그림의 세로 위치 f(0~1) → y. 성벽(f .79)이 캐릭터 칸 맨 위, 성문(f .1~.2)이 맨 위 HUD 아래
@@ -2407,7 +2407,7 @@ function drawPhaseBar(){
 function drawDrag(){
   if(!drag||!(drag.moved||drag.lp))return;const c=G.hand[drag.i];if(!c)return;
   {const j=handSlotAt(drag.x,drag.y);if(j>=0&&j!==drag.i){const r=cardRects()[j];rr(r.x-2,r.y-2,r.w+4,r.h+4,12);ctx.lineWidth=3;ctx.strokeStyle='#93c5fd';ctx.stroke()}} // 손패 다른 칸 위면 자리 바꾸기 표시
-  const w=62,h=78;ctx.save();ctx.translate(drag.x-w/2,drag.y-h-14);
+  const w=62,h=78;ctx.save();ctx.globalAlpha=drag.y<=FY(GEO.LINE_Y)+40?0.82:1;ctx.translate(drag.x-w/2,drag.y-h/2); // 카드 가운데가 손가락 바로 밑(위로 띄우지 않음). 칸 위에선 살짝 비쳐서 놓을 칸이 보이게
   drawCard(c,{x:0,y:0,w,h},{selected:true});ctx.restore();
   const cell=cellFromPoint(drag.x,drag.y);
   if(cell&&c.kind==='unit'&&!unitAt(G,cell.col,cell.row)){
@@ -2982,7 +2982,7 @@ cv.addEventListener('pointermove',ev=>{
   if(upress&&ev.pointerId===activePointer){const p=toLogical(ev);upress.x=p.x;upress.y=p.y;if(!upress.long&&Math.hypot(p.x-upress.sx,p.y-upress.sy)>12)upress=null;return}
   if(!drag||ev.pointerId!==activePointer)return;
   const p=toLogical(ev);drag.x=p.x;drag.y=p.y;
-  if(!drag.moved&&Math.hypot(p.x-drag.sx,p.y-drag.sy)>10)drag.moved=true;
+  if(!drag.moved&&Math.hypot(p.x-drag.sx,p.y-drag.sy)>6)drag.moved=true; // 조금만 움직여도 바로 따라옴
 });
 function endPointer(ev,cancel){
   if(ev.pointerId!==activePointer)return;
