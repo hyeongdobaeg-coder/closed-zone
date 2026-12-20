@@ -37,6 +37,9 @@ const CONFIG = {
   STAGE_GROWTH: 1.0128,  // 단계마다 적 세기 배율(1단계 0.8에서 곱해 감). 8자리로 줄면서 1.01472에서 낮춤
   ENEMY_POWER: 1.3,     // 적 체력·공격력 배율 (사용자 Dec 20: 해 보니 쉬움 → 레벨 올림)
   ENEMY_COUNT: 1.3,     // 웨이브마다 적 수 배율 (양도 늘림)
+  WALL_HIT: 0.3,        // 성벽에 닿은 적이 한 번 두드릴 때 깎는 성문 체력 = 그 적의 성문 피해(20~50, 보스 200·400) x 이 값 (사용자 Dec 20: 지나가지 말고 계속 공격)
+  WALL_CD: 1.2,         // 성벽 두드리는 간격(초)
+  WALL_HIT_BOSS: 0.15,  // 보스는 한 방이 커서 따로: 중간 보스 30, 지역 보스 60씩
   ENEMY_DRAW_SCALE: 1.2, // 적 그림 크기 배율(보이는 크기만)
   UNIT_DRAW_SCALE: 1.1,  // 우리 캐릭터 그림 크기 배율(보이는 크기만)
   MANA_MAX: 10,         // 마나 최대치
@@ -258,7 +261,7 @@ const ENEMIES = {
   grunt:  {name:'해골병',   tribe:'언데드',   hp:16,   speed:22, atk:4,   atkCd:1.0, r:8,  life:1, color:'#f87171', shape:'circle'},
   runner: {name:'그림자늑대', tribe:'야수', hp:11,   speed:42, atk:2,  atkCd:0.8, r:7,  life:1, color:'#fb923c', shape:'tri'},
   brute:  {name:'오우거',   tribe:'거인',   hp:120,  speed:13, atk:16, atkCd:1.2, r:13, life:2, color:'#e11d48', shape:'square'},
-  archer: {name:'해골 궁수', tribe:'언데드', hp:14,   speed:20, atk:5,  atkCd:1.4, r:8,  life:1, color:'#fda4af', shape:'circle', range:40}, // 조금 떨어져 멈춰서 쏨(근접 유닛도 닿는 거리)
+  archer: {name:'해골 궁수', tribe:'언데드', hp:14,   speed:20, atk:5,  atkCd:1.4, r:8,  life:1, color:'#fda4af', shape:'circle', range:28}, // 조금 떨어져 멈춰서 쏨(근접 유닛도 닿는 거리). 40이면 옆 칸 근접 유닛이 못 닿아 판이 안 끝나는 일이 있어 28로
   shield: {name:'방패 해골', tribe:'언데드', hp:30,   speed:17, atk:5,  atkCd:1.1, r:10, life:1, color:'#cbd5e1', shape:'square', armor:0.5}, // 받는 피해 절반
   bat:    {name:'박쥐 떼',   tribe:'야수',   hp:7,    speed:56, atk:1.5,atkCd:0.7, r:6,  life:1, color:'#a78bfa', shape:'tri'},
   bomber: {name:'자폭 해골', tribe:'언데드', hp:18,   speed:30, atk:0,  atkCd:1,   r:9,  life:1, color:'#fb923c', shape:'circle', bomb:{dmg:40,r:55}}, // 닿으면 터짐
@@ -895,7 +898,7 @@ function update(G,dt){
     u.cd-=dt;
     if(u.cd>0)continue;
     const inRange=[];
-    for(const e of G.enemies){if(e.dead)continue;const dx=e.x-u.x,dy=e.y-u.y;if(dx*dx+dy*dy<=(u.range+e.r)*(u.range+e.r))inRange.push(e)}
+    for(const e of G.enemies){if(e.dead)continue;const dx=e.x-u.x,dy=e.atWall?Math.min(Math.abs(e.y-u.y),20):e.y-u.y;if(dx*dx+dy*dy<=(u.range+e.r)*(u.range+e.r))inRange.push(e)} // 성벽에 붙은 적은 위아래 거리를 거의 안 봄(돌아서 때림)
     if(inRange.length){
       inRange.sort((a,b)=>b.y-a.y);
       const CH=G.charm,chm=CH?CH.atk*(u.range>120?CH.ranged:CH.melee):1;
@@ -960,10 +963,14 @@ function update(G,dt){
         if(b.thorns&&!d.range)damageEnemy(G,e,hit*b.thorns);
       }
     }else{
-      e.y=Math.min(stopY,e.y+e.speed*e.slowF*(e.chT>0?d.charge.mul:1)*dt);e.x=pathX(e);
-      if(e.y-e.r>GEO.LINE_Y){
-        e.dead=true;G.lives=Math.max(0,G.lives-e.life);G.stats.leaked+=e.life; // life = 이 적이 깎는 성문 체력
-        G.events.push({k:'leak',x:e.x,y:GEO.LINE_Y,n:e.life});
+      const wallY=GEO.LINE_Y-e.r+6; // 성벽(방어선)에 닿는 자리: 지나가지 않고 멈춰서 계속 두드림
+      e.y=Math.min(stopY,wallY,e.y+e.speed*e.slowF*(e.chT>0?d.charge.mul:1)*dt);e.x=pathX(e);
+      if(e.y>=wallY-0.01){
+        if(!e.atWall){e.atWall=true;e.wcd=0.25}
+        if(d.bomb){const n=e.life;e.dead=true;G.lives=Math.max(0,G.lives-n);G.stats.leaked+=n;G.events.push({k:'leak',x:e.x,y:GEO.LINE_Y,n});G.events.push({k:'boom',x:e.x,y:GEO.LINE_Y,r:d.bomb.r,color:'#ef4444'});continue} // 자폭병은 성벽에서 터짐
+        e.wcd-=dt;e.cd=Math.max(0,(e.cd||0)-dt); // cd는 그리기용(두드리는 동작)
+        if(e.wcd<=0){e.wcd=CONFIG.WALL_CD;e.cd=e.atkCd;const n=Math.max(1,Math.round(e.life*(d.boss?CONFIG.WALL_HIT_BOSS:CONFIG.WALL_HIT)*(G.weakT>0?0.5:1))); // life = 이 적의 성문 피해
+          G.lives=Math.max(0,G.lives-n);G.stats.leaked+=n;G.events.push({k:'leak',x:e.x,y:GEO.LINE_Y,n,wall:true})}
       }
     }
   }
@@ -2346,8 +2353,8 @@ function eatEvents(){
     else if(e.k==='unitMove'){fx.push({k:'ring',x:e.x,y:e.y,r0:8,r1:28,t:0,dur:.35,color:'#93c5fd'});burst(e.x,e.y,8,'#bfdbfe',70,0.4,2,{add:true});if(e.swap){fx.push({k:'ring',x:e.ox,y:e.oy,r0:8,r1:28,t:0,dur:.35,color:'#fbbf24'})}}
     else if(e.k==='unitRemove'){fx.push({k:'ring',x:e.x,y:e.y,r0:8,r1:30,t:0,dur:.4,color:'#93c5fd'});burst(e.x,e.y,10,e.color,90,0.45,2.4,{add:true});fx.push({k:'text',x:e.x,y:e.y-10,msg:'제거 · 마나 +'+e.back,t:0,dur:1,color:'#93c5fd',sz:12})}
     else if(e.k==='unitDie'){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:36,t:0,dur:.5,color:'#ef4444'});fx.push({k:'text',x:e.x,y:e.y,msg:'쓰러짐',t:0,dur:.9,color:'#fca5a5',sz:12})}
-    else if(e.k==='leak'){const wy=wallGeo().y0-HUD_H;fx.push({k:'text',x:e.x,y:wy-14,msg:`성문 -${e.n}`,t:0,dur:.9,color:'#ff4d6d',sz:16});leakFlash=0.5;shake=e.n>=150?0.5:0.18;wallShake=0.35;
-      for(let i=0;i<5+e.n*2;i++)spawnP(e.x+(Math.random()-.5)*30,wy-4,(Math.random()-.5)*90,-40-Math.random()*80,0.7+Math.random()*0.3,1.6+Math.random()*2.2,Math.random()<.6?'#8b8175':'#5b534a',{grav:420});burst(e.x,wy,6,'#a8a29e',50,0.6,3)} // 성벽이 흔들리고 돌조각이 떨어짐
+    else if(e.k==='leak'){const wy=wallGeo().y0-HUD_H;fx.push({k:'text',x:e.x,y:wy-14,msg:`성문 -${e.n}`,t:0,dur:.9,color:'#ff4d6d',sz:16});leakFlash=e.wall?0.3:0.5;shake=e.n>=150?0.5:e.wall?(e.n>=60?0.2:0.06):0.18;wallShake=e.wall?0.2:0.35;
+      for(let i=0;i<(e.wall?Math.min(30,4+e.n):5+e.n*2);i++)spawnP(e.x+(Math.random()-.5)*30,wy-4,(Math.random()-.5)*90,-40-Math.random()*80,0.7+Math.random()*0.3,1.6+Math.random()*2.2,Math.random()<.6?'#8b8175':'#5b534a',{grav:420});burst(e.x,wy,6,'#a8a29e',50,0.6,3)} // 성벽이 흔들리고 돌조각이 떨어짐
     else if(e.k==='wave'){const bt=G.waves[e.n-1].find(x=>ENEMIES[x[0]].boss);if(bt){fx.push({k:'dark',t:0,dur:1.8});shake=Math.max(shake,fxLow()?0.3:0.6)}banner={t:0,dur:1.8,big:`웨이브 ${e.n}`,small:bt?`보스 등장: ${ENEMIES[bt[0]].name}`:`${G.waves.length}개 중 ${e.n}번째`}}
     else if(e.k==='eshot')fx.push({k:'line',x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1,t:0,dur:.25,color:'#fda4af'});
     else if(e.k==='emend')fx.push({k:'ring',x:e.x,y:e.y,r0:6,r1:e.r,t:0,dur:.5,color:'#86efac'});
