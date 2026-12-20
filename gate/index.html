@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>LEGENDCALL 레전드콜</title>
-<meta name="claude:search" content="LEGENDCALL(레전드콜): 세로 화면 판타지 카드 디펜스 게임 시제품. 오크, 엘프, 드워프 중 한 종족을 골라 카드 50장 가방에서 고른 20장 덱으로 무리지어 쏟아지는 적을 막는다. 마나로 카드 봉지를 뜯어 뒷면 카드 3장 중 1장을 뽑고, 유닛·탑승·주문·특수 장비 카드와 종족별 마법사 영웅, 종족 상성, S부터 D까지 등급이 있다. 보석 상점 봉지 뽑기(종족 지정·랜덤 종족), 조각화와 조각 제작, 번개 에너지(한 판 10개, 3분에 1개), 출석·임무·업적 보상, 3단계 스테이지. Muse로 만든 그림을 쓴 휴대폰용 타워 디펜스와 덱 빌딩 카드 게임">
+<meta name="claude:search" content="LEGENDCALL(레전드콜): 세로 화면 판타지 카드 디펜스 게임 시제품. 오크, 엘프, 드워프 중 한 종족을 골라 종족 카드 전부(처음엔 모두 D등급)를 들고 무리지어 쏟아지는 적을 막는다. 마나로 카드 봉지를 뜯어 뒷면 카드 3장 중 1장을 뽑고, 유닛·탑승·주문·특수 장비 카드와 종족별 마법사 영웅, 종족 상성, S부터 D까지 등급이 있다. 보석 상점 봉지 뽑기(종족 지정·랜덤 종족), 조각화와 조각 제작, 번개 에너지(한 판 10개, 3분에 1개), 출석·임무·업적 보상, 3단계 스테이지. Muse로 만든 그림을 쓴 휴대폰용 타워 디펜스와 덱 빌딩 카드 게임">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -49,12 +49,15 @@ const CONFIG = {
   HAND_MAX: 5,          // 손패 최대 장수
   LEGEND_MANA: 8,       // 전설 소환에 드는 마나 (사용자 Dec 20: 너무 쉬워서 마나 8)
   START_HAND: 4,        // 시작 손패 장수
-  START_UNITS: 2,       // 첫 손패에 들어갈 최소 유닛 카드 수
+  START_UNITS: 3,       // 첫 손패에 들어갈 최소 유닛 카드 수 (Dec 21: 덱이 27장 전부 D가 되면서 2→3, 봇 승률 예전만큼)
   DRAW_COST: 2,         // 카드 뽑기에 드는 마나 (덱 위 3장 중 1장 고르기)
+  EXTRA_PICK_GEMS: 100, // 고르고 남은 2장 중 1장 더 받기: 보석 값 (사용자 Dec 21 "광고 보거나 보석으로 하나 더")
+  EXTRA_PICK_ADS: 3,    // 한 판에 광고로 더 받는 횟수
   OFFER_SIZE: 3,        // 뽑기 때 보여 주는 카드 수
   AUTO_OPEN: false,     // 뽑기 창이 저절로 뜨는지 (사용자 요청으로 끔: 뽑기 버튼을 눌러야만 뜸)
   AUTO_OPEN_BELOW: 2,   // AUTO_OPEN이 켜져 있을 때: 손패가 이 장수보다 적고 마나가 차 있으면 뽑기 창이 저절로 뜸
-  DECK_SIZE: 20,        // 게임에 들고 가는 덱 장수 (카드 가방의 카드 중에서 고름)
+  DECK_SIZE: 50,        // 게임에 들고 가는 카드: 그 종족 가방 카드 전부(최대 50장). 사용자 Dec 21 "50장 다 들고 스테이지 들어가자"
+  DECK_MIN: 15,         // 가방에 이만큼은 남아야 시작·조각화 가능
   AFFINITY: 0.15,       // 종족 상성: 강한 적에게 +15%, 약한 적에게 -15% 피해
   MAX_RIDE: 2,          // 한 캐릭터 위에 얹을 수 있는 카드 수 (종족이 바꿀 수 있음)
   UNIT_CAN_RIDE: true,  // 유닛 카드도 다른 캐릭터 위에 탑승할 수 있는지
@@ -94,7 +97,7 @@ const UNITS = {
               skill:{name:'별똥별', cd:11, all:true, dmg:14, slow:0.5, slowT:2}},
   bordan:    {name:'보르단',   title:'룬 대마법사', hero:true, cost:5, hp:170, atk:8,  rate:0.8, range:160, role:'back', color:'#fde68a', note:'룬 폭발·회복', heal:4,
               skill:{name:'룬 폭발', cd:10, radius:80, dmg:35, healAll:15}},
-  // 전설 캐릭터: 전설 부위 3장 + 대장을 바쳐 한 판에 한 번 불러냄(덱·뽑기에는 없음). 등급은 부위 3장의 평균
+  // 전설 캐릭터: 전설 부위 3장 + 대장을 바쳐 한 판에 한 번 불러냄(덱·뽑기에는 없음). 등급은 부위 3장 등급 합산
   legendBoar:      {name:'크루가', title:'붉은엄니 대왕', hero:true, legend:true, race:'orc', cost:0, hp:600, atk:30, rate:1.0, range:110, role:'front', color:'#ef4444', note:'대지 돌진', splash:45,
               skill:{name:'대지 돌진', cd:7, radius:110, dmg:70}},
   legendMoonDragon:{name:'실베리아', title:'월광룡', hero:true, legend:true, race:'elf', cost:0, hp:320, atk:20, rate:1.2, range:270, role:'back', color:'#e0e7ff', note:'월광 숨결', multi:3, splash:26,
@@ -341,8 +344,8 @@ GEO.LINE_Y = GEO.GRID_Y + CONFIG.ROWS * GEO.CELL_H;
 
 function makeRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(arr,rng){for(let i=arr.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
-// 전설의 부위 카드: 종족마다 서로 다른 3장(사용자 Dec 20: 봉인석 3장 대신 전설의 몸 부위). 덱 20장과 따로 늘 판에 1장씩 섞임.
-// 손에 3장이 다 있고 대장이 전장에 있으면 전설 소환. 등급은 다른 카드처럼 D→S, 전설 세기는 세 장 등급의 평균. 손에서 마나로 바꿀 수 있음
+// 전설의 부위 카드: 종족마다 서로 다른 3장(사용자 Dec 20: 봉인석 3장 대신 전설의 몸 부위). 덱과 따로 늘 판에 1장씩 섞임.
+// 손에 3장이 다 있고 대장이 전장에 있으면 전설 소환. 등급은 다른 카드처럼 D→S, 전설 세기는 세 장 등급 합산. 손에서 마나로 바꿀 수 있음
 const SEALS={
   partBoarTusk:   {name:'크루가의 붉은 엄니', part:'붉은 엄니', race:'orc',   cost:0, color:'#ef4444', legend:'legendBoar',      img:'card_sealOrc'},
   partBoarCrown:  {name:'크루가의 왕관',     part:'왕관',     race:'orc',   cost:0, color:'#f59e0b', legend:'legendBoar',      img:'card_sealOrc'},
@@ -405,7 +408,12 @@ function roadAt(y){
 function pathX(e){const[cx,hw]=roadAt(e.y),rx=cx+e.off*hw,a=GEO.GRID_Y-105,b=GEO.GRID_Y-8;let t=(e.y-a)/(b-a);t=t<0?0:t>1?1:t;t=t*t*(3-2*t);return rx+(e.lx-rx)*t}
 function cellTop(row){return GEO.GRID_Y+row*GEO.CELL_H}
 function rule(G,k){const r=G.race.rules;return r&&k in r?r[k]:CONFIG[k]}
-const gmul=g=>(GRADES[g]||GRADES.D).mul;
+const gmul=g=>typeof g==='number'?g:(GRADES[g]||GRADES.D).mul;
+// 보이는 숫자 단위: 공격·체력·피해·회복을 100배로 보여 줌(사용자 Dec 21 "전설 32 → 3200쯤"). 계산은 그대로, 화면 글자만
+const SHOW=100,sv=n=>Math.round(n*SHOW); // 숫자면 그대로 배율(전설: 부위 3장 등급 합산)
+// 전설 세기: 부위 3장 등급을 합산(D0 C1 B2 A3 S4, 합 0~12). 모두 D면 D 배율, 모두 S면 S 배율, 한 장 오를 때마다 그 사이로 한 칸씩 (사용자 Dec 21)
+const legendMul=grades=>{const sum=grades.reduce((a,g)=>a+(4-GRADE_ORDER.indexOf(g||'D')),0);return GRADES.D.mul+(GRADES.S.mul-GRADES.D.mul)*sum/12};
+const mulGrade=m=>GRADE_ORDER.reduce((b,g)=>Math.abs(GRADES[g].mul-m)<Math.abs(GRADES[b].mul-m)?g:b,'D');
 const gradeRank=g=>GRADE_ORDER.indexOf(g);
 function unitStats(key,grade){const b=UNITS[key],m=gmul(grade);return{atk:Math.round(b.atk*m*10)/10,hp:Math.round(b.hp*m)}}
 function boostEff(key,grade){
@@ -422,10 +430,10 @@ function boostLines(key,grade){
   if(e.atkMul)return['공격력',x(e.atkMul)];
   if(e.rateMul)return['공격 속도',x(e.rateMul)];
   if(e.rangeAdd)return['사거리','+'+e.rangeAdd];
-  if(e.thornsAdd)return['체력 +'+e.hpAdd,'반사 '+Math.round(e.thornsAdd*100)+'%'];
-  if(e.hpAdd)return['체력 +'+e.hpAdd,e.heal?'완전 회복':''];
+  if(e.thornsAdd)return['체력 +'+sv(e.hpAdd),'반사 '+Math.round(e.thornsAdd*100)+'%'];
+  if(e.hpAdd)return['체력 +'+sv(e.hpAdd),e.heal?'완전 회복':''];
   if(e.multiAdd)return['한 번에',e.multiAdd+'명 더'];
-  if(e.poisonAdd)return['독 피해','+'+e.poisonAdd+'/초'];
+  if(e.poisonAdd)return['독 피해','+'+sv(e.poisonAdd)+'/초'];
   if(e.splashAdd)return['범위 피해','+'+e.splashAdd];
   return[];
 }
@@ -442,24 +450,24 @@ function spellEff(key,grade){
 function spellLines(key,grade){
   const e=spellEff(key,grade),l=[];
   if(e.freeze)l.push(`${e.freeze}초 얼림`);
-  if(e.dmg)l.push(e.point?`범위 피해 ${e.dmg}`:`전체 피해 ${e.dmg}`);
+  if(e.dmg)l.push(e.point?`범위 피해 ${sv(e.dmg)}`:`전체 피해 ${sv(e.dmg)}`);
   if(e.weaken)l.push('적 공격 반감',`${e.weaken}초`);
   if(e.vuln)l.push('받는 피해 1.5배',`${e.vuln}초`);
   if(e.buff)l.push(`아군 공격 x${e.buff.mul}`,`${e.buff.dur}초`);
-  if(e.healAll)l.push(`아군 회복 ${e.healAll}`);
+  if(e.healAll)l.push(`아군 회복 ${sv(e.healAll)}`);
   if(e.mana)l.push(`마나 +${e.mana}`);
   if(e.shield)l.push('아군 피해 절반',`${e.shield}초`);
   if(e.chain)l.push(`${e.chain}명 연쇄`);
   if(e.push)l.push(`적 ${e.push} 밀어냄`);
   if(e.slowAll)l.push(`${e.slowAll}초 둔화`);
-  if(e.equip){const q=e.equip;l.push('전체 유닛 계속');if(q.atkMul)l.push(`공격 x${q.atkMul}`);if(q.rateMul)l.push(`연사 x${q.rateMul}`);if(q.splashAdd)l.push(`범위 +${q.splashAdd}`);if(q.poisonAdd&&l.length<3)l.push(`독 +${q.poisonAdd}`)}
+  if(e.equip){const q=e.equip;l.push('전체 유닛 계속');if(q.atkMul)l.push(`공격 x${q.atkMul}`);if(q.rateMul)l.push(`연사 x${q.rateMul}`);if(q.splashAdd)l.push(`범위 +${q.splashAdd}`);if(q.poisonAdd&&l.length<3)l.push(`독 +${sv(q.poisonAdd)}`)}
   return l.slice(0,3);
 }
 // 카드 크게 보기: 능력을 글로 풀어 씀 (등급 반영)
 function cardDetail(card){
   const L=[],g=card.grade||'D',gm=gmul(g),pct=v=>Math.round(v*100)+'%',x=v=>'x'+(Math.round(v*100)/100);
   if(card.kind==='seal'){const se=SEALS[card.key],lg=UNITS[se.legend],h=UNITS[raceHero(se.race)],ps=raceSeals(se.race).map(k=>SEALS[k].part).join(' · ');
-    return[`전설 「${lg.title} ${lg.name}」의 부위예요. 덱 20장과 따로 판마다 1장씩 섞이고, 칸에 놓을 수는 없어요.`,`${ps} 세 장을 손에 모으고 ${h.name}이 전장에 있고 마나가 ${CONFIG.LEGEND_MANA} 있으면 「전설 소환」 버튼이 떠요.`,`세 장과 ${h.name}(탑승 카드 포함)을 바치면 그 자리에 ${lg.name}이 내려와요. 한 판에 한 번.`,`세 장 등급의 평균이 전설의 등급이 돼요. 지금 이 등급이면: 체력 ${unitStats(se.legend,g).hp}, 공격 ${unitStats(se.legend,g).atk}, ${lg.skill.cd}초마다 「${lg.skill.name}」.`,`필요 없으면 손에서 마나 ${SEAL_MANA}로 바꿀 수 있어요.`]}
+    return[`전설 「${lg.title} ${lg.name}」의 부위예요. 덱과 따로 판마다 1장씩 섞이고, 칸에 놓을 수는 없어요.`,`${ps} 세 장을 손에 모으고 ${h.name}이 전장에 있고 마나가 ${CONFIG.LEGEND_MANA} 있으면 「전설 소환」 버튼이 떠요.`,`세 장과 ${h.name}(탑승 카드 포함)을 바치면 그 자리에 ${lg.name}이 내려와요. 한 판에 한 번.`,`세 장 등급을 합쳐서 전설의 세기가 정해져요. 모두 D면 D, 모두 S면 S이고, 한 장 오를 때마다 조금씩 세져요. 세 장이 모두 이 등급이면: 체력 ${sv(unitStats(se.legend,g).hp)}, 공격 ${sv(unitStats(se.legend,g).atk)}, ${lg.skill.cd}초마다 「${lg.skill.name}」.`,`필요 없으면 손에서 마나 ${SEAL_MANA}로 바꿀 수 있어요.`]}
   if(card.kind==='charm'){const e=charmEff(card.key,g);
     L.push('효과 카드: 칸에 놓지 않아요. 손에 들고 있는 동안 내 캐릭터 전체에 효과가 나요.');
     if(e.rate)L.push(`공격 속도 ${x(e.rate)}`);if(e.atk)L.push(`공격력 ${x(e.atk)}`);
@@ -470,15 +478,15 @@ function cardDetail(card){
   }else if(card.kind==='unit'){
     const b=UNITS[card.key],st=unitStats(card.key,g);
     if(b.hero){const sk=heroSkill(card.key,g);L.push(`영웅(${b.title}): 덱에 1장만 넣을 수 있고, 빈 칸에 놓아요.`);
-      L.push(`기술 「${sk.name}」: ${sk.cd}초마다 저절로 써요. `+(sk.chain?`적 ${sk.chain}명에게 번개가 이어지며 ${sk.dmg} 피해.`:sk.all?`적 전체에 ${sk.dmg} 피해, ${Math.round(sk.slow*100)}% 느리게 ${sk.slowT}초.`:`반경 ${sk.radius} 범위에 ${sk.dmg} 피해`+(sk.healAll?`, 아군 전체 ${sk.healAll} 회복.`:'.')))}
+      L.push(`기술 「${sk.name}」: ${sk.cd}초마다 저절로 써요. `+(sk.chain?`적 ${sk.chain}명에게 번개가 이어지며 ${sv(sk.dmg)} 피해.`:sk.all?`적 전체에 ${sv(sk.dmg)} 피해, ${Math.round(sk.slow*100)}% 느리게 ${sk.slowT}초.`:`반경 ${sk.radius} 범위에 ${sv(sk.dmg)} 피해`+(sk.healAll?`, 아군 전체 ${sv(sk.healAll)} 회복.`:'.')))}
     L.push(`${b.role==='front'?'앞줄에서 적을 막는':'뒷줄에서 멀리 공격하는'} 캐릭터예요.`);
-    L.push(`공격력 ${st.atk} · 체력 ${st.hp}`);
+    L.push(`공격력 ${sv(st.atk)} · 체력 ${sv(st.hp)}`);
     L.push(`${Math.round(10/b.rate)/10}초마다 공격 · 사거리 ${b.range}`);
     if(b.multi>1)L.push(`한 번에 적 ${b.multi}명을 공격해요.`);
     if(b.splash)L.push(`맞은 곳 둘레 ${b.splash} 범위에 같이 피해를 줘요.`);
     if(b.slow)L.push(`맞은 적을 ${pct(b.slow)} 느리게 해요(2초).`);
-    if(b.poison)L.push(`맞은 적에게 3초 동안 초당 ${b.poison} 독 피해.`);
-    if(b.heal)L.push(`주변 아군을 1초마다 ${b.heal}씩 회복해요.`);
+    if(b.poison)L.push(`맞은 적에게 3초 동안 초당 ${sv(b.poison)} 독 피해.`);
+    if(b.heal)L.push(`주변 아군을 1초마다 ${sv(b.heal)}씩 회복해요.`);
     if(!b.hero)L.push('다른 캐릭터 위에 탑승시키면 이 카드의 공격력·체력 일부(오크 70%, 다른 종족 50%)와 특기를 얹어 줘요.');
   }else if(card.kind==='boost'){
     const b=BOOSTS[card.key],e=boostEff(card.key,g);
@@ -486,24 +494,24 @@ function cardDetail(card){
     if(e.atkMul)L.push(`공격력 ${x(e.atkMul)}`);
     if(e.rateMul)L.push(`공격 속도 ${x(e.rateMul)}`);
     if(e.rangeAdd)L.push(`사거리 +${e.rangeAdd}`);
-    if(e.hpAdd)L.push(`최대 체력 +${e.hpAdd}`+(e.heal?', 얹는 순간 체력을 모두 회복':''));
+    if(e.hpAdd)L.push(`최대 체력 +${sv(e.hpAdd)}`+(e.heal?', 얹는 순간 체력을 모두 회복':''));
     if(e.thornsAdd)L.push(`받은 피해의 ${pct(e.thornsAdd)}를 때린 적에게 되돌려줘요.`);
     if(e.multiAdd)L.push(`한 번에 ${e.multiAdd}명 더 공격`);
-    if(e.poisonAdd)L.push(`독 피해 초당 +${e.poisonAdd}`);
+    if(e.poisonAdd)L.push(`독 피해 초당 +${sv(e.poisonAdd)}`);
     if(e.splashAdd)L.push(`범위 피해 +${e.splashAdd}`);
     if(b.target==='front')L.push('앞줄에서 버티는 캐릭터에게 잘 어울려요.');
   }else{
     const b=SPELLS[card.key],e=spellEff(card.key,g);
     if(e.equip){const q=e.equip;L.push('특수 장비: 내면 이번 판이 끝날 때까지 내 캐릭터 전체에 적용돼요(여러 장 내면 겹쳐요).');
-      if(q.atkMul)L.push(`공격력 ${x(q.atkMul)}`);if(q.rateMul)L.push(`공격 속도 ${x(q.rateMul)}`);if(q.splashAdd)L.push(`범위 피해 +${q.splashAdd}`);if(q.poisonAdd)L.push(`독 피해 초당 +${q.poisonAdd}`)}
+      if(q.atkMul)L.push(`공격력 ${x(q.atkMul)}`);if(q.rateMul)L.push(`공격 속도 ${x(q.rateMul)}`);if(q.splashAdd)L.push(`범위 피해 +${q.splashAdd}`);if(q.poisonAdd)L.push(`독 피해 초당 +${sv(q.poisonAdd)}`)}
     else{
       L.push(e.point?`주문: 필드에서 누른 곳 반경 ${e.radius}에 써요.`:b.chain?'주문: 방어선에 가까운 적부터 번개가 이어져요.':'주문: 필드를 누르면 바로 써요.');
-      if(e.dmg)L.push(`${e.chain?`적 ${e.chain}명에게 `:e.point?'범위 안 적에게 ':'적 전체에 '}${e.dmg} 피해`);
+      if(e.dmg)L.push(`${e.chain?`적 ${e.chain}명에게 `:e.point?'범위 안 적에게 ':'적 전체에 '}${sv(e.dmg)} 피해`);
       if(e.freeze)L.push(`${e.freeze}초 동안 꼼짝 못 하게 해요.`);
       if(e.weaken)L.push(`${e.weaken}초 동안 적 공격력 절반`);
       if(e.vuln)L.push(`${e.vuln}초 동안 적이 받는 피해 1.5배(방어력 반감)`);
       if(e.buff)L.push(`${e.buff.dur}초 동안 아군 공격력 x${e.buff.mul}`);
-      if(e.healAll)L.push(`아군 전체 체력 ${e.healAll} 회복`);
+      if(e.healAll)L.push(`아군 전체 체력 ${sv(e.healAll)} 회복`);
       if(e.mana)L.push(`마나 +${e.mana} (쓰는 데 ${b.cost})`);
       if(e.shield)L.push(`${e.shield}초 동안 아군이 받는 피해 절반`);
       if(e.push)L.push(`적을 ${e.push}만큼 뒤로 밀어내요.`);
@@ -517,15 +525,15 @@ function cardLines(card){
   if(card.kind==='charm')return charmLines(card.key,card.grade);
   if(card.kind==='seal'){const se=SEALS[card.key];return[UNITS[se.legend].name+'의 부위','세 부위 + 대장',`마나 ${CONFIG.LEGEND_MANA} · 전설 소환`]}
   if(card.kind==='spell')return spellLines(card.key,card.grade);
-  if(card.kind==='unit'&&isHero(card.key)){const sk=heroSkill(card.key,card.grade);return[UNITS[card.key].title,`${sk.cd}초마다`,sk.name+(sk.dmg?' '+sk.dmg:'')]}
-  if(card.kind==='unit'){const st=unitStats(card.key,card.grade);return[`공격 ${st.atk}`,`체력 ${st.hp}`,UNITS[card.key].note]}
+  if(card.kind==='unit'&&isHero(card.key)){const sk=heroSkill(card.key,card.grade);return[UNITS[card.key].title,`${sk.cd}초마다`,sk.name+(sk.dmg?' '+sv(sk.dmg):'')]}
+  if(card.kind==='unit'){const st=unitStats(card.key,card.grade);return[`공격 ${sv(st.atk)}`,`체력 ${sv(st.hp)}`,UNITS[card.key].note]}
   return boostLines(card.key,card.grade);
 }
-// 종족 처음 카드 20종(서로 다른 카드 1장씩): starter에 적힌 4장만 S·A·B·C, 나머지는 D → [{key,grade}]
+// 종족 처음 카드: 그 종족 카드 전부 D등급 1장씩(전설 부위 빼고). 사용자 Dec 21 "전부 D 등급으로 처음에 주고"
+// 더 높은 등급을 뽑으면 그 등급으로 바뀌고 예전 D는 저절로 조각(addCard)
 function defaultDeck(raceKey){
-  const r=RACES[raceKey],out=[],used={};
-  for(const [g,key] of Object.entries(r.starter||{})){out.push({key,grade:g});used[key]=1}
-  for(const [k,n] of Object.entries(r.deck))if(n>0&&!used[k])out.push({key:k,grade:'D'});
+  const r=RACES[raceKey],out=[];
+  for(const k of Object.keys(r.deck))if(defOf(k)&&!isSeal(k))out.push({key:k,grade:'D'});
   return out;
 }
 function deckGradeCounts(list){const c={S:0,A:0,B:0,C:0,D:0};for(const x of list)c[x.grade]++;return c}
@@ -597,8 +605,8 @@ function shardBuy(save,mode,race,key,grade,rng){
 function dismantle(save,raceKey,id){
   const bag=save.bags[raceKey],deck=save.decks[raceKey];
   if(!bag[id])return{ok:false,msg:'가방에 없는 카드예요'};
-  if(deck[id])return{ok:false,msg:'덱에 넣은 카드는 조각으로 못 바꿔요'};
-  if(Object.keys(bag).length<=CONFIG.DECK_SIZE)return{ok:false,msg:`덱 ${CONFIG.DECK_SIZE}장을 만들려면 카드가 ${CONFIG.DECK_SIZE}종은 남아야 해요`};
+  if(isSeal(id.split(':')[0]))return{ok:false,msg:'전설 부위는 조각으로 못 바꿔요'};
+  if(deckTotal(autoDeck(raceKey,bag))<=CONFIG.DECK_MIN)return{ok:false,msg:`카드가 ${CONFIG.DECK_MIN}장은 남아야 게임을 할 수 있어요`};
   const n=GACHA.SHARD[id.split(':')[1]]||1;delete bag[id];save.shards+=n;
   return{ok:true,n};
 }
@@ -606,16 +614,16 @@ function dismantle(save,raceKey,id){
 function countsToList(c){const l=[];for(const [id,n] of Object.entries(c)){const [key,grade]=id.split(':');for(let i=0;i<n;i++)l.push({key,grade})}return l}
 function listToCounts(l){const c={};for(const x of l){const id=x.key+':'+x.grade;c[id]=(c[id]||0)+1}return c}
 function deckTotal(c){return Object.values(c).reduce((a,b)=>a+b,0)}
-// 자동 채우기: 가방에서 서로 다른 카드 20장. 영웅 1장, 캐릭터 최소 10장, 나머지는 높은 등급부터
+// 들고 가는 덱 = 그 종족 가방 카드 전부(전설 부위 빼고). 영웅 1장, 최대 50장(넘치면 높은 등급부터)
+function deckOf(k){return save.decks[k]=autoDeck(k,save.bags[k])}
 function autoDeck(raceKey,bag){
   const order=Object.keys(RACES[raceKey].deck),deck={};
-  const ids=Object.keys(bag).filter(id=>bag[id]>0&&defOf(id.split(':')[0])&&!isSeal(id.split(':')[0])); // 전설 부위는 덱 20장에 안 넣음
+  const ids=Object.keys(bag).filter(id=>bag[id]>0&&defOf(id.split(':')[0])&&!isSeal(id.split(':')[0])); // 전설 부위는 덱에 안 넣음
   const best={};for(const id of ids){const [k,g]=id.split(':');if(!best[k]||gradeRank(g)<gradeRank(best[k]))best[k]=g}
   const list=Object.keys(best).sort((a,b)=>gradeRank(best[a])-gradeRank(best[b])||order.indexOf(a)-order.indexOf(b));
   let n=0;const put=k=>{deck[k+':'+best[k]]=1;n++};
   const hero=list.find(isHero);if(hero)put(hero);
-  for(const k of list){if(n>=10)break;if(UNITS[k]&&!isHero(k))put(k)}
-  for(const k of list){if(n>=CONFIG.DECK_SIZE)break;if(!deck[k+':'+best[k]]&&!isHero(k))put(k)}
+  for(const k of list){if(n>=CONFIG.DECK_SIZE)break;if(!isHero(k))put(k)} // 가방 카드 전부(영웅 1장, 최대 50장)
   return deck;
 }
 
@@ -628,7 +636,7 @@ function createGame(seed,raceKey,deckList,stage){
   G.waves=genWaves(G.stage);G.mana=rule(G,'MANA_START');
   let uid=0;
   const list=deckList&&deckList.length?deckList:countsToList(autoDeck(G.raceKey,listToCounts(defaultDeck(G.raceKey))));
-  for(const sk of raceSeals(G.raceKey))if(!list.some(x=>x.key===sk))list.push({key:sk,grade:(deckList&&deckList.sealGrades&&deckList.sealGrades[sk])||'D'}); // 전설 부위 3장은 덱 20장과 따로 늘
+  for(const sk of raceSeals(G.raceKey))if(!list.some(x=>x.key===sk))list.push({key:sk,grade:(deckList&&deckList.sealGrades&&deckList.sealGrades[sk])||'D'}); // 전설 부위 3장은 덱과 따로 늘
   const cards=[];for(const x of list.filter(x=>defOf(x.key)))for(let n=1;n>0;n--)cards.push({uid:++uid,key:x.key,grade:x.grade||'D',kind:kindOf(x.key)});
   for(let tries=0;tries<60;tries++){
     shuffle(cards,rng);
@@ -666,6 +674,12 @@ function pickOffer(G,i){
   G.offer.forEach((c,j)=>{if(j!==i)G.deck.unshift(c)}); // 안 고른 카드는 덱 맨 아래로
   G.offer=null;G.stats.draws++;
   return{ok:true,card};
+}
+// 고르고 남은 카드 1장 더 받기(광고·보석은 화면 쪽에서 처리). 손패에 빈 칸이 있어야 함
+function takeExtra(G,uid){
+  const j=G.hand.indexOf(null);if(j<0)return{ok:false,msg:'손패가 가득 찼어요'};
+  const k=G.deck.findIndex(c=>c.uid===uid);if(k<0)return{ok:false,msg:'그 카드는 덱에 없어요'};
+  const card=G.deck.splice(k,1)[0];G.hand[j]=card;G.stats.extraPicks=(G.stats.extraPicks||0)+1;return{ok:true,card};
 }
 function unitAt(G,col,row){return G.units.find(u=>u.col===col&&u.row===row)||null}
 
@@ -764,10 +778,10 @@ function summonLegend(G){
   const s=summonInfo(G);if(!s)return{ok:false,msg:'전설 부위 세 장과 전장의 대장이 필요해요'};
   if(G.mana+1e-9<CONFIG.LEGEND_MANA)return{ok:false,msg:`전설 소환에는 마나 ${CONFIG.LEGEND_MANA}이 필요해요`};
   G.mana-=CONFIG.LEGEND_MANA;
-  const sg=GRADE_ORDER[Math.min(4,Math.round(s.idx.reduce((a,i)=>a+GRADE_ORDER.indexOf(G.hand[i].grade||'D'),0)/s.idx.length))]; // 세 부위 등급의 평균으로 전설 세기
+  const lm=legendMul(s.idx.map(i=>G.hand[i].grade||'D')),sg=mulGrade(lm); // 세 부위 등급 합산으로 전설 세기(배지는 가장 가까운 등급)
   for(const i of s.idx)G.hand[i]=null; // 부위 카드는 사라짐
   const h=s.hero;h.dead=true;h.removed=true;G.units=G.units.filter(x=>!x.dead); // 대장과 탑승 카드도 바침
-  const card={uid:-1,key:s.legend,grade:sg,kind:'unit'};
+  const card={uid:-1,key:s.legend,grade:sg,mul:lm,kind:'unit'};
   const u={id:G.nextId++,key:s.legend,card,col:h.col,row:h.row,x:h.x,y:h.y,spent:0,riders:[],hp:0,maxHp:0,cd:0.6,flash:0,healT:1,skT:2.5};
   recompute(G,u,true);G.units.push(u);G.legendUsed=true;G.stats.legend=s.legend;
   G.events.push({k:'legend',uid:u.id,x:u.x,y:u.y,key:s.legend,color:UNITS[s.legend].color});
@@ -788,7 +802,7 @@ function moveUnit(G,uid,col,row){
 }
 // 기본 능력치 + 탑승 카드 + 종족 능력으로 능력치를 다시 계산
 function recompute(G,u,healFull){
-  const b=UNITS[u.key],share=rule(G,'RIDE_SHARE'),bs=unitStats(u.key,u.card.grade);
+  const b=UNITS[u.key],share=rule(G,'RIDE_SHARE'),bs=unitStats(u.key,u.card.mul||u.card.grade);
   let atk=bs.atk,hp=bs.hp,rate=b.rate,range=b.range,am=1,rm=1,ra=0,ha=0;
   const sp={splash:b.splash||0,slow:b.slow||0,multi:b.multi||1,heal:b.heal||0,thorns:b.thorns||0,poison:b.poison||0};
   for(const c of u.riders){
@@ -845,7 +859,7 @@ function blocker(G,e){
 // 영웅 기술: 적이 있을 때만 씀
 function heroCast(G,u){
   const live=G.enemies.filter(e=>!e.dead&&e.y>-4);if(!live.length)return false;
-  const sk=heroSkill(u.key,u.card.grade),col=UNITS[u.key].color;G.stats.skills=(G.stats.skills||0)+1;
+  const sk=heroSkill(u.key,u.card.mul||u.card.grade),col=UNITS[u.key].color;G.stats.skills=(G.stats.skills||0)+1;
   if(sk.chain){const tg=live.sort((a,b)=>b.y-a.y).slice(0,sk.chain);let px=u.x,py=u.y;
     for(const e of tg){G.events.push({k:'zap',x0:px,y0:py,x1:e.x,y1:e.y,color:'#fef08a'});px=e.x;py=e.y;damageEnemy(G,e,sk.dmg)}
     G.events.push({k:'skill',name:sk.name,x:u.x,y:u.y,color:col,hero:u.key})}
@@ -867,7 +881,7 @@ function spawnAt(G,type,x,y){const e=spawn(G,type,0);e.y=y;e.off=Math.max(-1.4,M
 function damageEnemy(G,e,dmg){
   if(e.dead)return;
   const d=ENEMIES[e.type];
-  e.hp-=dmg*(G.vulnT>0?1.5:(1-(d.armor||0)))*affMul(G,e)*(e.shT>0?1-d.shieldPhase.red:1);e.hitT=0.12; // 방어력 반감 주문이 걸리면 갑옷 무시 + 1.5배, 보호막 중엔 피해가 크게 줆
+  const dealt=dmg*(G.vulnT>0?1.5:(1-(d.armor||0)))*affMul(G,e)*(e.shT>0?1-d.shieldPhase.red:1);e.hp-=dealt;e.hitT=0.12;if(dealt>0)G.events.push({k:'dmg',id:e.id,x:e.x,y:e.y-e.r*0.6,n:dealt,boss:!!d.boss}); // 피해 숫자용(실제로 깎인 양) // 방어력 반감 주문이 걸리면 갑옷 무시 + 1.5배, 보호막 중엔 피해가 크게 줆
   if(e.hp<=0&&d.revive&&!e.revived){e.revived=true;e.hp=e.maxHp*d.revive.hp;e.freezeT=0;G.events.push({k:'erevive',x:e.x,y:e.y,r:e.r});return}
   if(e.hp<=0&&d.split&&!e.child){for(let k=0;k<d.split.n;k++){const c=spawnAt(G,e.type,e.x+(k?1:-1)*18,e.y-6);c.child=true;c.hp=c.maxHp=Math.round(e.maxHp*d.split.hp);c.r=Math.round(e.r*0.72);c.life=Math.max(1,Math.round(e.life/2))}G.events.push({k:'esplit',x:e.x,y:e.y})}
   if(e.hp<=0){e.dead=true;G.stats.kills++;if(ENEMIES[e.type].boss&&!ENEMIES[e.type].mid)G.stats.bossKilled=true;G.events.push({k:'kill',type:e.type,size:e.r,x:e.x,y:e.y,color:ENEMIES[e.type].color,boss:!!ENEMIES[e.type].boss})}
@@ -1056,8 +1070,8 @@ function bar(x,y,w,h,frac,color,back='rgba(0,0,0,.45)'){rr(x,y,w,h,h/2);ctx.fill
 
 function newGame(raceKey){
   if(raceKey)curRace=raceKey;
-  const dk=save.decks[curRace];
-  if(deckTotal(dk)!==CONFIG.DECK_SIZE){metaRace=curRace;screen='bag';bagView='cards';listScroll=0;paused=false;showRules=false;say(`덱을 ${CONFIG.DECK_SIZE}장으로 맞춰 주세요`);return}
+  const dk=deckOf(curRace);
+  if(deckTotal(dk)<CONFIG.DECK_MIN){metaRace=curRace;screen='bag';bagView='cards';listScroll=0;paused=false;showRules=false;say(`카드가 ${CONFIG.DECK_MIN}장은 있어야 해요`);return}
   const en=spendEnergy(save,Date.now());if(!en.ok){energyNeed=true;return}
   energyNeed=false;storeSave();
   {const lst=countsToList(dk).filter(x=>!isSeal(x.key));lst.sealGrades={};for(const k of raceSeals(curRace))lst.sealGrades[k]=ownedGrade(save,curRace,k)||'D';
@@ -1075,7 +1089,7 @@ const SAVE_KEY='cardDefenseSave_v1';
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function freshDay(){return{date:today(),played:0,maxWave:0,kills:0,claimed:{},ads:0}}
 function freshSave(){
-  const s={v:9,stages:{cleared:0,first:{},stars:{}},gems:GEMS.START,bags:{},decks:{},shards:0,day:freshDay(),attend:{last:'',idx:0},ach:{},totals:{kills:0,wins:0,winsBy:{},boss:false,fullRide:false,gotS:false},adPass:false};
+  const s={v:10,stages:{cleared:0,first:{},stars:{}},gems:GEMS.START,bags:{},decks:{},shards:0,day:freshDay(),attend:{last:'',idx:0},ach:{},totals:{kills:0,wins:0,winsBy:{},boss:false,fullRide:false,gotS:false},adPass:false};
   for(const k of RACE_ORDER){const c=listToCounts(defaultDeck(k));s.bags[k]={...c};s.decks[k]=autoDeck(k,c);for(const sk of raceSeals(k))s.bags[k][sk+':D']=1;for(const ck of raceCharms(k))s.bags[k][ck+':D']=1} // 전설 부위·효과 카드 D 기본
   return s;
 }
@@ -1097,9 +1111,10 @@ function loadSave(d){
     if(save.v<7){save.gems=Math.round((save.gems||0)*15);save.v=7} // v7: 보석 값 15배(뽑기 1회 20 → 300)
     if(save.v<8){const st=save.stages.stars||(save.stages.stars={});for(let n=1;n<=(save.stages.cleared||0);n++)st[n]=Math.max(st[n]||0,1);for(const n of Object.keys(save.stages.first||{}))st[n]=Math.max(st[n]||0,1);save.v=8} // v8: 별. 예전에 깬 단계는 별 1개
     if(save.v<9)migrateV9(save); // v9: 같은 카드는 가장 높은 등급 1장만, 나머지는 조각. 조각은 공용 숫자
+    if(save.v<10){for(const k of RACE_ORDER)for(const x of defaultDeck(k))if(!ownedGrade(save,k,x.key))save.bags[k][x.key+':D']=1;save.v=10} // v10: 없는 카드는 D로 다 줌. 가진 높은 등급은 그대로
   }
   if(!save.stages.stars)save.stages.stars={};
-  for(const k of RACE_ORDER){for(const id of Object.keys(save.bags[k]||{}))if(!defOf(id.split(':')[0]))delete save.bags[k][id];for(const sk of raceSeals(k))if(!ownedGrade(save,k,sk))save.bags[k][sk+':D']=1;for(const ck of raceCharms(k))if(!ownedGrade(save,k,ck))save.bags[k][ck+':D']=1;for(const id of Object.keys(save.decks[k]||{}))if(isSeal(id.split(':')[0]))delete save.decks[k][id]} // 예전 저장에도 봉인석 D, 덱 20장에는 안 넣음
+  for(const k of RACE_ORDER){for(const id of Object.keys(save.bags[k]||{}))if(!defOf(id.split(':')[0]))delete save.bags[k][id];for(const sk of raceSeals(k))if(!ownedGrade(save,k,sk))save.bags[k][sk+':D']=1;for(const ck of raceCharms(k))if(!ownedGrade(save,k,ck))save.bags[k][ck+':D']=1;for(const id of Object.keys(save.decks[k]||{}))if(isSeal(id.split(':')[0]))delete save.decks[k][id]} // 예전 저장에도 봉인석 D, 덱에는 안 넣음
   curStage=Math.min(STAGE_COUNT,(save.stages.cleared||0)+1);if(stageLock(curStage))curStage--;curStage=Math.max(1,curStage);
   rollDay();
 }
@@ -1237,7 +1252,7 @@ function drawScreenBg(name,dim){const im=art(name);const X=-view.ox/view.s,Y=-vi
 function drawMenuBg(){drawScreenBg({bag:'bg_bag',shop:'bg_shop',rewards:'bg_rewards'}[screen]||'',screen==='bag'?0.84:0.7)}
 function iconAt(name,x,y,size){const im=art(name);if(!im)return false;drawFit(im,x,y,size);return true}
 
-// 카드 가방: 카드 이름마다 1장. 덱 넣기/빼기로 서로 다른 카드 20장. 없는 카드는 아래에 흐리게
+// 카드 가방: 카드 이름마다 1장. 가방 카드는 전부 들고 감(덱 고르기 없음)
 function bagRows(){
   const order=Object.keys(RACES[metaRace].deck),bag=save.bags[metaRace];
   const own=Object.keys(bag).filter(id=>bag[id]>0&&defOf(id.split(':')[0])).sort((a,b)=>order.indexOf(a.split(':')[0])-order.indexOf(b.split(':')[0]));
@@ -1248,11 +1263,10 @@ function drawBag(){
   const top=-view.oy+10,bottom=-view.oy+view.lh-10;
   header('카드 가방',top+20);
   raceTabs(top+44);
-  const deck=save.decks[metaRace],total=deckTotal(deck),ok=total===CONFIG.DECK_SIZE;
-  text(`덱 ${total} / ${CONFIG.DECK_SIZE}`,16,top+104,16,ok?'#86efac':'#fda4af','left',800);
+  const deck=deckOf(metaRace),total=deckTotal(deck),ok=total>=CONFIG.DECK_MIN;
+  text(`들고 가는 카드 ${total}장`,16,top+104,16,ok?'#86efac':'#fda4af','left',800);
   const gc={S:0,A:0,B:0,C:0,D:0};for(const [id,n] of Object.entries(deck)){gc[id.split(':')[1]]+=n}
-  fitText(GRADE_ORDER.map(g=>`${g}${gc[g]}`).join(' '),120,top+104,12,GEO.W-120-122,C.mute,600,'left');
-  button('autoDeck',GEO.W-112,top+88,96,32,'자동 채우기',{r:10,sz:13,fill:'#4338ca'});
+  fitText('가방 전부 · '+GRADE_ORDER.filter(g=>gc[g]).map(g=>`${g}${gc[g]}`).join(' '),172,top+104,12,GEO.W-172-16,C.mute,600,'left');
   const own=Object.keys(save.bags[metaRace]).length,kinds=Object.keys(RACES[metaRace].deck).length;
   button('view:cards',16,top+126,(GEO.W-40)/2,30,`카드 ${own}/${kinds}종 · 가방 ${bagCount(save)}/${GACHA.BAG_MAX}`,{r:10,sz:13,fill:bagView==='cards'?'#2a3570':'#161d3b',color:bagView==='cards'?C.ink:C.mute});
   button('view:shards',24+(GEO.W-40)/2,top+126,(GEO.W-40)/2,30,`조각 상점 · ${save.shards}개`,{r:10,sz:13,fill:bagView==='shards'?'#2a3570':'#161d3b',color:bagView==='shards'?C.ink:C.mute});
@@ -1278,9 +1292,8 @@ function drawBag(){
     fitText(cardLines(card).filter(Boolean).join(' · '),56,y+35,11,GEO.W-52-(miss?170:176),'#c7d2fe',600,'left');
     if(miss){text('없음 · 뽑기나 조각 상점에서',GEO.W-22,y+rh/2,11,C.mute,'right',700);ctx.globalAlpha=1}
     else if(y>=L0-2&&y+rh<=L1+2){
-      button('dis:'+id,GEO.W-162,y+9,52,32,`조각화+${GACHA.SHARD[grade]}`,{r:8,sz:10,fill:inDeck?'#1a2040':'#164e63',color:inDeck?'#475569':'#a5f3fc'});
-      if(inDeck)button('dm:'+id,GEO.W-104,y+9,82,32,'덱에서 빼기',{r:8,sz:12,fill:'#2a3570',color:C.gold});
-      else button('dp:'+id,GEO.W-104,y+9,82,32,'덱에 넣기',{r:8,sz:12,fill:total<CONFIG.DECK_SIZE?'#4338ca':'#1a2040',color:total<CONFIG.DECK_SIZE?C.ink:'#475569'});
+      if(!isSeal(key))button('dis:'+id,GEO.W-104,y+9,82,32,`조각화 +${GACHA.SHARD[grade]}`,{r:8,sz:12,fill:'#164e63',color:'#a5f3fc'});
+      else text('늘 따로 섞임',GEO.W-22,y+rh/2,11,C.mute,'right',700);
     }
   });
   ctx.restore();
@@ -1330,10 +1343,8 @@ function drawCardView(){
   const by=Math.min(py+boxH+12,Y+H-56);
   if(miss)button('cvClose',16,by,GEO.W-32,44,'닫기',{fill:'#232c5a',sz:15});
   else{
-    const deck=save.decks[metaRace],inDeck=!!deck[V.id],total=deckTotal(deck);
-    button('cvClose',16,by,96,44,'닫기',{fill:'#232c5a',sz:15});
-    button('cvDis',120,by,100,44,`조각화+${GACHA.SHARD[grade]}`,{fill:inDeck?'#1a2040':'#164e63',color:inDeck?'#475569':'#a5f3fc',sz:13});
-    button('cvDeck',228,by,GEO.W-244,44,inDeck?'덱에서 빼기':'덱에 넣기',{fill:inDeck?'#2a3570':total<CONFIG.DECK_SIZE?'#4338ca':'#1a2040',color:inDeck?C.gold:C.ink,sz:14});
+    button('cvClose',16,by,(GEO.W-40)/2,44,'닫기',{fill:'#232c5a',sz:15});
+    if(!isSeal(key))button('cvDis',24+(GEO.W-40)/2,by,(GEO.W-40)/2,44,`조각화 +${GACHA.SHARD[grade]}`,{fill:'#164e63',color:'#a5f3fc',sz:14});
   }
 }
 // 조각 상점: 랜덤 종족 / 종족 지정 / 카드 지정 (조각은 세 종족 공용)
@@ -1504,6 +1515,9 @@ function claim(id){
   if(id.startsWith('mis:')){const m=MISSIONS.find(x=>x.id===id.slice(4));if(!m||save.day.claimed[m.id])return;if(missionProgress(m)<m.need)return say('아직 임무를 마치지 않았어요');save.day.claimed[m.id]=true;return addGems(m.gems,m.text)}
   if(id.startsWith('ach:')){const a=ACHIEVEMENTS.find(x=>x.id===id.slice(4));if(!a||save.ach[a.id]==='claimed')return;if(!achDone(a.id))return say('아직 달성하지 않았어요');save.ach[a.id]='claimed';return addGems(a.gems,a.text)}
 }
+// 뽑기에서 남은 카드 1장 더: 고른 뒤, 아직 안 받았고 손패에 빈 칸이 있을 때
+function extraOk(rv){return !!(rv&&G&&rv.extra==null&&rv.cards.length>1&&G.hand.includes(null)&&G.phase!=='won'&&G.phase!=='lost')}
+function giveExtra(i){const rv=pickReveal;if(!rv||!rv.cards[i]||i===rv.chosen)return;const r=takeExtra(G,rv.cards[i].uid);if(!r.ok)return say(r.msg);rv.extra=i;rv.xt=rv.t;sfx('card_draw')}
 function startAd(){
   rollDay();
   if(save.day.ads>=GEMS.AD_PER_DAY)return say('오늘 광고 보상을 다 받았어요');
@@ -1520,7 +1534,7 @@ function drawAd(dt){
   text('시제품이라 진짜 광고 대신 기다리는 화면이에요',GEO.W/2,cy-30,12,C.mute,'center',600);
   text(ad.t>0?`${Math.ceil(ad.t)}초`:'완료',GEO.W/2,cy+16,36,'#67e8f9','center',800);
   bar(60,cy+58,GEO.W-120,8,1-Math.max(0,ad.t)/GEMS.AD_SECONDS,'#67e8f9');
-  if(ad.t<=0){ad=null;save.day.ads++;addGems(GEMS.AD_REWARD,'광고')}
+  if(ad.t<=0){const x=ad.extra;ad=null;if(x!=null){G.extraAds=(G.extraAds||0)+1;giveExtra(x)}else{save.day.ads++;addGems(GEMS.AD_REWARD,'광고')}}
 }
 
 // 카드 뒷면(뽑기 전에는 무슨 카드인지 모름)
@@ -1717,17 +1731,20 @@ function drawPick(dt){
     return;
   }
   rv.t+=dt;
-  const c=o[rv.chosen];
-  if(rv.t>0.45)text(`${cardDef(c).name} ${c.grade}등급!`,GEO.W/2,y-40,22,GRADES[c.grade].color,'center',800);
-  text('안 고른 카드는 덱 맨 아래로 가요',GEO.W/2,y-14,12,C.mute,'center',600);
-  o.forEach((card,i)=>{
-    const r=rect(i);
-    if(i===rv.chosen)drawFlip(card,r,rv.t/0.45,{noCost:true,selected:true});
-    else{ctx.save();ctx.globalAlpha=.45;drawFlip(card,r,(rv.t-0.55)/0.45,{noCost:true});ctx.restore()}
-  });
+  const c=o[rv.chosen],canX=extraOk(rv);
+  if(rv.t>0.45)text(rv.extra!=null?`${cardDef(o[rv.extra]).name}도 받았어요!`:`${cardDef(c).name} ${c.grade}등급!`,GEO.W/2,y-40,22,GRADES[(rv.extra!=null?o[rv.extra]:c).grade].color,'center',800);
+  text(canX?'남은 카드 중 1장 더 받을 수 있어요':'안 고른 카드는 덱 맨 아래로 가요',GEO.W/2,y-14,12,canX?'#fde68a':C.mute,'center',600);
   buttons.push({id:'pickDone',x:-view.ox/view.s,y:-view.oy,w:view.w/view.s,h:view.lh});
-  text('누르면 계속해요',GEO.W/2,y+ch+30,12,C.mute,'center',600);
-  if(rv.t>1.8){pickReveal=null;pickOpen=false}
+  o.forEach((card,i)=>{
+    const r=rect(i),got=i===rv.chosen||i===rv.extra;
+    if(got)drawFlip(card,i===rv.extra?{...r,y:r.y-10}:r,i===rv.chosen?rv.t/0.45:1,{noCost:true,selected:true});
+    else{ctx.save();ctx.globalAlpha=canX?.85:.45;drawFlip(card,r,(rv.t-0.55)/0.45,{noCost:true});ctx.restore()}
+    if(canX&&!got&&rv.t>0.6){const left=CONFIG.EXTRA_PICK_ADS-(G.extraAds||0),by=r.y+r.h+8;
+      button('xad:'+i,r.x,by,r.w,30,left>0?`광고 보고 받기 ${left}`:'광고 다 씀',{r:8,sz:11,fill:left>0?'#0e7490':'#1a2040',color:left>0?C.ink:'#475569'});
+      button('xgem:'+i,r.x,by+34,r.w,30,`◆ ${CONFIG.EXTRA_PICK_GEMS} 받기`,{r:8,sz:12,fill:save.gems>=CONFIG.EXTRA_PICK_GEMS?'#4338ca':'#1a2040',color:save.gems>=CONFIG.EXTRA_PICK_GEMS?C.ink:'#475569'})}
+  });
+  if(canX){if(rv.t>0.6)button('pickDone2',GEO.W/2-60,y+ch+86,120,38,'그냥 계속',{fill:'#232c5a',sz:14});text(`보석 ◆ ${save.gems.toLocaleString()}`,GEO.W/2,y+ch+140,12,C.mute,'center',600)}
+  else{text('누르면 계속해요',GEO.W/2,y+ch+30,12,C.mute,'center',600);if(rv.t>(rv.extra!=null?rv.xt+1.4:1.8)){pickReveal=null;pickOpen=false}}
 }
 function tryOpenPick(manual){
   const why=drawBlock(G);
@@ -2070,9 +2087,9 @@ function drawInfo(){
   const x=Math.max(8,Math.min(GEO.W-w-8,u.x-w/2)),y=FY(cellTop(0))-h-10;
   rr(x,y,w,h,12);ctx.fillStyle='rgba(13,18,38,.94)';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=d.color;ctx.stroke();
   text(`${d.name} · ${u.card.grade||'D'}등급`,x+12,y+18,15,d.color,'left',800);
-  text(`체력 ${Math.ceil(u.hp)}/${u.maxHp}`,x+w-12,y+18,12,C.ink,'right',600);
-  text(`공격 ${u.atk} · 속도 ${u.rate.toFixed(2)}/초 · 사거리 ${Math.round(u.range)}`,x+12,y+42,12,C.ink,'left',600);
-  const sp=[u.splash?'범위 피해':'',u.slow?'적 둔화':'',u.multi>1?`${u.multi}명 동시 공격`:'',u.heal?`주변 회복 ${u.heal}/초`:'',u.thorns?'가시 반사':'',u.poison?`독 ${u.poison}/초`:''].filter(Boolean).join(' · ')||'특기 없음';
+  text(`체력 ${Math.ceil(u.hp*SHOW)}/${sv(u.maxHp)}`,x+w-12,y+18,12,C.ink,'right',600);
+  text(`공격 ${sv(u.atk)} · 속도 ${u.rate.toFixed(2)}/초 · 사거리 ${Math.round(u.range)}`,x+12,y+42,12,C.ink,'left',600);
+  const sp=[u.splash?'범위 피해':'',u.slow?'적 둔화':'',u.multi>1?`${u.multi}명 동시 공격`:'',u.heal?`주변 회복 ${sv(u.heal)}/초`:'',u.thorns?'가시 반사':'',u.poison?`독 ${sv(u.poison)}/초`:''].filter(Boolean).join(' · ')||'특기 없음';
   text(sp,x+12,y+62,12,'#c7d2fe','left',600);
   const rid=u.riders.length?u.riders.map(c=>cardDef(c).name+'('+(c.grade||'D')+')').join(', '):'없음';
   text(`탑승 ${u.riders.length}/${rule(G,'MAX_RIDE')}: ${rid}`,x+12,y+84,12,C.gold,'left',700);
@@ -2198,6 +2215,15 @@ function drawShot(s){
 }
 // 맞을 때
 let numCount=0;
+// 피해 숫자: 적이 맞으면 깎인 양을 띄움. 같은 적이 0.3초 안에 또 맞으면 숫자를 합침(무리일 때 화면이 덮이지 않게). 최대 개수 제한, 설정에서 끌 수 있음
+const dmgOn=()=>!(save&&save.dmgOff);
+function dmgNum(e){
+  if(!dmgOn())return;
+  const old=fx.find(f=>f.k==='num'&&f.eid===e.id&&f.t<0.3);
+  if(old){old.n+=e.n;old.x=e.x;old.y=e.y;old.t=Math.min(old.t,0.08)}
+  else{if(numCount>=(fxLow()?12:28))return;fx.push({k:'num',eid:e.id,n:e.n,x:e.x+(Math.random()-.5)*10,y:e.y,t:0,dur:.75});numCount++}
+  const f=old||fx[fx.length-1],big=f.n>=40||e.boss;f.msg=String(Math.max(1,sv(f.n)));f.sz=f.n>=80?20:big?17:14;f.color=f.n>=80?'#fb923c':big?'#fde047':'#ffffff';f.dur=big?.9:.75;
+}
 function hitFx(e){
   const kind=SHOT_KIND[e.src]||(e.ranged?'arrow':'melee'),x=e.x,y=e.y;if(x==null)return;
   if(kind==='melee'){fx.push({k:'swoosh',x,y:y-4,ang:-Math.PI/2+(Math.random()-.5)*0.8,t:0,dur:.22,color:e.color||'#fff'});burst(x,y,3,'#fff',90,0.18,1.6,{add:true,shape:'line'})}
@@ -2209,7 +2235,6 @@ function hitFx(e){
   if(e.src==='venomArch'||e.poison)burst(x,y,4,'#4ade80',30,0.6,4,{shape:'smoke',grow:1});
   if(e.slow&&e.src!=='frostMage')burst(x,y,3,'#bae6fd',70,0.35,2.4,{shape:'shard',add:true});
   if(fireOn()&&kind!=='magic'&&kind!=='melee')burst(x,y,5,'#fb923c',80,0.3,2.6,{add:true});
-  if(e.dmg&&numCount<(fxLow()?10:26)){const big=e.dmg>=30;fx.push({k:'num',x:x+(Math.random()-.5)*14,y:y-12,msg:String(Math.round(e.dmg))+(big?'!':''),t:0,dur:big?.85:.7,sz:big?18:12,color:big?'#fde047':'#ffffff'})}
 }
 function explosion(x,y,r,col,big){
   fxSprite('fx_explosion',x,y-r*0.2,null,r*(big?3:2.4),big?.7:.55);
@@ -2328,6 +2353,7 @@ function eatEvents(){
   for(const e of G.events){
     eventSounds(e);
     if(e.k==='hit')hitFx(e);
+    if(e.k==='dmg')dmgNum(e);
     if(e.k==='spell')spellFx(e);
     if(e.k==='skill'&&e.hero)heroFx(e);
     if(e.k==='zap'){burst(e.x1,e.y1,5,'#fef08a',120,0.3,1.8,{add:true,shape:'line'});fx.push({k:'glow',x:e.x1,y:e.y1,r:18,t:0,dur:.25,color:'#fef08a'})}
@@ -2432,9 +2458,9 @@ function rulesLines(){
   return[
     '· 적이 위에서 아래로 내려와요. 방어선을 넘으면 성문 체력(1000)이 줄어요. 작은 적 20~50, 중간 보스 200, 지역 보스 400. 0이 되면 패배예요.',
     `· 마나는 시간이 지나면 차요(최대 ${CONFIG.MANA_MAX}). 카드 왼쪽 위 숫자만큼 써요.`,
-    `· 덱은 ${CONFIG.DECK_SIZE}장이에요. 마나 ${CONFIG.DRAW_COST}를 쓰면 덱 위 ${CONFIG.OFFER_SIZE}장 중 1장을 골라 손패에 넣어요(손패 최대 ${CONFIG.HAND_MAX}장). 뽑기 버튼을 눌러야 고르기 창이 떠요. 뽑을 수 있으면 버튼이 반짝여요.`,
+    `· 가방 카드 전부가 덱이에요. 마나 ${CONFIG.DRAW_COST}를 쓰면 덱 위 ${CONFIG.OFFER_SIZE}장 중 1장을 골라 손패에 넣어요(손패 최대 ${CONFIG.HAND_MAX}장). 뽑기 버튼을 눌러야 고르기 창이 떠요. 뽑을 수 있으면 버튼이 반짝여요.`,
     '· 카드 등급은 S·A·B·C·D예요. 높을수록 공격력·체력, 탑승 효과가 커요.',
-    '· 종족마다 카드가 25종이에요(처음엔 20종). 가방에는 카드 이름마다 가장 높은 등급 1장만 남아요. 같거나 낮은 등급이 또 나오면 조각이 되고, 더 높은 등급이 나오면 바뀌면서 예전 카드가 조각이 돼요.',
+    '· 종족마다 카드가 27종이고 처음부터 전부 D등급으로 있어요. 가방에는 카드 이름마다 가장 높은 등급 1장만 남아요. 같거나 낮은 등급이 또 나오면 조각이 되고, 더 높은 등급이 나오면 바뀌면서 예전 카드가 조각이 돼요.',
     '· 조각 상점: 모은 조각(세 종족 공용)으로 랜덤 종족, 종족 지정, 카드 지정 중 골라 원하는 등급 카드를 사요. 카드 지정은 가진 등급과의 차액만 내요.',
     '· 카드를 누르고 칸을 누르거나, 카드를 칸으로 끌어다 놓아요.',
     '· 유닛 카드는 빈 칸에 놓아요. 적은 앞을 막은 캐릭터를 때리고, 길이 비면 지나가요.',
@@ -2448,7 +2474,7 @@ function rulesLines(){
     '· 영웅(마법사)은 종족마다 한 명, 덱에 1장만 넣을 수 있고, 몇 초마다 기술을 저절로 써요. 빈 칸에만 놓아요.',
     '· 적은 무리로 한꺼번에 쏟아져 내려와요. 범위 공격으로 한 번에 쓸어 버리세요.',
     `· 상성: 적은 언데드(해골병·망령 왕), 야수(그림자늑대), 거인(오우거)이에요. 종족마다 강한 적에게 +${Math.round(CONFIG.AFFINITY*100)}%, 약한 적에게 -${Math.round(CONFIG.AFFINITY*100)}% 피해를 줘요(적 옆 ▲▼ 표시).`,
-    '· 카드 가방에서 서로 다른 카드 20장을 골라 덱을 만들어요(같은 카드는 1장만). 안 쓰는 카드는 조각화할 수 있어요.',
+    '· 종족 카드를 처음부터 전부 D등급으로 받고, 가방 카드를 전부 들고 스테이지에 들어가요. 더 높은 등급을 뽑으면 그 등급으로 바뀌고 예전 카드는 저절로 조각이 돼요.',
     '· 주문 카드는 칸 없이 바로 써요. 필드를 누르면 전체 공격, 적 공격력·방어력 반감, 얼림, 회복 같은 효과가 나고, 범위 주문은 누른 곳에 떨어져요.',
     `· 스테이지는 지역 ${REGIONS.length}곳 × 20단계 = ${STAGE_COUNT}개예요(${REGIONS.map(r=>r.name).join(' → ')}). 앞 단계를 깨면 다음이 열리고, 20단계마다 지역 보스가 나와요. 캐릭터를 눌러 능력치를 볼 수 있어요.`,
     '· 새 적: 해골 궁수는 멀리서 쏘고, 방패 해골은 피해를 반만 받고(방어력 반감 주문이면 무시), 자폭 해골은 닿으면 터지고, 해골 주술사는 주변 적을 회복시키고, 돌 골렘은 아주 튼튼해요.',
@@ -2633,8 +2659,8 @@ function drawRaceSelect(){
     text(r.name,em?x+56:x+18,y+32,28,r.color,'left',900);
     const tag=wrap(r.style,w*0.52,12,700);tag.slice(0,2).forEach((l,j)=>text(l,x+18,y+62+j*16,12,'#f1f5ff','left',700));
     if(hd)text(`영웅 ${hd.name} · ${sk.name}`,x+18,y+62+Math.min(2,tag.length)*16+4,12,'#fde68a','left',800);
-    const dk=save.decks[k],tot=deckTotal(dk);
-    text(tot===CONFIG.DECK_SIZE?`덱 ${tot}장 준비됨`:`덱 ${tot}/${CONFIG.DECK_SIZE}장 · 가방에서 맞춰 주세요`,x+18,y+h-16,11,tot===CONFIG.DECK_SIZE?'#a5f3fc':'#fda4af','left',700);
+    const dk=deckOf(k),tot=deckTotal(dk);
+    text(tot>=CONFIG.DECK_MIN?`카드 ${tot}장 모두 들고 감`:`카드 ${tot}장 · ${CONFIG.DECK_MIN}장은 있어야 해요`,x+18,y+h-16,11,tot>=CONFIG.DECK_MIN?'#a5f3fc':'#fda4af','left',700);
     const br=best.byRace?.[k];if(br&&(br.wins||br.bestWave))text(br.wins?`승리 ${br.wins}번`:`최고 웨이브 ${br.bestWave}`,x+w-14,y+h-16,11,'#e2e8f0','right',700);
     textOutline=0;
     // 자세히 버튼
@@ -2653,8 +2679,8 @@ function drawRaceInfo(k){
   if(r.aff)add(`상성: ${r.aff.strong}에게 강함(+${Math.round(CONFIG.AFFINITY*100)}%) · ${r.aff.weak}에게 약함(-${Math.round(CONFIG.AFFINITY*100)}%)`,'#fca5a5');
   const hk=raceHero(k);if(hk){const sk=heroSkill(hk,'D');add(`영웅 ${UNITS[hk].name}(${UNITS[hk].title}): ${sk.cd}초마다 「${sk.name}」`,'#fde68a')}
   add('캐릭터: '+deckSummary(r,'unit'),'#c7d2fe');add('탑승: '+deckSummary(r,'boost'),'#fde68a');add('주문: '+deckSummary(r,'spell'),'#93c5fd');
-  const dk=save.decks[k],tot=deckTotal(dk),gc={S:0,A:0,B:0,C:0,D:0};for(const [id,n] of Object.entries(dk))gc[id.split(':')[1]]+=n;
-  add(`덱 ${tot}/${CONFIG.DECK_SIZE}장 · `+GRADE_ORDER.filter(g=>gc[g]).map(g=>`${g} ${gc[g]}`).join(' '),'#a5f3fc');
+  const dk=deckOf(k),tot=deckTotal(dk),gc={S:0,A:0,B:0,C:0,D:0};for(const [id,n] of Object.entries(dk))gc[id.split(':')[1]]+=n;
+  add(`들고 가는 카드 ${tot}장 · `+GRADE_ORDER.filter(g=>gc[g]).map(g=>`${g} ${gc[g]}`).join(' '),'#a5f3fc');
   const lh=18,ph=72+lines.length*lh+70,py=Math.max(Y+20,Y+(H-ph)/2);
   rr(14,py,pw,ph,16);ctx.fillStyle='#161d3b';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=r.color;ctx.stroke();
   const em=art('emblem_'+k);if(em)drawFit(em,40,py+34,40);
@@ -2777,7 +2803,7 @@ function eventSounds(e){
 // 소리 설정 창
 let soundOpen=false;
 function drawSoundSettings(){
-  buttons=[];const top=-view.oy,H=view.lh,w=GEO.W-40,h=362,x=20,y=top+H/2-h/2,v=soundSet();
+  buttons=[];const top=-view.oy,H=view.lh,w=GEO.W-40,h=424,x=20,y=top+H/2-h/2,v=soundSet();
   ctx.fillStyle='rgba(5,8,20,.8)';ctx.fillRect(-view.ox/view.s,top,view.w/view.s,H);
   rr(x,y,w,h,16);ctx.fillStyle='#161d3b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#a5b4fc';ctx.stroke();
   text('소리 설정',GEO.W/2,y+30,20,C.ink,'center',800);
@@ -2791,6 +2817,8 @@ function drawSoundSettings(){
   });
   {const ry=y+66+3*62;text('효과',x+18,ry+18,15,C.ink,'left',800);
    button('fxToggle',x+82,ry,w-96,36,fxLow()?'가볍게 (폰이 느릴 때)':'화려하게',{r:8,sz:13,fill:fxLow()?'#232c5a':'#4338ca'})}
+  {const ry=y+66+4*62;text('피해 숫자',x+18,ry+18,14,C.ink,'left',800);
+   button('dmgToggle',x+96,ry,w-110,36,dmgOn()?'보이기':'숨기기',{r:8,sz:13,fill:dmgOn()?'#4338ca':'#232c5a'})}
   text('소리는 첫 터치 뒤부터 나요',GEO.W/2,y+h-62,11,C.mute,'center',600);
   button('soundClose',GEO.W/2-70,y+h-48,140,38,'닫기',{fill:'#4338ca',sz:15});
 }
@@ -2842,6 +2870,7 @@ function render(dt){
   }else if(showRules)drawOverlay('규칙',rulesLines(),[{id:'closeRules',label:'닫기'}]);
   else if(paused)drawOverlay('일시정지',['게임이 멈춰 있어요.'],[{id:'resume',label:'계속하기',fill:'#4338ca'},{id:'soundIn',label:'소리 설정'},{id:'rulesIn',label:'규칙 보기'},{id:'again',label:'다시하기'},{id:'home',label:'처음으로'}]);
   else if(pickOpen)drawPick(dt);
+  if(ad&&screen==='play')drawAd(dt);
   if(energyNeed)drawEnergyNeed();
   if(soundOpen)drawSoundSettings();
   drawToast(dt);
@@ -2875,7 +2904,7 @@ function hitButton(p){
 const onCard=screen==='play'&&G&&!pickOpen&&cardRects().some((r,i)=>G.hand[i]&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y-6&&p.y<=r.y+r.h);for(const m of [0,8])for(let i=buttons.length-1;i>=0;i--){const b=buttons[i];if(m&&(b.w>=GEO.W-4||onCard))continue;if(p.x>=b.x-m&&p.x<=b.x+b.w+m&&p.y>=b.y-m&&p.y<=b.y+b.h+m)return b.id}return null} // 손가락이 버튼 가장자리를 살짝 벗어나도 눌리게
 function onButton(id){const g0=save?save.gems:0;onButton0(id);if(save&&save.gems>g0)sfx('coin_gem')}
 function onButton0(id){
-  if(soundOpen){if(id==='soundClose')soundOpen=false;else if(/^(vol[-+]|mute):/.test(id))soundButton(id);return}
+  if(soundOpen){if(id==='soundClose')soundOpen=false;else if(/^(vol[-+]|mute):/.test(id))soundButton(id);else if(id==='fxToggle'){save.fxLow=!save.fxLow;storeSave();if(fxLow())amb.length=0}else if(id==='dmgToggle'){save.dmgOff=!save.dmgOff;storeSave()}return}
   if(!/^(pick|pickDone|pickSkip|packTap)/.test(id))sfx('button_tap',0.6);
   if(id==='soundIn'){soundOpen=true;return}
   if(id.startsWith('devpack:')){if(GEMS.DEV_FREE)devPack=+id.slice(8);return}
@@ -2936,7 +2965,9 @@ function onButton0(id){
   else if(id==='moveCancel'){moveFrom=null}
   else if(id==='removeUnit'){if(G&&info!=null){removeUnit(G,info);info=null;sel=null}}
   else if(id.startsWith('pick:')){const i=+id.slice(5),cards=(G.offer||[]).slice();const r=pickOffer(G,i);if(r.ok){pickReveal={chosen:i,cards,t:0};autoArmed=true}else{say(r.msg);pickOpen=false}}
-  else if(id==='pickDone'){if(pickReveal&&pickReveal.t>0.5){pickReveal=null;pickOpen=false}}
+  else if(id==='pickDone'||id==='pickDone2'){if(pickReveal&&pickReveal.t>0.5){pickReveal=null;pickOpen=false}} // 빈 곳을 누르면 더 받지 않고 계속
+  else if(id.startsWith('xad:')){const i=+id.slice(4);if(!extraOk(pickReveal))return;if((G.extraAds||0)>=CONFIG.EXTRA_PICK_ADS)return say('이번 판에 광고로 받는 건 다 썼어요');if(save.adPass){G.extraAds=(G.extraAds||0)+1;giveExtra(i)}else ad={t:GEMS.AD_SECONDS,extra:i}}
+  else if(id.startsWith('xgem:')){const i=+id.slice(5);if(!extraOk(pickReveal))return;if(save.gems<CONFIG.EXTRA_PICK_GEMS)return say('보석이 모자라요');save.gems-=CONFIG.EXTRA_PICK_GEMS;storeSave();giveExtra(i)}
   else if(id==='pickLater'){pickOpen=false;autoArmed=false}
 }
 function trySpell(i,p){
@@ -3024,7 +3055,7 @@ function frame(now){
   render(dt);
   requestAnimationFrame(frame);
 }
-window.__cardDefense={goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update,removeUnit,moveUnit,summonLegend,summonInfo,sealToMana},prepSprite,sliceWalk,SND,state:()=>({cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
+window.__cardDefense={goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update,removeUnit,moveUnit,summonLegend,summonInfo,sealToMana,dismantle,takeExtra},prepSprite,sliceWalk,SND,state:()=>({fx,ad,cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
 function start(d){
   loadBest(d||{});loadSave(d||{});loadArt();
   window.claude?.hot?.snapshot?.(()=>({best,save}));
