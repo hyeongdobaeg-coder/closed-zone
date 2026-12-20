@@ -1178,8 +1178,8 @@ function prepSprite(n,src){
 }
 // 걷기 그림(가로 4칸): 같은 크기 4칸으로 잘라 칸마다 윤곽선을 둘러 둠(발은 칸 아래 가운데에 맞춰져 있음)
 function sliceWalk(n,src){
-  try{const N=/(walk8|attack8|idle8)$/.test(n)?8:4,iw=src.width||src.naturalWidth,ih=src.height||src.naturalHeight,cw=Math.floor(iw/N),out=[];
-    for(let i=0;i<N;i++){const c=document.createElement('canvas');c.width=cw;c.height=ih;const x=c.getContext('2d');x.drawImage(src,i*cw,0,cw,ih,0,0,cw,ih);
+  try{const N=/(walk8|attack8|idle8)$/.test(n)?8:4,iw=src.width||src.naturalWidth,ih0=src.height||src.naturalHeight,cols=N===8&&iw/ih0<4?4:N,ih=Math.floor(ih0/(N/cols)),cw=Math.floor(iw/cols),out=[]; // 8칸은 한 줄 또는 4칸x2줄
+    for(let i=0;i<N;i++){const c=document.createElement('canvas');c.width=cw;c.height=ih;const x=c.getContext('2d');x.drawImage(src,(i%cols)*cw,Math.floor(i/cols)*ih,cw,ih,0,0,cw,ih);
       if(i===0){try{const d=x.getImageData(0,0,cw,ih).data;let t=ih,b=0;for(let y=0;y<ih;y++)for(let xx=0;xx<cw;xx+=2)if(d[(y*cw+xx)*4+3]>40){if(y<t)t=y;b=y;break}out.h0=Math.max(1,b-t+1);out.b0=ih-1-b}catch(e){}} // 1번 칸(쉴 때) 키와 발 아래 여백
       out.push(prepSprite(n,c))}
     return out}catch(e){return null}
