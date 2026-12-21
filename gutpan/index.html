@@ -97,6 +97,13 @@ button:active{transform:scale(.97)}
 #title.v2{inset:0 0 auto 0;height:100%;padding:0;overflow:hidden;background:url(img/start2_top.jpg) center top/100% auto no-repeat,#1c0d2c}
 #title.v2 .home{display:none}
 .home2{position:absolute;inset:0}
+.h2res{position:absolute;display:flex;gap:2.5%;align-items:stretch}
+.rpill{flex:1 1 0;min-width:0;min-height:0;height:100%;margin:0;padding:0 2px 0 4px;display:flex;align-items:center;gap:3px;background:linear-gradient(#1a0f14,#0b0709);border:2px solid #b8873a;border-radius:8px;box-shadow:0 0 0 1px #3a2210,0 2px 6px #0008;color:#fff;-webkit-tap-highlight-color:transparent}
+.rico{color:#ff5a7a;font-size:clamp(16px,5vw,24px);line-height:1;flex:none;text-shadow:0 0 6px #ff5a7a88}
+.rimg{height:125%;width:auto;flex:none;margin-left:-6px;filter:drop-shadow(0 1px 2px #000a)}
+.rnum{flex:1;min-width:0;text-align:right;font:900 clamp(12px,4vw,19px)/1 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden}
+.rnum small{font:700 clamp(9px,2.6vw,12px) 'Noto Sans KR',sans-serif;color:#ffd0da;margin-left:3px}
+.rplus{flex:none;height:118%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-right:-6px;border-radius:50%;background:radial-gradient(#a5502a,#5e2410);border:2px solid #e0a64e;color:#fff;font:900 clamp(15px,4.6vw,22px)/1 'Noto Sans KR',sans-serif;font-style:normal}
 .h2box{position:absolute;left:0;top:0;width:100%;aspect-ratio:936/1681}
 .h2img{display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 .h2box .hot{position:absolute;min-height:0;padding:0;margin:0;background:transparent;border:0;border-radius:14px;-webkit-tap-highlight-color:transparent;box-shadow:none}
@@ -104,7 +111,7 @@ button:active{transform:scale(.97)}
 .h2box .hot:active{background:#fff2}
 .h2num{position:absolute;display:flex;align-items:center;justify-content:flex-end;padding-right:1%;background:#0e0a0c;border-radius:4px;font:900 clamp(12px,4.2vw,20px) 'Noto Sans KR',sans-serif;color:#fff;pointer-events:none}
 .h2heart{position:absolute;display:flex;align-items:center;gap:4px;min-height:0;height:auto;padding:3px 10px 3px 8px;background:#12091ed9;border:1.5px solid #ff7a9a88;border-radius:999px;font:900 15px 'Noto Sans KR',sans-serif;color:#fff;width:auto}
-.h2heart b{color:#ff5a7a;font-size:17px;line-height:1}.h2heart small{font:700 11px 'Noto Sans KR',sans-serif;color:#ffd0da}
+.h2heart b{color:#ff5a7a;font-size:17px;line-height:1}.hplus{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:4px;margin-right:-6px;border-radius:50%;background:radial-gradient(#a5502a,#6a2a12);border:1.5px solid #f2c14e;color:#fff;font:900 17px/1 'Noto Sans KR',sans-serif;font-style:normal}.h2heart small{font:700 11px 'Noto Sans KR',sans-serif;color:#ffd0da}
 .h2song{position:absolute;display:flex;align-items:center;justify-content:center;min-height:0;padding:0 8px;background:#1a0b24cc;border:1.5px solid #f2c14e99;border-radius:999px;color:#ffe9b0;font:700 clamp(11px,3.3vw,15px) 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden}
 .h2song span{overflow:hidden;text-overflow:ellipsis}
 .h2badge{position:absolute;right:6%;top:4%;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e0412f;color:#fff;font:900 11px/18px 'Noto Sans KR',sans-serif;font-style:normal;display:none}
@@ -253,11 +260,11 @@ button:active{transform:scale(.97)}
   <div class="h2box" id="h2box">
    <img class="h2img" src="img/start2.jpg" alt="용한 굿판, 무당 리듬게임. 무당과 달걀귀신, 물귀신, 처녀귀신, 도깨비 대장">
    <h1 class="vh">용한 굿판 · 무당 리듬게임</h1>
-   <span class="h2num" id="w2gold" style="left:25.85%;top:3.27%;width:13.25%;height:2.8%">0</span>
-   <span class="h2num" id="w2gem" style="left:64.1%;top:3.27%;width:10.9%;height:2.8%">0</span>
-   <button class="hot" data-to="bshop" aria-label="금화 더 받기" style="left:39.5%;top:2.97%;width:5.8%;height:3.33%"></button>
-   <button class="hot" data-to="bshop" aria-label="보석 더 받기" style="left:75.2%;top:2.97%;width:5.8%;height:3.33%"></button>
-   <button class="h2heart" id="h2heart" aria-label="하트" style="left:20.5%;top:7.2%"><b>♥</b><span id="h2hnum">3</span><small id="h2htime"></small></button>
+   <div class="h2res" style="left:8%;top:2.9%;width:84%;height:3.7%">
+    <button class="rpill" id="h2heart" type="button" aria-label="하트 충전하기"><b class="rico">♥</b><span class="rnum"><span id="h2hnum">5</span><small id="h2htime"></small></span><i class="rplus" aria-hidden="true">+</i></button>
+    <button class="rpill" id="h2gold" type="button" aria-label="금화, 상점 열기"><img class="rimg" src="img/r_gold.png" alt=""><span class="rnum" id="w2gold">0</span><i class="rplus" aria-hidden="true">+</i></button>
+    <button class="rpill" id="h2gem" type="button" aria-label="보석, 상점 열기"><img class="rimg" src="img/r_gem.png" alt=""><span class="rnum" id="w2gem">0</span><i class="rplus" aria-hidden="true">+</i></button>
+   </div>
    <div class="h2acts" id="h2acts">
     <div class="h2col">
      <button class="h2sub" id="h2stxt" type="button" aria-label="스토리 진행, 굿 여정 지도">1-1 장터골</button>
@@ -277,7 +284,7 @@ button:active{transform:scale(.97)}
  </div>
  <div class="home" id="home">
   <div class="topbar">
-   <button class="pill hpill" id="bheart" aria-label="하트"><b class="hico">♥</b><span id="hnum">3</span><small id="htime"></small></button>
+   <button class="pill hpill" id="bheart" aria-label="하트"><b class="hico">♥</b><span id="hnum">3</span><small id="htime"></small><i class="hplus" aria-hidden="true">+</i></button>
    <div class="pill" aria-label="금화"><img src="img/t_gold.png" alt=""><span id="wgold">0</span></div>
    <div class="pill" aria-label="보석"><img src="img/t_gem.png" alt=""><span id="wgem">0</span></div>
    <button class="gear" id="bset" aria-label="설정"><img src="img/t_gear.png" alt=""></button>
@@ -383,7 +390,7 @@ button:active{transform:scale(.97)}
     <h2>상점</h2>
     <p class="small">보석으로 하트를 사고, 금화로 한 판짜리 부적을 살 수 있어요. 산 뒤에는 연습 준비나 스토리 시작에서 이번 판에 쓸지 고릅니다.</p>
     <ul class="achs">
-      <li><span><b>하트 1개</b><small id="shheartn">하트는 최대 세 개까지 채워져요</small></span><em>보석 10</em><button id="shheart">사기</button></li>
+      <li><span><b>하트 1개</b><small id="shheartn">하트는 최대 다섯 개까지 채워져요</small></span><em>보석 10</em><button id="shheart">사기</button></li>
       <li><span><b>수호 부적</b><small id="buylifen">보유 0 · 다음 판 생명 최대 150, 시작 105</small></span><em>금화 500</em><button id="buylife">사기</button></li>
       <li><span><b>연속 방울</b><small id="buyshn">보유 0 · 다음 판 첫 실수에 콤보 유지</small></span><em>금화 800</em><button id="buyshield">사기</button></li>
       <li><span><b>몽이 새 무당 옷</b><small>몽이 옷 색을 바꿔요</small></span><em>금화 800</em><button disabled>곧 열려요</button></li>
@@ -416,7 +423,7 @@ button:active{transform:scale(.97)}
       <li><b>⌨</b><span>컴퓨터에서는 키보드로도 할 수 있어요. <strong>D F J K</strong>가 방울·부채·장구·징이에요(숫자 1~4, 방향키도 돼요). 꾹 노트는 키를 누르고 있으면 되고, <strong>스페이스</strong>나 <strong>Esc</strong>는 잠깐 멈추기예요.</span></li>
       <li><b>3</b><span>잘 맞히면 귀신 기운이 깎여서 쫓겨나요. 무당 생명은 시간이 지나면 계속 줄어요. 맞히면 조금 차고, 콤보가 길수록 더 많이 차요. 놓치면 확 줄고, 다 줄면 그 자리에서 굿이 끝나요.</span></li>
       <li><b>4</b><span>게임 소리는 다른 앱 소리(작은 화면 영상 등)와 같이 나요. 그래서 아이폰이 무음 모드면 게임 소리도 안 나요. 소리 없이 하려면 설정에서 <strong>소리</strong>를 꺼요. 이어폰, 특히 블루투스 이어폰은 소리가 늦게 들려요. 한 곡을 끝내면 두드린 박자에 맞춰 자동으로 맞춰 주고, 설정의 <strong>박자 맞추기</strong>에서 직접 맞출 수도 있어요.</span></li>
-      <li><b>5</b><span>굿 한 판에 <strong>하트</strong> 하나를 써요. 하트는 최대 세 개이고, 30분마다 하나씩 다시 차요. 다 쓰면 광고를 보고 하루에 세 개까지 더 받을 수 있어요.</span></li>
+      <li><b>5</b><span>굿 한 판에 <strong>하트</strong> 하나를 써요. 하트는 최대 다섯 개이고, 30분마다 하나씩 다시 차요. 하트 옆 <strong>+</strong> 버튼을 누르면 광고를 보거나(하루 세 개까지) 보석 10개로 하트를 더 받을 수 있어요.</span></li>
     </ul>
     <button id="hgo">알겠어요, 시작!</button>
     <div class="row"><button class="alt" id="hback">처음 화면</button></div>
@@ -1227,7 +1234,7 @@ function prevPlay(so){if(!aOn())return;prevStop();if(!so.file)return;const id=so
 $('#d0').onclick=()=>{tapUI();setDiff(0)};$('#d1').onclick=()=>{tapUI();setDiff(1)};$('#d2').onclick=()=>{tapUI();setDiff(2)};
 
 // ---------- hearts ----------
-const HMAX=3,HREG=30*60*1000,ADMAX=3;
+const HMAX=5,HREG=30*60*1000,ADMAX=3;
 let hs0={n:HMAX,t:Date.now(),day:'',ad:0,pass:false};
 try{const x=JSON.parse(localStorage.getItem('ygp_heart')||'null');if(x&&typeof x.n=='number')hs0=Object.assign(hs0,x)}catch(e){}
 const HT=hs0;
@@ -1238,7 +1245,7 @@ function hTick(){const now=Date.now();if(HT.day!=today()){HT.day=today();HT.ad=0
 function hLeft(){return Math.max(0,HREG-(Date.now()-HT.t))}
 function mmss(ms){const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function updHeart(){hTick();$('#hnum').textContent=HT.n;$('#htime').textContent=HT.n<HMAX?mmss(hLeft()):'';
-  if($('#hearts').classList.contains('on')){$('#hrow').innerHTML=[0,1,2].map(i=>`<span class="${i<HT.n?'':'off'}">♥</span>`).join('');
+  if($('#hearts').classList.contains('on')){$('#hrow').innerHTML=Array.from({length:HMAX},(_,i)=>i).map(i=>`<span class="${i<HT.n?'':'off'}">♥</span>`).join('');
     $('#hmsg').textContent=HT.n>=HMAX?'하트가 가득 찼어요.':`다음 하트까지 ${mmss(hLeft())}`+(HT.n==0?' · 하트가 있어야 굿을 시작해요.':'');
     const left=ADMAX-HT.ad;$('#had').disabled=left<=0||HT.n>=HMAX;$('#had').textContent=HT.pass?'광고 없이 하트 받기':'광고 보고 하트 받기';
     $('#hadn').textContent=left>0?`오늘 ${left}번 더 받을 수 있어요.`:'오늘 받을 수 있는 하트를 다 받았어요. 내일 다시 받을 수 있어요.'}}
@@ -1258,7 +1265,7 @@ const HGEM=10;
 function buyHeartGem(){hTick();if(HT.n>=HMAX||wal.gems<HGEM)return false;wal.gems-=HGEM;walSave();updWallet();HT.n=Math.min(HMAX,HT.n+1);if(HT.n>=HMAX)HT.t=Date.now();hSave();updHeart();try{bell(ac.currentTime,master)}catch(e){}return true}
 function updGemBuy(){try{const full=HT.n>=HMAX,poor=wal.gems<HGEM;
   $('#hgem').disabled=full||poor;$('#hgemn').textContent=full?'하트가 가득 차서 지금은 살 수 없어요.':poor?`보석이 ${HGEM}개 있어야 해요. 지금 ${wal.gems}개 있어요.`:`보석 ${wal.gems}개 중 ${HGEM}개를 써요.`;
-  $('#shheart').disabled=full||poor;$('#shheartn').textContent=full?'하트가 가득 찼어요':poor?`보석이 모자라요 (지금 ${wal.gems}개)`:`지금 하트 ${HT.n}개 · 최대 세 개`}catch(e){}}
+  $('#shheart').disabled=full||poor;$('#shheartn').textContent=full?'하트가 가득 찼어요':poor?`보석이 모자라요 (지금 ${wal.gems}개)`:`지금 하트 ${HT.n}개 · 최대 다섯 개`}catch(e){}}
 $('#hgem').onclick=()=>{aOn();buyHeartGem();openHearts()};
 $('#shheart').onclick=()=>{aOn();buyHeartGem();updGemBuy()};
 setInterval(updGemBuy,500);
@@ -1270,7 +1277,7 @@ setInterval(updHeart,1000);
 
 // ---------- start screen v2 ----------
 document.querySelectorAll('.h2box .hot').forEach(b=>b.onclick=()=>{const t=$('#'+b.dataset.to);if(t)t.click()});
-$('#h2heart').onclick=()=>$('#bheart').click();
+$('#h2heart').onclick=()=>$('#bheart').click();$('#h2gold').onclick=$('#h2gem').onclick=()=>$('#bshop').click();
 $('#h2story').onclick=$('#h2stxt').onclick=()=>{tapUI();if(story)storyLeave();pm=0;openStory()};
 $('#h2prac').onclick=$('#h2ptxt').onclick=()=>{tapUI();if(story)storyLeave();pm=1;openModes();const so=SONGS[si];if(so&&!so.storyOnly)prevPlay(so)};
 [0,1,2].forEach(i=>$('#dd'+i).onclick=()=>{tapUI();setDiff(i)});
