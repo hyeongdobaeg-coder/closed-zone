@@ -171,6 +171,10 @@ body.tapwait #start,body.tapwait #gear{visibility:hidden}
 .vol label{display:grid;grid-template-columns:76px 1fr 46px;align-items:center;gap:8px;background:#fff;border:3px solid #9cc4ff;border-radius:16px;padding:8px 10px;font-family:Jua;font-size:17px;color:var(--navy)}
 .vol output{text-align:end;font-family:Jua;font-size:15px;color:var(--wood2)}
 .vol input[type=range]{width:100%;height:34px;margin:0;accent-color:#3d7bff;touch-action:pan-x}
+.mute{width:100%;min-height:46px;border:3px solid #9cc4ff;border-radius:16px;background:#fff;font-family:Jua;font-size:18px;color:var(--navy);cursor:pointer}
+.mute.on{background:#ffe1e1;border-color:#ff9c9c;color:#b3261e}
+.vol.off label{opacity:.45}
+#tap .tm{position:absolute;bottom:max(7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-family:Jua,"Noto Sans KR",sans-serif;font-size:16px;color:#fff;background:#0007;border:2px solid #fff8;border-radius:99px;padding:8px 18px;cursor:pointer;white-space:nowrap}
 .box .bigbtn{font-size:22px;min-height:58px}
 body.held #play .wrap,body.held #play .tip{visibility:hidden}
 .starbar{display:flex;align-items:center;gap:10px;background:linear-gradient(#2f5fc9,var(--navy));border:3px solid #9cc4ff;border-radius:99px;padding:3px 14px;color:#fff;font-family:Jua;font-size:17px;box-shadow:0 4px 0 #0003}
@@ -352,7 +356,7 @@ body[data-w=space] #play .goal{border-color:#b394ff;box-shadow:0 4px 0 #6a3fd0}
 <body class="tapwait">
 <div id="scene" aria-hidden="true"></div>
 
-<div id="tap" role="button" aria-label="화면을 터치해 주세요"><span>👆 화면을 터치해 주세요</span></div>
+<div id="tap" role="button" aria-label="화면을 터치해 주세요"><span>👆 화면을 터치해 주세요</span><button class="tm" id="tapMute">🔇 소리 끄고 시작</button></div>
 <section id="home" class="screen on">
 
   <i class="fs" style="left:8%;top:9%;width:40px;animation-delay:0s"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1L1.8 9.3l7.1-.9z" fill="#ffc928" stroke="#f08c00" stroke-width="1.6" stroke-linejoin="round"/></svg></i><i class="fs" style="left:78%;top:4%;width:34px;animation-delay:0.5s"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1L1.8 9.3l7.1-.9z" fill="#ffc928" stroke="#f08c00" stroke-width="1.6" stroke-linejoin="round"/></svg></i><i class="fs" style="left:4%;top:30%;width:44px;animation-delay:1s"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1L1.8 9.3l7.1-.9z" fill="#ffc928" stroke="#f08c00" stroke-width="1.6" stroke-linejoin="round"/></svg></i><i class="fs" style="left:58%;top:34%;width:38px;animation-delay:0.3s"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1L1.8 9.3l7.1-.9z" fill="#ffc928" stroke="#f08c00" stroke-width="1.6" stroke-linejoin="round"/></svg></i><i class="fs" style="left:84%;top:40%;width:46px;animation-delay:0.8s"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1L1.8 9.3l7.1-.9z" fill="#ffc928" stroke="#f08c00" stroke-width="1.6" stroke-linejoin="round"/></svg></i><i class="fs" style="left:10%;top:56%;width:38px;animation-delay:1.2s"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.5 1.3-7.1L1.8 9.3l7.1-.9z" fill="#ffc928" stroke="#f08c00" stroke-width="1.6" stroke-linejoin="round"/></svg></i>
@@ -543,7 +547,7 @@ function tone(freq, t0, dur, type='triangle', vol=.15) {
   o.connect(g).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + dur);
 }
 function play(k, step=0) {
-  if (!sfxVol) return;
+  if (!sfxVol || audioOff()) return;
   try {
     if (!ac) return;
     if (ac.state !== 'running') try { ac.resume(); } catch(e) {}
@@ -571,15 +575,27 @@ try {
   if (bv !== null) bgmVol = Math.min(1, Math.max(0, +bv || 0)); else if (localStorage.getItem('oneline-music') === 'off') bgmVol = 0;
   if (sv !== null) sfxVol = Math.min(1, Math.max(0, +sv || 0));
 } catch(e) {}
+// 소리 끄기: 켜져 있으면 소리 장치를 아예 건드리지 않아요 (깨우기·다시 켜기·재생 모두 안 함)
+let muted = false;
+try { muted = localStorage.getItem('oneline-mute') === '1'; } catch(e) {}
+const audioOff = () => muted || (!bgmVol && !sfxVol);
+// 'ambient': 다른 앱 소리(작은 화면 영상, 음악)를 멈추지 않고 같이 나요. 대신 무음 모드에서는 게임 소리가 안 나요
+function setSession() { try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch(e) {} }
+setSession();
+function setMute(m) {
+  muted = m; try { localStorage.setItem('oneline-mute', m ? '1' : '0'); } catch(e) {}
+  if (m) { try { if (ac && ac.state === 'running') ac.suspend(); } catch(e) {} }
+  else unlockAudio();
+  musLabel();
+}
 function saveVol() { try { localStorage.setItem('oneline-bgmvol', bgmVol); localStorage.setItem('oneline-sfxvol', sfxVol); localStorage.setItem('oneline-music', bgmVol ? 'on' : 'off') } catch(e) {} }
 function musLabel() {
-  const on = bgmVol > 0 || sfxVol > 0;
-  ['mus2','mus3'].map($).forEach(b => { b.style.opacity = on ? 1 : .5 });
+  const on = !audioOff();
+  ['mus2','mus3'].map($).forEach(b => { b.style.opacity = on ? 1 : .6; b.textContent = on ? '♪' : '🔇'; });
 }
 function unlockAudio() {
-  try {
-    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
-  } catch(e) {}
+  if (audioOff()) return;
+  setSession();
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state !== 'running') {
@@ -591,7 +607,7 @@ function unlockAudio() {
   startBgm();
 }
 async function startBgm() {
-  if (bgmStarted || !ac) return; bgmStarted = true;
+  if (bgmStarted || !ac || audioOff()) return; bgmStarted = true;
   try {
     loadSfx();
     bgmGain = ac.createGain(); bgmGain.gain.value = BGM_VOL * bgmVol; bgmGain.connect(ac.destination);
@@ -601,20 +617,25 @@ async function startBgm() {
 }
 function setBgm(v) {
   bgmVol = v; saveVol(); musLabel();
+  if (audioOff()) { try { if (ac && ac.state === 'running') ac.suspend(); } catch(e) {} return; }
   if (bgmGain) bgmGain.gain.setTargetAtTime(BGM_VOL * bgmVol, ac.currentTime, .05);
   else unlockAudio();
 }
-function setSfx(v) { sfxVol = v; saveVol(); musLabel(); }
+function setSfx(v) { sfxVol = v; saveVol(); musLabel(); if (audioOff()) { try { if (ac && ac.state === 'running') ac.suspend(); } catch(e) {} } else unlockAudio(); }
 // 배경음·효과음 밀대 두 줄 (소리 창, 일시정지 창, 설정 창에 같이 써요)
 function volHTML() {
   const row = (id, name, v) => `<label><span>${name}</span><input type="range" id="${id}" min="0" max="100" step="10" value="${Math.round(v*100)}" aria-label="${name} 크기"><output id="${id}O">${v ? Math.round(v*100) : '끔'}</output></label>`;
-  return `<div class="vol">${row('vBgm', '🎵 배경음', bgmVol)}${row('vSfx', '🔔 효과음', sfxVol)}</div>`;
+  return `<div class="vol${muted ? ' off' : ''}" id="volBox"><button class="mute${muted ? ' on' : ''}" id="vMute">${muted ? '🔇 소리 꺼짐 · 눌러서 켜기' : '🔊 소리 끄기'}</button>${row('vBgm', '🎵 배경음', bgmVol)}${row('vSfx', '🔔 효과음', sfxVol)}</div>`;
 }
 function wireVol() {
   const out = (id, v) => $(id + 'O').textContent = v ? Math.round(v*100) : '끔';
   $('vBgm').oninput = ev => { const v = ev.target.value / 100; setBgm(v); out('vBgm', v); };
   $('vSfx').oninput = ev => { const v = ev.target.value / 100; setSfx(v); out('vSfx', v); };
   $('vSfx').onchange = () => play('click', 3);   // 손을 떼면 효과음 크기를 들려줘요
+  const mb = () => { const b = $('vMute'); b.classList.toggle('on', muted); b.textContent = muted ? '🔇 소리 꺼짐 · 눌러서 켜기' : '🔊 소리 끄기'; $('volBox').classList.toggle('off', muted); };
+  $('vMute').onclick = ev => { ev.stopPropagation(); setMute(!muted); mb(); };
+  // 꺼진 채로 밀대를 움직이면 다시 켜요
+  ['vBgm','vSfx'].forEach(id => $(id).addEventListener('input', () => { if (muted && +$(id).value > 0) { setMute(false); mb(); } }));
 }
 // ♪ 버튼: 소리 조절 창 (게임 중이면 시간도 멈춰요)
 function openSound(e) {
@@ -626,10 +647,16 @@ function openSound(e) {
   $('sndClose').onclick = () => { hideOv(); if (inGame) { document.body.classList.remove('held'); resumeGame(); } };
 }
 ['mus2','mus3'].forEach(id => $(id).onclick = openSound);
-['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => addEventListener(ev, () => { if (!ac || ac.state !== 'running' || !bgmStarted) unlockAudio(); }, { capture:true, passive:true }));
-// 앱을 내렸다가 다시 열면 아이폰이 소리를 멈춰요: 돌아오면 다시 켜요
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') try { ac.resume(); } catch(e) {} });
-$('tap').addEventListener('click', () => { unlockAudio(); play('click', 3); $('tap').classList.add('off'); document.body.classList.remove('tapwait'); });
+['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => addEventListener(ev, e2 => {
+  if (audioOff() || (e2.target && e2.target.closest && e2.target.closest('#tapMute,#vMute'))) return;
+  if (!ac || ac.state !== 'running' || !bgmStarted) unlockAudio();
+}, { capture:true, passive:true }));
+// 앱을 내렸다가 다시 열면 아이폰이 소리를 멈춰요: 돌아오면 다시 켜요 (소리 끄기면 안 켜요)
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !audioOff() && ac && ac.state !== 'running') try { ac.resume(); } catch(e) {} });
+const tapDone = () => { $('tap').classList.add('off'); document.body.classList.remove('tapwait'); };
+$('tap').addEventListener('click', () => { unlockAudio(); play('click', 3); tapDone(); });
+$('tapMute').addEventListener('click', ev => { ev.stopPropagation(); setMute(true); tapDone(); });
+if (muted) $('tapMute').style.display = 'none';
 musLabel();
 
 // ---- 상태 ----
