@@ -35,7 +35,7 @@ const CONFIG = {
   COLS: 5, ROWS: 2,     // 적이 내려오는 줄 5개, 배치 줄 2개. 앞줄이 위쪽
   ROW_COLS: [4,5],      // 줄마다 칸 수: 앞줄(적 쪽) 4칸, 뒷줄(성벽 쪽) 5칸 = 9자리 (Dec 21 사용자: 앞줄 4명)
   STAGE_GROWTH: 1.0128,  // 단계마다 적 세기 배율(1단계 0.8에서 곱해 감). 8자리로 줄면서 1.01472에서 낮춤
-  ENEMY_POWER: 1.3,     // 적 체력·공격력 배율 (사용자 Dec 20: 해 보니 쉬움 → 레벨 올림)
+  ENEMY_POWER: 1.5,     // 적 체력·공격력 배율 (Dec 20 1.3, Dec 21 효과 칸 뒤 봇 승률 맞춰 1.5)
   ENEMY_COUNT: 1.3,     // 웨이브마다 적 수 배율 (양도 늘림)
   WALL_HIT: 0.3,        // 성벽에 닿은 적이 한 번 두드릴 때 깎는 성문 체력 = 그 적의 성문 피해(20~50, 보스 200·400) x 이 값 (사용자 Dec 20: 지나가지 말고 계속 공격)
   WALL_CD: 1.2,         // 성벽 두드리는 간격(초)
@@ -51,6 +51,7 @@ const CONFIG = {
   MANA_PER_SEC: 0.6,    // 초당 차오르는 마나 (Dec 21: 카드 35장으로 늘며 0.55→0.6, 봇 승률 예전만큼)
   WAVE_CLEAR_MANA: 2,   // 웨이브를 막으면 받는 보너스 마나
   HAND_MAX: 5,          // 손패 최대 장수
+  CHARM_SLOTS: 3,       // 효과 칸: 뽑은 효과 카드가 화면 위 칸에 저절로 들어가 판 내내 효과(칸이 차면 손에 남음) (사용자 Dec 21 "위에 등록할 수 있게" → 1번)
   LEGEND_MANA: 8,       // 전설 소환에 드는 마나 (사용자 Dec 20: 너무 쉬워서 마나 8)
   START_HAND: 4,        // 시작 손패 장수
   START_UNITS: 3,       // 첫 손패에 들어갈 최소 유닛 카드 수 (Dec 21: 덱이 27장 전부 D가 되면서 2→3, 봇 승률 예전만큼)
@@ -414,8 +415,12 @@ function charmLines(key,grade){const e=charmEff(key,grade),x=v=>'x'+v;
   const pc=v=>Math.round(v*100)+'%';
   return['손에 들고 있으면',e.rate?'공격 속도 '+x(e.rate):e.atk?'공격력 '+x(e.atk):e.melee?'근접 공격 '+x(e.melee):e.ranged?'원거리 공격 '+x(e.ranged):e.hp?'아군 체력 '+x(e.hp):e.mana?'마나 속도 '+x(e.mana):e.range?'사거리 '+x(e.range):e.spell?'주문 피해 '+x(e.spell):e.killMana?'처치 '+pc(e.killMana)+' 마나+1':e.regen?'초당 '+(Math.round(e.regen*1000)/10)+'% 회복':e.front?'앞줄 피해 -'+pc(e.front):'받는 피해 -'+pc(e.guard),'칸에 안 놓음']}
 // 지금 손에 든 효과 카드를 모두 합침
+// 손에 들어온 효과 카드를 빈 효과 칸으로 옮김(칸이 차면 손에 남음)
+function slotCharms(G){if(!G.charms)G.charms=[];for(let i=0;i<G.hand.length;i++){const c=G.hand[i];if(c&&c.kind==='charm'&&G.charms.length<CONFIG.CHARM_SLOTS){G.charms.push(c);G.hand[i]=null;G.events.push({k:'charmSlot',key:c.key,i:G.charms.length-1})}}}
+// 효과 칸의 카드를 마나로 바꿈(버린 더미로)
+function slotToMana(G,i){const c=(G.charms||[])[i];if(!c||G.phase==='won'||G.phase==='lost')return{ok:false};G.charms.splice(i,1);G.discard.push(c);G.mana=Math.min(CONFIG.MANA_MAX,G.mana+CHARM_MANA);G.events.push({k:'sealMana',n:CHARM_MANA});slotCharms(G);return{ok:true}}
 function handCharms(G){const o={rate:1,atk:1,melee:1,ranged:1,hp:1,mana:1,range:1,spell:1,taken:1,front:1,killMana:0,regen:0,n:0};
-  for(const c of G.hand||[])if(c&&c.kind==='charm'){const e=charmEff(c.key,c.grade);o.n++;for(const k of CHARM_MULS)if(e[k])o[k]*=e[k];if(e.guard)o.taken*=1-e.guard;if(e.front)o.front*=1-e.front;if(e.killMana)o.killMana+=e.killMana;if(e.regen)o.regen+=e.regen}
+  for(const c of [...(G.charms||[]),...(G.hand||[])])if(c&&c.kind==='charm'){const e=charmEff(c.key,c.grade);o.n++;for(const k of CHARM_MULS)if(e[k])o[k]*=e[k];if(e.guard)o.taken*=1-e.guard;if(e.front)o.front*=1-e.front;if(e.killMana)o.killMana+=e.killMana;if(e.regen)o.regen+=e.regen}
   o.taken=Math.max(0.4,o.taken);o.front=Math.max(0.4,o.front);o.killMana=Math.min(0.5,o.killMana);for(const k of CHARM_MULS)o[k]=Math.round(o[k]*1000)/1000;return o}
 const isSeal=k=>!!SEALS[k];
 const raceSeals=r=>Object.keys(SEALS).filter(k=>SEALS[k].race===r);
@@ -703,8 +708,9 @@ function createGame(seed,raceKey,deckList,stage){
     if(cards.slice(-CONFIG.START_HAND).filter(c=>c.kind==='unit').length>=CONFIG.START_UNITS)break;
   }
   G.deck=cards;
-  G.hand=Array(CONFIG.HAND_MAX).fill(null);
+  G.hand=Array(CONFIG.HAND_MAX).fill(null);G.charms=[];
   for(let i=0;i<CONFIG.START_HAND;i++)G.hand[i]=drawFromDeck(G);
+  slotCharms(G);
   return G;
 }
 function drawFromDeck(G){
@@ -990,7 +996,7 @@ function update(G,dt){
   }
 
   for(const k of ['weakT','vulnT','buffT','shieldT','undyingT'])if(G[k]>0)G[k]=Math.max(0,G[k]-dt);
-  G.charm=handCharms(G); // 손에 든 효과 카드
+  slotCharms(G);G.charm=handCharms(G); // 효과 칸 + 손에 든 효과 카드
   if(G.charm.hp!==(G.charmHp||1)){G.charmHp=G.charm.hp;for(const u of G.units)if(!u.dead)recompute(G,u,false)} // 해골 왕관을 들거나 내면 체력 다시 계산
   if(G.ultPend>0){G.ultPend-=dt;if(G.ultPend<=0){G.ultPend=0;ultHit(G)}} // 궁극기 맞는 순간
   for(const u of G.units)if(u.giantT>0){u.giantT-=dt;if(u.giantT<=0){u.giantT=0;recompute(G,u,false)}} // 거대화 끝
@@ -1177,7 +1183,7 @@ function newGame(raceKey){
   G=createGame((Date.now()^Math.floor(Math.random()*1e9))>>>0,curRace,lst,curStage)}
   pickOpen=false;autoArmed=true;
   sel=null;drag=null;info=null;moveFrom=null;upress=null;toast=null;fx=[];banner={t:0,dur:2.2,big:'준비',small:'카드를 칸에 놓아 길을 막으세요'};
-  paused=false;showRules=false;resultShown=null;screen='play';
+  paused=false;showRules=false;resultShown=null;slotSel=null;screen='play';
   best.plays++;saveBest();
 }
 function say(msg){toast={msg,t:0}}
@@ -2527,6 +2533,7 @@ function eatEvents(){
     else if(e.k==='zap'){fx.push({k:'bolt',x0:e.x0,y0:e.y0,x1:e.x1,y1:e.y1,t:0,delay:zapN*0.05,dur:.42,color:e.color||'#fde047'});zapN++}
     else if(e.k==='skill'&&!e.quiet){fx.push({k:'ring',x:e.x,y:e.y,r0:10,r1:50,t:0,dur:.5,color:e.color});if(e.flash)fx.push({k:'flash',t:0,dur:.4,color:e.flash});fx.push({k:'text',x:e.x,y:e.y-34,msg:e.name+'!',t:0,dur:1,color:'#fef9c3',sz:16})}
     else if(e.k==='boom'){if(e.r>=50)explosion(e.x,e.y,e.r,'#ea580c',true);else{fx.push({k:'ring',x:e.x,y:e.y,r0:6,r1:e.r,t:0,dur:.25,color:e.color});burst(e.x,e.y,5,'#fb923c',e.r*3,0.3,2.4,{add:true});fx.push({k:'glow',x:e.x,y:e.y,r:e.r,t:0,dur:.2,color:'#fdba74'})}}
+    else if(e.k==='charmSlot'){const x=8+e.i*45+20,y=-HUD_H+HUD_H+8+26;fx.push({k:'text',x:GEO.W/2,y:GEO.FIELD_H*0.42,msg:`효과 칸에 ${CHARMS[e.key].name}!`,t:0,dur:1,color:'#a7f3d0',sz:14});sfx('ride',0.6)}
     else if(e.k==='coinMana'){fx.push({k:'text',x:e.x,y:e.y-14,msg:'마나 +1',t:0,dur:.8,color:'#fde047',sz:13})}
     else if(e.k==='pierce'){fx.push({k:'pillar',x:e.x,y:e.y,w:22,h:Math.max(60,e.y+20),t:0,dur:.35,color:e.color})}
     else if(e.k==='sealMana'){fx.push({k:'text',x:GEO.W/2-60,y:GEO.LINE_Y-10,msg:`마나 +${e.n}`,t:0,dur:.9,color:'#93c5fd',sz:16})}
@@ -2575,6 +2582,25 @@ function drawBanner(dt){if(fx.some(f=>f.k==='cutin'&&f.t<f.dur))return; // 궁�
   ctx.globalAlpha=1;
 }
 
+// 효과 칸: 필드 왼쪽 위에 3칸. 누르면 효과를 보고 마나로 바꿀 수 있음
+let slotSel=null;
+function drawCharmSlots(){
+  const n=CONFIG.CHARM_SLOTS,w=40,h=52,gap=5,x0=8,y0=HUD_H+8,list=G.charms||[];
+  rr(x0-4,y0-4,n*(w+gap)-gap+8,h+8,10);ctx.fillStyle='rgba(8,10,24,.55)';ctx.fill();
+  for(let i=0;i<n;i++){const x=x0+i*(w+gap),c=list[i];
+    if(!c){rr(x,y0,w,h,7);ctx.setLineDash([4,3]);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(167,243,208,.45)';ctx.stroke();ctx.setLineDash([]);text('효과',x+w/2,y0+h/2,9,'rgba(167,243,208,.55)','center',700);continue}
+    const d=CHARMS[c.key],gc=GRADES[c.grade||'D'],im=art('charm_'+c.key);
+    button('slot:'+i,x,y0,w,h,'',{r:7,fill:'#123b33'});
+    if(im){ctx.save();rr(x,y0,w,h,7);ctx.clip();drawCover(im,x,y0,w,h);ctx.restore()}else{rr(x+4,y0+6,w-8,h-22,5);ctx.fillStyle=d.color;ctx.fill()}
+    ctx.fillStyle='rgba(8,10,24,.75)';ctx.fillRect(x+1,y0+h-15,w-2,14);fitText(d.name,x+w/2,y0+h-8,9,w-4,'#ecfdf5',800);
+    rr(x,y0,w,h,7);ctx.lineWidth=slotSel===i?2.5:1.5;ctx.strokeStyle=slotSel===i?'#fde047':gc.color;ctx.stroke();
+    ctx.beginPath();ctx.arc(x+w-6,y0+6,6,0,Math.PI*2);ctx.fillStyle=gc.bg;ctx.fill();ctx.lineWidth=1;ctx.strokeStyle=gc.color;ctx.stroke();text(c.grade||'D',x+w-6,y0+6.5,8,gc.color,'center',900)}
+  if(slotSel!=null&&list[slotSel]){const c=list[slotSel],L=charmLines(c.key,c.grade),bx=x0-4,by=y0+h+10,bw=230;
+    rr(bx,by,bw,62,10);ctx.fillStyle='rgba(8,10,24,.9)';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#a7f3d0';ctx.stroke();
+    text(`${CHARMS[c.key].name} · ${L[1]}`,bx+10,by+16,12,'#ecfdf5','left',800);
+    button('slotMana',bx+8,by+30,140,26,`마나 +${CHARM_MANA}로 바꾸기`,{r:8,sz:12,fill:'#134e4a',color:'#ccfbf1'});button('slotClose',bx+154,by+30,68,26,'닫기',{r:8,sz:12,fill:'#232c5a'})}
+  else slotSel=null;
+}
 function drawEffects(){
   const list=[];
   if(G.weakT>0)list.push([`적 공격 반감 ${Math.ceil(G.weakT)}초`,'#fca5a5']);
@@ -2584,7 +2610,8 @@ function drawEffects(){
   if(G.undyingT>0)list.push([`최후의 저항 ${Math.ceil(G.undyingT)}초`,'#fbbf24']);
   if(G.perm&&G.perm.n)list.push([`장비 ${G.perm.n}장 · 공격 x${Math.round(G.perm.atkMul*100)/100}`+(G.perm.rateMul>1?` · 연사 x${Math.round(G.perm.rateMul*100)/100}`:"")+(G.perm.splashAdd?` · 범위 +${G.perm.splashAdd}`:""),"#fde047"]);
   {const H=G.charm;if(H&&H.n){const p=[];if(H.rate>1)p.push('공속 x'+Math.round(H.rate*100)/100);if(H.atk>1)p.push('공격 x'+Math.round(H.atk*100)/100);if(H.melee>1)p.push('근접 x'+Math.round(H.melee*100)/100);if(H.ranged>1)p.push('원거리 x'+Math.round(H.ranged*100)/100);if(H.taken<1)p.push('피해 -'+Math.round((1-H.taken)*100)+'%');if(H.hp>1)p.push('체력 x'+H.hp);if(H.mana>1)p.push('마나 x'+H.mana);if(H.range>1)p.push('사거리 x'+H.range);if(H.spell>1)p.push('주문 x'+H.spell);if(H.killMana>0)p.push('처치 마나 '+Math.round(H.killMana*100)+'%');if(H.regen>0)p.push('회복 '+Math.round(H.regen*1000)/10+'%/초');if(H.front<1)p.push('앞줄 -'+Math.round((1-H.front)*100)+'%');list.push([`효과 카드 ${H.n}장 · `+p.join(' · '),'#a7f3d0'])}}
-  list.forEach(([t,c],i)=>{ctx.font=F(11,800);const w=ctx.measureText(t).width+16,x=8,y=HUD_H+8+i*24;rr(x,y,w,20,10);ctx.fillStyle='rgba(13,18,38,.85)';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=c;ctx.stroke();text(t,x+8,y+10.5,11,c,'left',800)});
+  const top=HUD_H+70+(slotSel!=null?72:0); // 효과 칸 아래부터
+  list.forEach(([t,c],i)=>{ctx.font=F(11,800);const w=ctx.measureText(t).width+16,x=8,y=top+i*24;rr(x,y,w,20,10);ctx.fillStyle='rgba(13,18,38,.85)';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=c;ctx.stroke();text(t,x+8,y+10.5,11,c,'left',800)});
 }
 function drawPhaseBar(){
   if(G.phase!=='ready'&&G.phase!=='break')return;
@@ -2651,7 +2678,7 @@ function rulesLines(){
     '· 주문 카드는 칸 없이 바로 써요. 필드를 누르면 전체 공격, 적 공격력·방어력 반감, 얼림, 회복 같은 효과가 나고, 범위 주문은 누른 곳에 떨어져요.',
     `· 스테이지는 지역 ${REGIONS.length}곳 × 20단계 = ${STAGE_COUNT}개예요(${REGIONS.map(r=>r.name).join(' → ')}). 앞 단계를 깨면 다음이 열리고, 20단계마다 지역 보스가 나와요. 캐릭터를 눌러 능력치를 볼 수 있어요.`,
     `· 궁극기: 마나가 ${CONFIG.MANA_MAX}으로 꽉 차고 적이 있으면 마나 막대 자리에 궁극기 버튼이 떠요. 마나를 전부 써서 화면의 적 전체에 큰 피해를 줘요(보스는 ${Math.round(CONFIG.ULT_BOSS*100)}%). 오크 대지 분쇄, 엘프 별빛 화살비, 드워프 룬 대포격.`,
-    '· 효과 카드는 칸에 놓지 않고 손에 들고 있는 동안 내 캐릭터 전체에 효과가 나요. 필요 없으면 눌러서 마나 1로 바꿀 수 있어요.',
+    `· 효과 카드는 뽑으면 화면 왼쪽 위 효과 칸(${CONFIG.CHARM_SLOTS}칸)에 저절로 들어가 그 판 내내 내 캐릭터 전체에 효과가 나요. 칸이 차면 손에 남고, 손에 든 동안에도 효과가 나요. 효과 칸을 누르면 마나 ${CHARM_MANA}로 바꿀 수 있어요.`,
     '· 새 적: 해골 궁수는 멀리서 쏘고, 방패 해골은 피해를 반만 받고(방어력 반감 주문이면 무시), 자폭 해골은 닿으면 터지고, 해골 주술사는 주변 적을 회복시키고, 돌 골렘은 아주 튼튼해요.',
   ];
 }
@@ -2900,6 +2927,7 @@ function drawPlay(dt){
   drawFx(dt);
   drawPhaseBar();
   drawEffects();
+  drawCharmSlots();
   drawBanner(dt);
   if(info!=null)drawInfo();
   drawHUD();
@@ -3152,6 +3180,9 @@ function onButton0(id){
   else if(id==='attend'||id.startsWith('mis:')||id.startsWith('ach:'))claim(id);
   else if(id==='draw'){if(G)tryOpenPick(true)}
   else if(id==='sealMana'){if(G&&sel!=null&&sealToMana(G,sel).ok){sel=null;sfx('coin_gem',0.7)}}
+  else if(id.startsWith('slot:')){const i=+id.slice(5);slotSel=slotSel===i?null:i;sel=null;info=null}
+  else if(id==='slotMana'){if(G&&slotSel!=null&&slotToMana(G,slotSel).ok){slotSel=null;sfx('coin_gem',0.7)}}
+  else if(id==='slotClose'){slotSel=null}
   else if(id==='ult'){if(G){const r=castUlt(G);if(!r.ok)say(r.msg);else{sel=null;info=null;moveFrom=null}}}
   else if(id==='summon'){if(G){const r=summonLegend(G);if(!r.ok)say(r.msg);else{sel=null;info=null;moveFrom=null}}}
   else if(id==='moveCancel'){moveFrom=null}
