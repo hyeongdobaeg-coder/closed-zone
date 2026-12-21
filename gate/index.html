@@ -1424,10 +1424,11 @@ function drawBag(){
   const gc={S:0,A:0,B:0,C:0,D:0};for(const [id,n] of Object.entries(deck)){gc[id.split(':')[1]]+=n}
   fitText(GRADE_ORDER.filter(g=>gc[g]).map(g=>`${g}${gc[g]}`).join(' '),GEO.W-16,top+104,12,150,C.mute,600,'right');
   const own=Object.keys(save.bags[metaRace]).length,kinds=Object.keys(RACES[metaRace].deck).length;
-  button('view:cards',16,top+126,(GEO.W-40)/2,30,`카드 ${own}/${kinds}종`,{r:10,sz:13,fill:bagView==='cards'?'#2a3570':'#161d3b',color:bagView==='cards'?C.ink:C.mute});
-  button('view:shards',24+(GEO.W-40)/2,top+126,(GEO.W-40)/2,30,`조각 상점 · ${save.shards}개`,{r:10,sz:13,fill:bagView==='shards'?'#2a3570':'#161d3b',color:bagView==='shards'?C.ink:C.mute});
+  {const tw=(GEO.W-40)/2;[['view:cards','cards',`카드 ${own}/${kinds}종`,null],['view:shards','shards',`조각 상점 · ${save.shards}개`,'icon_shard']].forEach(([id,v,l,ic],i)=>{const x=16+i*(tw+8),on=bagView===v;
+    gamePanel(x,top+126,tw,30,{special:on,got:!on,glow:on?8:0,r:10});buttons.push({id,x,y:top+126,w:tw,h:30});ctx.font=F(13,800);const lw=ctx.measureText(l).width,has=ic&&art(ic);if(has){ctx.save();if(!on)ctx.globalAlpha=0.6;drawFit(art(ic),x+tw/2-lw/2-4,top+141,18);ctx.restore()}
+    textOutline=on?2:0;text(l,x+tw/2+(has?8:0),top+141.5,13,on?'#fef3c7':'#94a3b8','center',800);textOutline=0})}
   const L0=top+164,L1=bottom-58;listArea={x:0,y:L0,w:GEO.W,h:L1-L0};
-  if(bagView==='shards'){drawShardList(L0,L1);button('home',16,bottom-46,110,44,'뒤로',{fill:'#232c5a',sz:15});button('start',134,bottom-46,GEO.W-150,44,'게임 시작',{fill:ok?'#4338ca':'#2a2f4a',sz:16,color:ok?C.ink:C.mute});return}
+  if(bagView==='shards'){drawShardList(L0,L1);backBtn(bottom-46,16,110);button('start',128,bottom-48,GEO.W-138,48,'게임 시작',{fill:ok?'#4338ca':'#2a2f4a',sz:16,color:ok?C.ink:C.mute,skin:ok?'main':null});return}
   const rows=bagRows(),cols=4,gap=8,cw=(GEO.W-24-gap*(cols-1))/cols,ch=Math.round(cw*1.36),rh=ch+gap,nr=Math.ceil(rows.length/cols);
   listMax=Math.max(0,nr*rh+8-(L1-L0));listScroll=Math.max(0,Math.min(listMax,listScroll));
   ctx.save();ctx.beginPath();ctx.rect(0,L0,GEO.W,L1-L0);ctx.clip();
@@ -1452,7 +1453,7 @@ function drawBag(){
   });
   ctx.restore();
   if(listMax>0){const th=(L1-L0)*(L1-L0)/(listMax+L1-L0);rr(GEO.W-6,L0+(L1-L0-th)*listScroll/listMax,3,th,2);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fill()}
-  button('home',16,bottom-46,110,44,'뒤로',{fill:'#232c5a',sz:15});
+  backBtn(bottom-46,16,110);
   button('start',128,bottom-48,GEO.W-138,48,'게임 시작',{fill:ok?'#4338ca':'#2a2f4a',sz:16,color:ok?C.ink:C.mute,skin:ok?'main':null});
   if(cardView)drawCardView();
 }
@@ -1483,59 +1484,76 @@ function drawCardView(){
   const X=-view.ox/view.s,Y=-view.oy,W=view.w/view.s,H=view.lh;
   ctx.fillStyle='rgba(5,8,20,.86)';ctx.fillRect(X,Y,W,H);buttons.push({id:'cvBlock',x:X,y:Y,w:W,h:H});
   V.t=(V.t||0)+1/60;const pop=Math.min(1,V.t/0.18),sc=0.9+0.1*(1-Math.pow(1-pop,3));
-  const cw=212,ch=283,cx=GEO.W/2,top=Y+18;
-  ctx.save();ctx.translate(cx,top+ch/2);ctx.scale(sc,sc);ctx.translate(-cx,-(top+ch/2));
-  drawBigCard(card,cx-cw/2,top,cw,ch,miss);
+  // 아래부터: 닫기 → 능력 글 → 남은 높이를 카드가 꽉 채움
+  const pw=GEO.W-32,lines=[];for(const l of cardDetail(card))for(const w of wrap(l,pw-28,13,600))lines.push(w);
+  const lh=19,boxH=lines.length*lh+22,by=Y+H-58,py=by-12-boxH,top=Y+16;
+  const ch=Math.min(Math.round((GEO.W-36)*1.335),py-top-14),cw=Math.round(ch/1.335),cx=GEO.W/2,ct=top+Math.max(0,(py-14-top-ch)/2);
+  ctx.save();ctx.translate(cx,ct+ch/2);ctx.scale(sc,sc);ctx.translate(-cx,-(ct+ch/2));
+  drawBigCard(card,cx-cw/2,ct,cw,ch,miss);
   ctx.restore();
   // 능력 글
-  const py=top+ch+12,pw=GEO.W-32,lines=[];for(const l of cardDetail(card))for(const w of wrap(l,pw-24,13,600))lines.push(w);
-  const lh=19,boxH=Math.min(lines.length*lh+20,Y+H-py-70);
-  rr(16,py,pw,boxH,12);ctx.fillStyle='#161d3b';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=miss?'#475569':gc.color;ctx.stroke();
-  ctx.save();rr(16,py,pw,boxH,12);ctx.clip();
-  lines.forEach((l,i)=>text(l,28,py+18+i*lh,13,i===lines.length-1?gc.color:C.ink,'left',600));
-  ctx.restore();
-  const by=Math.min(py+boxH+12,Y+H-56);
-  button('cvClose',16,by,GEO.W-32,44,'닫기',{fill:'#232c5a',sz:15});
+  gamePanel(16,py,pw,boxH,{r:12});rr(16,py,pw,boxH,12);ctx.lineWidth=2;ctx.strokeStyle=miss?'#475569':gc.color;ctx.stroke();
+  lines.forEach((l,i)=>text(l,30,py+20+i*lh,13,i===lines.length-1?gc.color:'#f5f5f4','left',600));
+  backBtn(by,16,GEO.W-32,'cvClose','닫기');
 }
 // 조각 상점: 랜덤 종족 / 종족 지정 / 카드 지정 (조각은 세 종족 공용)
+// 조각 상점: 상점·보상과 같은 금테 게임풍 — 조각 아이콘 가격, 등급 색 타일, 카드 그림 줄
+function shardTag(cx,cy,n,ok=true,h=20){const im=art('icon_shard');ctx.font=F(12,900);const l=String(n),tw=ctx.measureText(l).width,w=tw+(im?24:18)+8;
+  rr(cx-w/2,cy-h/2,w,h,h/2);ctx.fillStyle='rgba(8,10,24,.82)';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=ok?'rgba(165,243,252,.7)':'rgba(100,116,139,.5)';ctx.stroke();
+  if(im){ctx.save();if(!ok)ctx.globalAlpha=0.5;drawFit(im,cx-w/2+12,cy,17);ctx.restore()}else text('◇',cx-w/2+10,cy+1,11,'#67e8f9','center',900);
+  text(l,cx-w/2+(im?22:18),cy+1,12,ok?'#fff':'#64748b','left',900)}
 function drawShardList(L0,L1){
-  const race=RACES[metaRace],keys=Object.keys(race.deck),rh=48,head=228;
+  const race=RACES[metaRace],keys=Object.keys(race.deck),rh=58,tileH=74;
+  const head=84+(shardResult?22:0)+2*(30+tileH+10)+34;
   listMax=Math.max(0,head+keys.length*rh+10-(L1-L0));listScroll=Math.max(0,Math.min(listMax,listScroll));
   ctx.save();ctx.beginPath();ctx.rect(0,L0,GEO.W,L1-L0);ctx.clip();
-  let y=L0+12-listScroll;
-  text(`조각 ${save.shards}개`,16,y,18,'#67e8f9','left',900);
-  text('겹친 카드가 조각이 돼요 · 세 종족 공용',GEO.W-16,y,11,C.mute,'right',600);
-  if(shardResult){y+=20;fitText(shardResult,GEO.W/2,y,12,GEO.W-32,'#fde68a',700)}
-  const row=(label,sub,mode,races,yy)=>{
-    text(label,16,yy,14,C.ink,'left',800);
+  let y=L0+4-listScroll;
+  // 가진 조각 판
+  gamePanel(12,y,GEO.W-24,66,{special:true,r:12});
+  {const ic=iconAt('icon_shard',46,y+33,52);textOutline=3;text(`조각 ${save.shards}개`,ic?80:24,y+24,20,'#a5f3fc','left',900);textOutline=0;
+   text('겹친 카드가 조각이 돼요 · 세 종족 공용',ic?80:24,y+47,11,'#e7d8b5','left',600)}
+  y+=80;
+  if(shardResult){gamePanel(12,y-2,GEO.W-24,20,{r:8});fitText(shardResult,GEO.W/2,y+8,11.5,GEO.W-40,'#fde68a',800);y+=22}
+  const section=(label,sub,mode,races,yy)=>{
+    // 머리: 종족 문장 + 제목
+    let tx=16;if(races.length>1){races.forEach((rk,i)=>{if(iconAt('emblem_'+rk,24+i*14,yy+2,20))tx=24+i*14+16})}else if(iconAt('emblem_'+races[0],24,yy+2,22))tx=40;
+    textOutline=3;text(label,tx,yy+2,15,'#fde68a','left',900);textOutline=0;text(sub,GEO.W-16,yy+3,10,'#d6d3d1','right',600);
     const u={};for(const g of SHOP_GRADES)u[g]=shardUseful(save,races,g);
-    text(sub,GEO.W-16,yy,10,C.mute,'right',600);
-    const bw=(GEO.W-32-18)/4;
-    SHOP_GRADES.forEach((g,i)=>{const x=16+i*(bw+6),price=SHARD_SHOP[mode==='any'?'ANY':'RACE'][g],can=save.shards>=price&&u[g].n>0,by=yy+12;
-      if(by+44<L0||by>L1)return;
-      button(`sb:${mode}:${g}`,x,by,bw,44,'',{r:9,fill:can?'#1e2a5a':'#141a33'});
-      text(g,x+14,by+15,15,u[g].n?GRADES[g].color:'#475569','center',900);
-      text(`◇${price}`,x+bw-8,by+15,12,can?'#67e8f9':'#475569','right',800);
-      text(u[g].n?`좋아질 카드 ${u[g].n}/${u[g].t}`:'모두 보유',x+bw/2,by+34,9,u[g].n?C.mute:'#fda4af','center',600)});
+    const bw=(GEO.W-24-18)/4,by=yy+16;
+    SHOP_GRADES.forEach((g,i)=>{const x=12+i*(bw+6),price=SHARD_SHOP[mode==='any'?'ANY':'RACE'][g],can=save.shards>=price&&u[g].n>0,GC=GRADES[g].color;
+      if(by+tileH<L0||by>L1)return;
+      gamePanel(x,by,bw,tileH,{got:!u[g].n,special:g==='S'&&!!u[g].n,glow:can?8:0,glowColor:GC,r:10});
+      if(can){rr(x,by,bw,tileH,10);ctx.lineWidth=2;ctx.strokeStyle=GC;ctx.stroke()}
+      {const y1=Math.max(by,L0),y2=Math.min(by+tileH,L1);if(y2-y1>8)buttons.push({id:`sb:${mode}:${g}`,x,y:y1,w:bw,h:y2-y1})}
+      ctx.save();rr(x,by,bw,18,10);ctx.clip();ctx.fillStyle=u[g].n?GC:'#334155';ctx.globalAlpha=0.85;ctx.fillRect(x,by,bw,18);ctx.restore();
+      text(`${g}등급`,x+bw/2,by+9.5,11,u[g].n?'#0d1226':'#94a3b8','center',900);
+      shardTag(x+bw/2,by+33,price,can);
+      fitText(u[g].n?`좋아질 카드 ${u[g].n}/${u[g].t}`:'모두 가짐',x+bw/2,by+58,9.5,bw-6,u[g].n?'#d6d3d1':'#fda4af',700)});
+    return 16+tileH+10;
   };
-  y+=26;row('랜덤 종족','종족·카드 모두 무작위','any',RACE_ORDER,y);
-  y+=66;row(`${race.name} 종족 지정`,'카드는 무작위','race',[metaRace],y);
-  y+=70;text('카드 지정',16,y,14,C.ink,'left',800);text('가진 등급보다 높은 것만 · 차액만 내요',GEO.W-16,y,10,C.mute,'right',600);
+  y+=section('랜덤 종족','종족·카드 모두 무작위','any',RACE_ORDER,y)+20;
+  y+=section(`${race.name} 종족 지정`,'카드는 무작위','race',[metaRace],y)+20;
+  {textOutline=3;text('카드 지정',16,y,15,'#fde68a','left',900);textOutline=0;text('가진 등급보다 높은 것만 · 차액만 내요',GEO.W-16,y+1,10,'#d6d3d1','right',600)}
   y+=14;
   keys.forEach((key,i)=>{
     const yy=y+i*rh;if(yy+rh<L0||yy>L1)return;
-    const d=defOf(key),o=ownedGrade(save,metaRace,key);
-    rr(12,yy+2,GEO.W-24,rh-4,9);ctx.fillStyle='#161d3b';ctx.fill();
-    ctx.save();rr(12,yy+2,GEO.W-24,rh-4,9);ctx.clip();ctx.fillStyle=d.color;ctx.fillRect(12,yy+2,5,rh-4);ctx.restore();
-    fitText(d.name,24,yy+17,13,108,C.ink,800,'left');
-    if(o){gradeBadge(30,yy+34,7,o);text('가진 등급',42,yy+34,10,C.mute,'left',600)}else text('없음',24,yy+34,10,'#fda4af','left',700);
-    if(yy>=L0-2&&yy+rh<=L1+2)SHOP_GRADES.forEach((g,j)=>{const x=GEO.W-18-(4-j)*48,price=shardPrice(save,'card',metaRace,key,g),can=price!=null&&save.shards>=price;
-      if(price==null){text('·',x+21,yy+rh/2,12,'#334155','center',800);return}
-      button(`sc:${key}:${g}`,x,yy+6,42,rh-12,'',{r:8,fill:can?'#2a3570':'#141a33'});
-      text(g,x+21,yy+17,12,can?GRADES[g].color:'#64748b','center',900);text(String(price),x+21,yy+31,10,can?'#67e8f9':'#475569','center',700)});
+    const d=defOf(key),o=ownedGrade(save,metaRace,key),card={key,grade:o||'D',kind:kindOf(key)};
+    gamePanel(12,yy+2,GEO.W-24,rh-4,{r:10});
+    // 카드 그림 작은 칸
+    {const tx=18,ty=yy+6,tw=34,th=rh-12;ctx.save();rr(tx,ty,tw,th,5);ctx.clip();ctx.fillStyle=o?GRADES[o].bg:'#11162e';ctx.fillRect(tx,ty,tw,th);const an=cardArtName(card),im=art(an);
+     if(im){if(an.startsWith('unit_'))drawFit(im,tx+tw/2,ty+th/2,th);else drawCover(im,tx,ty,tw,th)}else{ctx.fillStyle=d.color;ctx.globalAlpha=.5;ctx.fillRect(tx,ty,tw,th)}ctx.restore();
+     rr(tx,ty,tw,th,5);ctx.lineWidth=1.6;ctx.strokeStyle=o?GRADES[o].color:'#475569';ctx.stroke()}
+    fitText(d.name,60,yy+20,13,96,'#fef3c7',800,'left');
+    if(o){gradeBadge(67,yy+38,7,o);text('가진 등급',78,yy+38.5,10,'#d6d3d1','left',600)}else text('없음',60,yy+38,10,'#fda4af','left',700);
+    if(yy>=L0-2&&yy+rh<=L1+2)SHOP_GRADES.forEach((g,j)=>{const x=GEO.W-18-(4-j)*47,cw=43,price=shardPrice(save,'card',metaRace,key,g),can=price!=null&&save.shards>=price,GC=GRADES[g].color;
+      if(price==null){ctx.beginPath();ctx.arc(x+cw/2,yy+rh/2,2,0,Math.PI*2);ctx.fillStyle='#57534e';ctx.fill();return}
+      const cy=yy+8,ch=rh-16;rr(x,cy,cw,ch,8);ctx.fillStyle=can?'rgba(8,10,24,.75)':'rgba(8,10,24,.45)';ctx.fill();ctx.lineWidth=can?1.8:1;ctx.strokeStyle=can?GC:'rgba(100,116,139,.5)';ctx.stroke();
+      buttons.push({id:`sc:${key}:${g}`,x,y:cy,w:cw,h:ch});
+      text(g,x+cw/2,cy+11,13,can?GC:'#64748b','center',900);
+      {const im=art('icon_shard');ctx.font=F(10,800);const l=String(price),lw=ctx.measureText(l).width+(im?12:0);if(im){ctx.save();if(!can)ctx.globalAlpha=0.45;drawFit(im,x+cw/2-lw/2+5,cy+ch-10,11);ctx.restore()}text(l,x+cw/2-lw/2+(im?12:0),cy+ch-9.5,10,can?'#fff':'#64748b','left',800)}});
   });
   ctx.restore();
-  if(listMax>0){const th=(L1-L0)*(L1-L0)/(listMax+L1-L0);rr(GEO.W-6,L0+(L1-L0-th)*listScroll/listMax,3,th,2);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fill()}
+  if(listMax>0){const th=(L1-L0)*(L1-L0)/(listMax+L1-L0);rr(GEO.W-6,L0+(L1-L0-th)*listScroll/listMax,3,th,2);ctx.fillStyle='rgba(217,119,6,.8)';ctx.fill()}
 }
 function doShardBuy(mode,key,g){
   const r=shardBuy(save,mode,metaRace,key,g,Math.random);
@@ -1580,7 +1598,7 @@ function gachaTile(id,x,y,w,h,title,sub,price,n,race,special){
 }
 function sectionTitle(t,y,color='#fde68a'){textOutline=3;text(t,16,y,16,color,'left',900);textOutline=0;ctx.font=F(16,900);const w=ctx.measureText(t).width;
   const g=ctx.createLinearGradient(22+w,0,GEO.W-16,0);g.addColorStop(0,'rgba(250,204,21,.7)');g.addColorStop(1,'rgba(250,204,21,0)');ctx.fillStyle=g;ctx.fillRect(24+w,y-1,GEO.W-40-w,2)}
-function backBtn(y){const x=16,w=GEO.W-32,h=44;gamePanel(x,y,w,h,{special:true,r:12});hitArea('home',x,y,w,h);textOutline=3;text('◀  뒤로',GEO.W/2,y+h/2+1,16,'#fef3c7','center',900);textOutline=0}
+function backBtn(y,x=16,w=GEO.W-32,id='home',label='◀  뒤로'){const h=44;gamePanel(x,y,w,h,{special:true,r:12});hitArea(id,x,y,w,h);textOutline=3;text(label,x+w/2,y+h/2+1,16,'#fef3c7','center',900);textOutline=0}
 function drawShop(){
   drawMenuBg();rollDay();
   const top=-view.oy+10,bottom=-view.oy+view.lh-10;
