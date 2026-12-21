@@ -264,23 +264,46 @@ const GEMS = {
 };
 // 번개 에너지: 한 판 시작할 때 씀. 3분마다 1개 참 → 30분에 한 판, 최대 5판(50개)까지 쌓임
 const ENERGY = {MAX:50, PER_GAME:10, REGEN_SEC:180, BUY_GEMS:300, BUY_AMOUNT:10, BUY_CAP:99};
-// 오늘의 임무 (매일 새로)
+// 보상(Dec 21 사용자 '일일 보상 주간 월간 등 보상을 다채롭게'): rw = {gems, energy, shards, ticket(무료 뽑기권: 랜덤 종족 1회), raceTicket(종족 지정 1회), aTicket(A등급 이상 확정 1회)}
+// 오늘의 임무 (매일 새로) · 다 받으면 무료 뽑기권
 const MISSIONS = [
-  {id:'play1',  text:'게임 1판 하기',          need:1,   stat:'played',  gems:300},
-  {id:'wave5',  text:'웨이브 5까지 막기',      need:5,   stat:'maxWave', gems:450},
-  {id:'kill100',text:'적 100마리 처치',        need:100, stat:'kills',   gems:450},
+  {id:'play1',  text:'게임 1판 하기',          need:1,   stat:'played',  rw:{gems:200}},
+  {id:'wave5',  text:'웨이브 5까지 막기',      need:5,   stat:'maxWave', rw:{energy:10}},
+  {id:'kill100',text:'적 100마리 처치',        need:100, stat:'kills',   rw:{gems:300}},
+  {id:'draw5',  text:'전투 중 카드 5번 뽑기',  need:5,   stat:'draws',   rw:{shards:3}},
+  {id:'ult1',   text:'궁극기 1번 쓰기',        need:1,   stat:'ults',    rw:{gems:200}},
 ];
+const DAILY_ALL={ticket:1};
+// 주간 임무 (월요일마다 새로) · 다 받으면 주간 상자
+const WEEKLY = [
+  {id:'wplay7',   text:'7판 하기',          need:7,    stat:'played',  rw:{gems:800}},
+  {id:'wwin3',    text:'3번 이기기',        need:3,    stat:'wins',    rw:{shards:15}},
+  {id:'wkill1000',text:'적 1000마리 처치',  need:1000, stat:'kills',   rw:{gems:700}},
+  {id:'wlegend1', text:'전설 소환 1번',     need:1,    stat:'legends', rw:{raceTicket:1}},
+];
+const WEEK_CHEST={gems:1500,energy:20,ticket:1};
+// 월간 출석: 들어온 날 수로 28일(날짜와 상관없이). 28일을 다 받으면 1일째부터 다시
+const MONTH=[];for(let d=1;d<=28;d++){const c=[{gems:200},{energy:10},{gems:300},{shards:3},{gems:200},{energy:10}];MONTH.push(d===7?{ticket:1}:d===14?{raceTicket:1}:d===21?{shards:30}:d===28?{aTicket:1}:c[(d-1)%7%6])}
 // 업적 (한 번만)
 const ACHIEVEMENTS = [
-  {id:'firstWin', text:'첫 승리',                gems:1500},
-  {id:'winOrc',   text:'오크로 승리',            gems:750},
-  {id:'winElf',   text:'엘프로 승리',            gems:750},
-  {id:'winDwarf', text:'드워프로 승리',          gems:750},
-  {id:'boss',     text:'망령 왕 쓰러뜨리기',     gems:750},
-  {id:'fullRide', text:'한 캐릭터에 탑승 가득 채우기', gems:450},
-  {id:'gotS',     text:'S등급 카드 뽑기',        gems:450},
-  {id:'kill1000', text:'적 1000마리 처치(누적)', gems:1500},
+  {id:'firstWin', text:'첫 승리',                rw:{gems:1500}},
+  {id:'winOrc',   text:'오크로 승리',            rw:{gems:750}},
+  {id:'winElf',   text:'엘프로 승리',            rw:{gems:750}},
+  {id:'winDwarf', text:'드워프로 승리',          rw:{gems:750}},
+  {id:'boss',     text:'망령 왕 쓰러뜨리기',     rw:{gems:750}},
+  {id:'fullRide', text:'한 캐릭터에 탑승 가득 채우기', rw:{gems:450}},
+  {id:'gotS',     text:'S등급 카드 뽑기',        rw:{gems:450}},
+  {id:'kill1000', text:'적 1000마리 처치(누적)', rw:{gems:1500}},
+  {id:'win10',    text:'10번 이기기',            rw:{gems:1500}},
+  {id:'win50',    text:'50번 이기기',            rw:{aTicket:1}},
+  {id:'stage20',  text:'20단계 깨기',            rw:{gems:1000}},
+  {id:'stage40',  text:'40단계 깨기',            rw:{raceTicket:1}},
+  {id:'stage60',  text:'60단계 깨기',            rw:{gems:2000}},
+  {id:'stage100', text:'100단계 깨기',           rw:{aTicket:1}},
+  {id:'legend1',  text:'첫 전설 소환',           rw:{shards:20}},
 ];
+const TICKETS={ticket:'무료 뽑기권',raceTicket:'종족 뽑기권',aTicket:'A등급 이상 확정권'};
+function rwText(rw,short){const L=[];if(rw.gems)L.push(`◆ ${rw.gems}`);if(rw.energy)L.push(`번개 ${rw.energy}`);if(rw.shards)L.push(`조각 ${rw.shards}`);for(const k of Object.keys(TICKETS))if(rw[k])L.push(short?({ticket:'뽑기권',raceTicket:'종족권',aTicket:'A확정권'})[k]:TICKETS[k]+(rw[k]>1?' '+rw[k]+'장':''));return L.join(' · ')}
 
 // 적: speed 초당 이동(px), atk 캐릭터를 때리는 힘, life 예전 생명 값(지금은 gateDmg로 성문 체력을 깎음)
 const ENEMIES = {
@@ -620,16 +643,16 @@ function buyEnergy(save,now){
   if(e.n+ENERGY.BUY_AMOUNT>ENERGY.BUY_CAP)return{ok:false,msg:'번개가 이미 가득해요'};
   save.gems-=ENERGY.BUY_GEMS;e.n+=ENERGY.BUY_AMOUNT;return{ok:true};
 }
-function gachaPull(save,raceKey,count,rng){
-  const any=!raceKey;
-  const price=any?(count>=10?GACHA.ANY_TEN:GACHA.ANY_ONE*count):(count>=10?GACHA.TEN:GACHA.ONE*count);
+function gachaPull(save,raceKey,count,rng,opt){
+  const any=!raceKey;opt=opt||{};
+  const price=opt.free?0:any?(count>=10?GACHA.ANY_TEN:GACHA.ANY_ONE*count):(count>=10?GACHA.TEN:GACHA.ONE*count);
   if(save.gems<price)return{ok:false,msg:`보석 ${price}개가 필요해요`};
   save.gems-=price;
   const out=[];
   for(let n=0;n<count;n++){
     const rk=any?RACE_ORDER[Math.floor(rng()*RACE_ORDER.length)]:raceKey;
     const keys=Object.keys(RACES[rk].deck).filter(defOf);raceKey=any?rk:raceKey;
-    const key=keys[Math.floor(rng()*keys.length)],grade=rollGrade(rng); // 전설 부위도 다른 카드처럼 나오고 등급이 오름(사용자: 뽑으면 S까지)
+    const key=keys[Math.floor(rng()*keys.length)],grade=opt.minA?(rng()<0.2?'S':'A'):rollGrade(rng); // 전설 부위도 다른 카드처럼 나오고 등급이 오름(사용자: 뽑으면 S까지)
     out.push(Object.assign({key,grade,race:rk},addCard(save,rk,key,grade)));
   }
   return{ok:true,out,price};
@@ -879,7 +902,7 @@ function summonLegend(G){
   const u={id:G.nextId++,key:s.legend,card,col:h.col,row:h.row,x:h.x,y:h.y,spent:0,riders:[],hp:0,maxHp:0,cd:0.6,flash:0,healT:1,skT:2.5};
   recompute(G,u,true);G.units.push(u);G.legendUsed=true;G.stats.legend=s.legend;
   G.events.push({k:'legend',uid:u.id,x:u.x,y:u.y,key:s.legend,color:UNITS[s.legend].color});
-  return{ok:true,unit:u};
+  G.stats.legends=(G.stats.legends||0)+1;return{ok:true,unit:u};
 }
 // 놓은 캐릭터 자리 옮기기: 빈 칸이면 옮기고, 다른 캐릭터가 있으면 서로 자리를 바꿈. 탑승 카드도 같이, 마나는 안 듦
 function moveUnit(G,uid,col,row){
@@ -1192,9 +1215,11 @@ function say(msg){toast={msg,t:0}}
 let devPack=null,stageRegion=0,energyNeed=false,packOpen=null,packDrag=null,pickOpenT=9,pickReveal=null,curStage=1,bagView='cards',save=null,pickOpen=false,autoArmed=true,metaRace=RACE_ORDER[0],gachaResult=null,shardResult='',cardView=null,raceInfo=null,listScroll=0,listMax=0,listArea=null,ovArea=null,listDrag=null,ad=null;
 const SAVE_KEY='cardDefenseSave_v1';
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-function freshDay(){return{date:today(),played:0,maxWave:0,kills:0,claimed:{},ads:0}}
+function freshDay(){return{date:today(),played:0,maxWave:0,kills:0,draws:0,ults:0,claimed:{},ads:0}}
+function weekKey(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`} // 이번 주 월요일
+function freshWeek(){return{key:weekKey(),played:0,wins:0,kills:0,legends:0,claimed:{}}}
 function freshSave(){
-  const s={v:11,stages:{cleared:0,first:{},stars:{}},gems:GEMS.START,bags:{},decks:{},shards:0,day:freshDay(),attend:{last:'',idx:0},ach:{},totals:{kills:0,wins:0,winsBy:{},boss:false,fullRide:false,gotS:false},adPass:false};
+  const s={v:11,stages:{cleared:0,first:{},stars:{}},gems:GEMS.START,bags:{},decks:{},shards:0,day:freshDay(),week:freshWeek(),attend:{last:'',idx:0},month:{n:0,last:''},tickets:{ticket:0,raceTicket:0,aTicket:0},ach:{},totals:{kills:0,wins:0,winsBy:{},boss:false,fullRide:false,gotS:false,legend:false},adPass:false};
   for(const k of RACE_ORDER){const c=listToCounts(defaultDeck(k));s.bags[k]={...c};s.decks[k]=autoDeck(k,c);for(const sk of raceSeals(k))s.bags[k][sk+':D']=1;for(const ck of raceCharms(k))s.bags[k][ck+':D']=1} // 전설 부위·효과 카드 D 기본
   return s;
 }
@@ -1239,16 +1264,23 @@ function migrateV9(sv){
   sv.shards=sh;sv.v=9;
 }
 function storeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
-function rollDay(){if(!save.day||save.day.date!==today())save.day=freshDay()}
+function rollDay(){if(!save.day||save.day.date!==today())save.day=freshDay();if(!save.week||save.week.key!==weekKey())save.week=freshWeek();if(!save.month)save.month={n:0,last:''};if(!save.tickets)save.tickets={ticket:0,raceTicket:0,aTicket:0}}
 function missionProgress(m){return Math.min(m.need,save.day[m.stat]||0)}
-function achDone(id){const t=save.totals;return{firstWin:t.wins>0,winOrc:!!t.winsBy.orc,winElf:!!t.winsBy.elf,winDwarf:!!t.winsBy.dwarf,boss:t.boss,fullRide:t.fullRide,gotS:t.gotS,kill1000:t.kills>=1000}[id]}
+function weekProgress(m){return Math.min(m.need,save.week[m.stat]||0)}
+const dayAllDone=()=>MISSIONS.every(m=>save.day.claimed[m.id]),weekAllDone=()=>WEEKLY.every(m=>save.week.claimed[m.id]);
+const canAttend=()=>save.month.last!==today();
+function achDone(id){const t=save.totals,c=save.stages.cleared||0;return{firstWin:t.wins>0,winOrc:!!t.winsBy.orc,winElf:!!t.winsBy.elf,winDwarf:!!t.winsBy.dwarf,boss:t.boss,fullRide:t.fullRide,gotS:t.gotS,kill1000:t.kills>=1000,win10:t.wins>=10,win50:t.wins>=50,stage20:c>=20,stage40:c>=40,stage60:c>=60,stage100:c>=100,legend1:!!t.legend}[id]}
 function claimableCount(){
-  rollDay();let n=save.attend.last!==today()?1:0;
+  rollDay();let n=canAttend()?1:0;
   for(const m of MISSIONS)if(missionProgress(m)>=m.need&&!save.day.claimed[m.id])n++;
+  if(dayAllDone()&&!save.day.claimed._all)n++;
+  for(const m of WEEKLY)if(weekProgress(m)>=m.need&&!save.week.claimed[m.id])n++;
+  if(weekAllDone()&&!save.week.claimed._chest)n++;
   for(const a of ACHIEVEMENTS)if(achDone(a.id)&&save.ach[a.id]!=='claimed')n++;
   return n;
 }
 function addGems(n,why){save.gems+=n;storeSave();say(`보석 +${n}${why?' · '+why:''}`)}
+function giveReward(rw,why){rollDay();if(rw.gems)save.gems+=rw.gems;if(rw.energy){const e=energyTick(save,Date.now());e.n=Math.min(ENERGY.BUY_CAP,e.n+rw.energy)}if(rw.shards)save.shards+=rw.shards;for(const k of Object.keys(TICKETS))if(rw[k])save.tickets[k]=(save.tickets[k]||0)+rw[k];storeSave();say(`${rwText(rw)} 받음${why?' · '+why:''}`);sfx('level_up',0.5)}
 
 function gradeBadge(x,y,r,g){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=GRADES[g].color;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#0d1226';ctx.stroke();text(g,x,y+0.5,r*1.2,'#0d1226','center',900)}
 function fitText(t,x,y,sz,maxW,color,w=700,align='center'){ctx.font=F(sz,w);let s=sz;while(s>8&&ctx.measureText(t).width>maxW){s-=0.5;ctx.font=F(s,w)}text(t,x,y,s,color,align,w)}
@@ -1517,7 +1549,10 @@ function drawShop(){
   y+=48;
   button('r1',16,y,(GEO.W-40)/2,38,`랜덤 종족 1회 · ◆ ${GACHA.ANY_ONE}`,{fill:'#0f766e',sz:13});
   button('r10',24+(GEO.W-40)/2,y,(GEO.W-40)/2,38,`랜덤 종족 10회 · ◆ ${GACHA.ANY_TEN}`,{fill:'#115e59',sz:13});
-  y+=52;
+  y+=44;
+  {rollDay();const T=save.tickets,ks=Object.keys(TICKETS).filter(k=>T[k]>0); // 뽑기권이 있으면 보석 대신 씀
+   if(ks.length){const w=(GEO.W-32-(ks.length-1)*6)/ks.length;ks.forEach((k,i)=>button('tk:'+k,16+i*(w+6),y,w,34,`${({ticket:'뽑기권',raceTicket:RACES[metaRace].name+' 뽑기권',aTicket:RACES[metaRace].name+' A확정권'})[k]} ${T[k]}장`,{r:9,sz:12,fill:'#a16207',color:'#fffbeb'}));y+=40}}
+  y+=8;
   text('등급 확률',16,y,12,C.ink,'left',700);
   GRADE_ORDER.forEach((g,i)=>{const x=84+i*54;gradeBadge(x,y,9,g);text(`${Math.round(GACHA.ODDS[g]*1000)/10}%`,x+14,y,12,C.ink,'left',700)});
   y+=18;
@@ -1560,6 +1595,9 @@ function drawShop(){
   button('adpass',16,y,GEO.W-32,40,`광고 패스 ${GEMS.AD_PASS} · 광고 없이 바로 받기`,{fill:'#232c5a',sz:13});
   button('home',16,bottom-46,GEO.W-32,44,'뒤로',{fill:'#232c5a',sz:15});
 }
+function useTicket(k){rollDay();if(!TICKETS[k]||!(save.tickets[k]>0))return say('뽑기권이 없어요');
+  const r=gachaPull(save,k==='ticket'?null:metaRace,1,Math.random,{free:true,minA:k==='aTicket'});if(!r.ok)return say(r.msg);save.tickets[k]--;
+  gachaResult={race:metaRace,any:k==='ticket',out:r.out,t:99};packOpen={race:metaRace,any:k==='ticket',out:r.out,tear:0,tearing:false,torn:-1};storeSave()}
 function doGacha(n,any){
   const r=gachaPull(save,any?null:metaRace,n,Math.random);
   if(!r.ok)return say(r.msg);
@@ -1569,51 +1607,71 @@ function doGacha(n,any){
 
 }
 
-// 보상: 출석, 오늘의 임무, 업적
+// 보상: 탭 4개 — 출석(28일) · 오늘 · 주간 · 업적
+let rewardTab='month';
+function rwRow(y,h,label,prog,need,rw,id,got,done){
+  rr(12,y,GEO.W-24,h-4,8);ctx.fillStyle=got?'#121833':'#161d3b';ctx.fill();
+  fitText(label,22,y+(h-4)/2-(need?6:0),13,GEO.W-180,got?'#64748b':C.ink,700,'left');
+  if(need)text(`${prog}/${need}`,22,y+(h-4)/2+9,11,done?'#86efac':C.mute,'left',700);
+  button(id,GEO.W-142,y+3,124,h-10,got?'받았어요':done?`${rwText(rw,true)} 받기`:rwText(rw,true),{r:8,sz:11,fill:got?'#1a2040':done?'#0e7490':'#232c5a',color:got?'#475569':done?C.ink:C.mute});
+}
 function drawRewards(){
   drawMenuBg();rollDay();
   const top=-view.oy+10,bottom=-view.oy+view.lh-10;
   header('보상',top+20);
-  let y=top+56;
-  {const ic=iconAt('icon_attend',26,y,24);text('출석',ic?42:16,y,16,C.ink,'left',800)}
-  const canAttend=save.attend.last!==today();
-  text(canAttend?'오늘 출석 보상을 받을 수 있어요':'오늘은 받았어요. 내일 또 와요',GEO.W-16,y,11,C.mute,'right',600);
-  y+=14;
-  const bw=(GEO.W-32-6*6)/7;
-  GEMS.ATTEND.forEach((g,i)=>{const x=16+i*(bw+6),done=i<save.attend.idx||(i===save.attend.idx-1),cur=i===save.attend.idx&&canAttend;
-    rr(x,y,bw,48,8);ctx.fillStyle=cur?'#0e7490':i<save.attend.idx?'#1e293b':'#161d3b';ctx.fill();if(cur){ctx.lineWidth=2;ctx.strokeStyle='#67e8f9';ctx.stroke()}
-    text(`${i+1}일`,x+bw/2,y+14,11,i<save.attend.idx?'#475569':C.mute,'center',700);text(`◆${g}`,x+bw/2,y+33,12,i<save.attend.idx?'#475569':'#67e8f9','center',800)});
-  y+=56;
-  button('attend',16,y,GEO.W-32,38,canAttend?`출석 보상 ◆ ${GEMS.ATTEND[save.attend.idx]} 받기`:'내일 또 받아요',{fill:canAttend?'#0e7490':'#1a2040',sz:14,color:canAttend?C.ink:C.mute});
-  y+=56;
-  {const ic=iconAt('icon_mission',26,y,24);text('오늘의 임무',ic?42:16,y,16,C.ink,'left',800)}
-  y+=12;
-  for(const m of MISSIONS){
-    const p=missionProgress(m),done=p>=m.need,got=save.day.claimed[m.id];
-    rr(12,y,GEO.W-24,36,8);ctx.fillStyle='#161d3b';ctx.fill();
-    text(m.text,22,y+18,13,C.ink,'left',700);
-    text(`${p}/${m.need}`,GEO.W-150,y+18,12,done?'#86efac':C.mute,'right',700);
-    button('mis:'+m.id,GEO.W-130,y+4,112,28,got?'받았어요':done?`◆ ${m.gems} 받기`:`◆ ${m.gems}`,{r:8,sz:12,fill:got?'#1a2040':done?'#0e7490':'#232c5a',color:got?'#475569':done?C.ink:C.mute});
-    y+=40;
-  }
-  y+=8;
-  {const ic=iconAt('icon_trophy',26,y,24);text('업적',ic?42:16,y,16,C.ink,'left',800)}
-  y+=12;
-  const rh=Math.min(34,Math.max(28,(bottom-58-y)/ACHIEVEMENTS.length));
-  for(const a of ACHIEVEMENTS){
-    const done=achDone(a.id),got=save.ach[a.id]==='claimed';
-    rr(12,y,GEO.W-24,rh-4,8);ctx.fillStyle='#161d3b';ctx.fill();
-    text(a.text,22,y+(rh-4)/2,12,done?C.ink:C.mute,'left',700);
-    button('ach:'+a.id,GEO.W-130,y+2,112,rh-8,got?'받았어요':done?`◆ ${a.gems} 받기`:`◆ ${a.gems}`,{r:8,sz:12,fill:got?'#1a2040':done?'#0e7490':'#232c5a',color:got?'#475569':done?C.ink:C.mute});
-    y+=rh;
+  const tabs=[['month','출석'],['day','오늘'],['week','주간'],['ach','업적']],tw=(GEO.W-32-18)/4;
+  const badge={month:canAttend()?1:0,day:MISSIONS.filter(m=>missionProgress(m)>=m.need&&!save.day.claimed[m.id]).length+(dayAllDone()&&!save.day.claimed._all?1:0),week:WEEKLY.filter(m=>weekProgress(m)>=m.need&&!save.week.claimed[m.id]).length+(weekAllDone()&&!save.week.claimed._chest?1:0),ach:ACHIEVEMENTS.filter(a=>achDone(a.id)&&save.ach[a.id]!=='claimed').length};
+  tabs.forEach(([k,l],i)=>{const x=16+i*(tw+6);button('rtab:'+k,x,top+42,tw,32,l,{r:10,sz:14,fill:rewardTab===k?'#2a3570':'#161d3b',color:rewardTab===k?C.ink:C.mute});
+    if(badge[k]){ctx.beginPath();ctx.arc(x+tw-6,top+44,8,0,Math.PI*2);ctx.fillStyle='#ef4444';ctx.fill();text(String(badge[k]),x+tw-6,top+44.5,10,'#fff','center',900)}});
+  let y=top+88;
+  if(rewardTab==='month'){
+    const n=save.month.n%28,can=canAttend();
+    text('월간 출석 · 들어온 날마다 1칸',16,y,14,C.ink,'left',800);text(`${save.month.n%28===0&&save.month.n>0&&!can?28:n}/28일`,GEO.W-16,y,12,'#67e8f9','right',800);
+    y+=14;const cw=(GEO.W-32-6*5)/7,ch=Math.min(58,(bottom-120-y)/4-6);
+    MONTH.forEach((rw,i)=>{const x=16+(i%7)*(cw+5),yy=y+Math.floor(i/7)*(ch+6),got=i<n||(n===0&&save.month.n>0&&!can),cur=i===n&&can,big=rw.ticket||rw.raceTicket||rw.aTicket||rw.shards>=30;
+      rr(x,yy,cw,ch,8);ctx.fillStyle=cur?'#0e7490':got?'#141a33':big?'#3b2f0c':'#161d3b';ctx.fill();ctx.lineWidth=cur?2:1;ctx.strokeStyle=cur?'#67e8f9':big?'#facc15':'rgba(255,255,255,.08)';ctx.stroke();
+      text(`${i+1}일`,got?x+cw/2-4:x+cw/2,yy+11,10,got?'#475569':C.mute,'center',700);
+      const k=rw.aTicket?'A확정':rw.raceTicket?'종족권':rw.ticket?'뽑기권':rw.shards?`조각${rw.shards}`:rw.energy?`번개${rw.energy}`:`◆${rw.gems}`;
+      fitText(k,x+cw/2,yy+ch/2+7,11,cw-4,got?'#475569':big?'#fde047':'#a5f3fc',800);
+      if(got){const cx=x+cw-9,cy=yy+10;ctx.beginPath();ctx.arc(cx,cy,6.5,0,Math.PI*2);ctx.fillStyle='#166534';ctx.fill();ctx.strokeStyle='#86efac';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(cx-3,cy);ctx.lineTo(cx-1,cy+2.5);ctx.lineTo(cx+3.5,cy-2.5);ctx.stroke()}});
+    y+=4*(ch+6)+8;
+    button('attend',16,y,GEO.W-32,40,can?`${n+1}일째 출석 보상 받기 · ${rwText(MONTH[n])}`:'오늘은 받았어요. 내일 또 와요',{fill:can?'#0e7490':'#1a2040',sz:14,color:can?C.ink:C.mute});
+    y+=48;fitText('7일 뽑기권 · 14일 종족 뽑기권 · 21일 조각 30 · 28일 A등급 이상 확정권',GEO.W/2,y+6,11,GEO.W-24,'#fde68a',600);
+    {const T=save.tickets,n=T.ticket+T.raceTicket+T.aTicket;if(n)text(`가진 뽑기권 ${n}장 · 상점에서 보석 대신 써요`,GEO.W/2,y+26,12,'#fde047','center',700)}
+  }else if(rewardTab==='day'){
+    text('오늘의 임무 · 매일 새로',16,y,14,C.ink,'left',800);y+=12;
+    for(const m of MISSIONS){const p=missionProgress(m);rwRow(y,48,m.text,p,m.need,m.rw,'mis:'+m.id,!!save.day.claimed[m.id],p>=m.need);y+=48}
+    y+=6;const all=dayAllDone(),got=!!save.day.claimed._all;
+    rr(12,y,GEO.W-24,52,10);ctx.fillStyle='#2a2208';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#facc15';ctx.stroke();
+    text('오늘 임무 모두 완료 보너스',22,y+18,13,'#fde68a','left',800);text(`${MISSIONS.filter(m=>save.day.claimed[m.id]).length}/${MISSIONS.length}`,22,y+36,11,C.mute,'left',700);
+    button('dayAll',GEO.W-142,y+8,124,36,got?'받았어요':all?'무료 뽑기권 받기':'무료 뽑기권',{r:8,sz:12,fill:got?'#1a2040':all?'#a16207':'#232c5a',color:got?'#475569':all?C.ink:C.mute});
+  }else if(rewardTab==='week'){
+    text('주간 임무 · 월요일마다 새로',16,y,14,C.ink,'left',800);y+=12;
+    for(const m of WEEKLY){const p=weekProgress(m);rwRow(y,50,m.text,p,m.need,m.rw,'wk:'+m.id,!!save.week.claimed[m.id],p>=m.need);y+=50}
+    y+=8;const all=weekAllDone(),got=!!save.week.claimed._chest;
+    rr(12,y,GEO.W-24,70,12);ctx.fillStyle='#2a2208';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#facc15';ctx.stroke();
+    {const ic=iconAt('icon_rewards',40,y+35,34);if(!ic){rr(24,y+18,32,26,5);ctx.fillStyle='#a16207';ctx.fill()}}
+    text('주간 상자',64,y+24,15,'#fde68a','left',900);fitText(rwText(WEEK_CHEST),64,y+46,11,GEO.W-64-150,C.ink,600,'left');
+    button('weekChest',GEO.W-142,y+16,124,38,got?'받았어요':all?'상자 열기':`${WEEKLY.filter(m=>save.week.claimed[m.id]).length}/${WEEKLY.length} 완료`,{r:8,sz:13,fill:got?'#1a2040':all?'#a16207':'#232c5a',color:got?'#475569':all?C.ink:C.mute});
+  }else{
+    {const ic=iconAt('icon_trophy',26,y,22);text('업적 · 한 번만',ic?42:16,y,14,C.ink,'left',800)}y+=12;
+    const rh=Math.max(26,Math.min(34,(bottom-56-y)/ACHIEVEMENTS.length));
+    for(const a of ACHIEVEMENTS){const done=achDone(a.id),got=save.ach[a.id]==='claimed';
+      rr(12,y,GEO.W-24,rh-3,8);ctx.fillStyle=got?'#121833':'#161d3b';ctx.fill();
+      fitText(a.text,22,y+(rh-3)/2,12,GEO.W-180,got?'#64748b':done?C.ink:C.mute,700,'left');
+      button('ach:'+a.id,GEO.W-142,y+2,124,rh-7,got?'받았어요':done?`${rwText(a.rw,true)} 받기`:rwText(a.rw,true),{r:8,sz:11,fill:got?'#1a2040':done?'#0e7490':'#232c5a',color:got?'#475569':done?C.ink:C.mute});
+      y+=rh}
   }
   button('home',16,bottom-46,GEO.W-32,44,'뒤로',{fill:'#232c5a',sz:15});
 }
 function claim(id){
   rollDay();
-  if(id==='attend'){if(save.attend.last===today())return say('오늘은 이미 받았어요');const g=GEMS.ATTEND[save.attend.idx];save.attend.last=today();save.attend.idx=(save.attend.idx+1)%GEMS.ATTEND.length;return addGems(g,'출석')}
-  if(id.startsWith('mis:')){const m=MISSIONS.find(x=>x.id===id.slice(4));if(!m||save.day.claimed[m.id])return;if(missionProgress(m)<m.need)return say('아직 임무를 마치지 않았어요');save.day.claimed[m.id]=true;return addGems(m.gems,m.text)}
-  if(id.startsWith('ach:')){const a=ACHIEVEMENTS.find(x=>x.id===id.slice(4));if(!a||save.ach[a.id]==='claimed')return;if(!achDone(a.id))return say('아직 달성하지 않았어요');save.ach[a.id]='claimed';return addGems(a.gems,a.text)}
+  if(id==='attend'){if(!canAttend())return say('오늘은 이미 받았어요');const i=save.month.n%28;save.month.n=i+1;save.month.last=today();return giveReward(MONTH[i],`출석 ${i+1}일째`)}
+  if(id==='dayAll'){if(save.day.claimed._all)return;if(!dayAllDone())return say('오늘 임무를 다 받아야 해요');save.day.claimed._all=true;return giveReward(DAILY_ALL,'오늘 임무 완료')}
+  if(id==='weekChest'){if(save.week.claimed._chest)return;if(!weekAllDone())return say('주간 임무를 다 받아야 해요');save.week.claimed._chest=true;return giveReward(WEEK_CHEST,'주간 상자')}
+  if(id.startsWith('mis:')){const m=MISSIONS.find(x=>x.id===id.slice(4));if(!m||save.day.claimed[m.id])return;if(missionProgress(m)<m.need)return say('아직 임무를 마치지 않았어요');save.day.claimed[m.id]=true;return giveReward(m.rw,'오늘의 임무')}
+  if(id.startsWith('wk:')){const m=WEEKLY.find(x=>x.id===id.slice(3));if(!m||save.week.claimed[m.id])return;if(weekProgress(m)<m.need)return say('아직 임무를 마치지 않았어요');save.week.claimed[m.id]=true;return giveReward(m.rw,'주간 임무')}
+  if(id.startsWith('ach:')){const a=ACHIEVEMENTS.find(x=>x.id===id.slice(4));if(!a||save.ach[a.id]==='claimed')return;if(!achDone(a.id))return say('아직 달성하지 않았어요');save.ach[a.id]='claimed';return giveReward(a.rw,'업적')}
 }
 // 뽑기에서 남은 카드 1장 더: 고른 뒤, 아직 안 받았고 손패에 빈 칸이 있을 때
 function extraOk(rv){return !!(rv&&G&&rv.extra==null&&rv.cards.length>1&&G.hand.includes(null)&&G.phase!=='won'&&G.phase!=='lost')}
@@ -2965,7 +3023,8 @@ function finish(){
   if(resultShown.win)br.wins++;br.bestWave=Math.max(br.bestWave,resultShown.win?G.waves.length:G.wave);
   saveBest();
   rollDay();const cleared=resultShown.win?G.waves.length:Math.max(0,G.wave-1),t=save.totals;
-  save.day.played++;save.day.maxWave=Math.max(save.day.maxWave,cleared);save.day.kills+=G.stats.kills;
+  save.day.played++;save.day.maxWave=Math.max(save.day.maxWave,cleared);save.day.kills+=G.stats.kills;save.day.draws=(save.day.draws||0)+(G.stats.draws||0);save.day.ults=(save.day.ults||0)+(G.stats.ults||0);
+  {const w=save.week;w.played++;if(resultShown.win)w.wins++;w.kills+=G.stats.kills;w.legends+=G.stats.legends||0;if(G.stats.legends)t.legend=true}
   t.kills+=G.stats.kills;if(resultShown.win){t.wins++;t.winsBy[G.raceKey]=true}if(G.stats.bossKilled)t.boss=true;if(G.stats.fullRide)t.fullRide=true;
   if(resultShown.win){const n=G.stage,st=stageInfo(n),first=!save.stages.first[n];resultShown.gems=first?st.firstGems:st.repeatGems;resultShown.first=first;save.stages.first[n]=true;save.stages.cleared=Math.max(save.stages.cleared||0,n);save.gems+=resultShown.gems;
     const sv=save.stages.stars||(save.stages.stars={}),got=starsFor(G.lives),old=sv[n]||0;resultShown.stars=got;resultShown.newStars=Math.max(0,got-old);resultShown.starGems=resultShown.newStars*STARS.GEM_PER_STAR;sv[n]=Math.max(old,got);save.gems+=resultShown.starGems;
@@ -3198,7 +3257,9 @@ function onButton0(id){
   else if(id==='r10')doGacha(10,true);
   else if(id==='ad')startAd();
   else if(id.startsWith('pack:')||id==='adpass')say('아직 준비 중이에요 (결제 연결 전)');
-  else if(id==='attend'||id.startsWith('mis:')||id.startsWith('ach:'))claim(id);
+  else if(id==='attend'||id==='dayAll'||id==='weekChest'||id.startsWith('mis:')||id.startsWith('wk:')||id.startsWith('ach:'))claim(id);
+  else if(id.startsWith('rtab:'))rewardTab=id.slice(5);
+  else if(id.startsWith('tk:'))useTicket(id.slice(3));
   else if(id==='draw'){if(G)tryOpenPick(true)}
   else if(id==='sealMana'){if(G&&sel!=null&&sealToMana(G,sel).ok){sel=null;sfx('coin_gem',0.7)}}
   else if(id.startsWith('slot:')){const i=+id.slice(5);slotSel=slotSel===i?null:i;sel=null;info=null}
