@@ -2687,25 +2687,41 @@ function drawStages(){
   for(let i=0;i<19;i++){const n=stageRegion*20+i+1,cl=n<=(save.stages.cleared||0),[x0,y0]=P(i),[x1,y1]=P(i+1);
     ctx.setLineDash(cl?[]:[7,7]);ctx.lineWidth=cl?6:4;ctx.strokeStyle=cl?'rgba(250,204,21,.85)':'rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}
   ctx.setLineDash([]);
-  const nodeIm=art('stage_node'),bossIm=art('stage_node_boss');
+  const nodeIm=art('stage_node'),bossIm=art('stage_node_boss'),under=[],labels=[];let frontXY=null; // 순서: 노드 → 별 띠 → 숫자·체크(띠가 숫자를 안 가리게) // 별·보석 표시는 노드를 다 그린 뒤 맨 위에(다음 노드에 안 가리게)
   for(let i=0;i<20;i++){
     const n=stageRegion*20+i+1,S=stageInfo(n),lockWhy=stageLock(n),lock=!!lockWhy,starLock=lock&&n<=unlocked,clear=!!save.stages.first[n]||n<=(save.stages.cleared||0),on=n===curStage,ns=(save.stages.stars||{})[n]||0;
     const [x,y]=P(i),rad=S.boss?30:S.mid?25:21;if(y<L0-rad-30||y>L1+rad+30)continue;
     if(y>L0&&y<L1)buttons.push({id:'stage:'+n,x:x-rad-6,y:y-rad-6,w:rad*2+12,h:rad*2+24});
     if(S.mid&&!lock&&!clear){textOutline=2;text(ENEMIES[S.midKey].name,x,y-rad-8,10,'#fca5a5','center',800);textOutline=0}
-    if(on){const pl=0.5+0.5*Math.sin(tt*4);ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,rad*0.6,x,y,rad*1.9);g.addColorStop(0,`rgba(253,224,71,${0.45+0.3*pl})`);g.addColorStop(1,'rgba(253,224,71,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rad*1.9,0,Math.PI*2);ctx.fill();ctx.restore()}
+    const front=n===unlocked&&!lock;if(front)frontXY=[x,y,rad]; // 다음에 할 판
+    if(on||front){const pl=0.5+0.5*Math.sin(tt*4),gr=front?2.4:1.9;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,rad*0.6,x,y,rad*gr);g.addColorStop(0,`rgba(253,224,71,${(front?0.6:0.45)+0.3*pl})`);g.addColorStop(1,'rgba(253,224,71,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rad*gr,0,Math.PI*2);ctx.fill();ctx.restore()}
     const ni=S.boss||S.mid?bossIm:nodeIm;
     if(ni)drawFit(ni,x,y,rad*2.5);
     else{ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=lock?'#1f2540':S.boss?'#7f1d1d':clear?'#1e3a8a':'#4338ca';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=on?'#fde047':S.boss?'#f87171':clear?'#facc15':'#c7d2fe';ctx.stroke()}
     if(lock){ctx.beginPath();ctx.arc(x,y,rad*(ni?1.05:1),0,Math.PI*2);ctx.fillStyle='rgba(6,8,20,.6)';ctx.fill()}
+    labels.push(()=>{
     textOutline=3;
     if(lock&&!starLock){ctx.fillStyle='#94a3b8';rr(x-6,y-1,12,10,2);ctx.fill();ctx.beginPath();ctx.arc(x,y-2,4.5,Math.PI,0);ctx.lineWidth=2;ctx.strokeStyle='#94a3b8';ctx.stroke()} // 자물쇠
     else text(S.boss?'보스':String(i+1),x,y+1,S.boss?15:16,lock?'#94a3b8':S.mid?'#fecaca':'#ffffff','center',900);
-    if(starLock)text(`★${regionStars(S.r)}/${STARS.GATE}`,x,y+rad+12,12,'#fbbf24','center',800);
-    else if(clear){for(let k=0;k<3;k++)drawStar(x+(k-1)*13,y+rad+9,6,k<ns?'#facc15':'rgba(255,255,255,.25)')}
-    else if(!lock)text(`◆${S.firstGems}`,x,y+rad+11,11,'#67e8f9','center',800);
+    if(clear){const bx=x+rad*0.82,by=y-rad*0.78; // 깬 판: 초록 체크 배지 (사용자 Dec 21 "어디까지 했는지 잘 모르겠네")
+      ctx.beginPath();ctx.arc(bx,by,8.5,0,Math.PI*2);ctx.fillStyle='#16a34a';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#0b1020';ctx.stroke();
+      ctx.beginPath();ctx.moveTo(bx-4,by+0.5);ctx.lineTo(bx-1,by+3.5);ctx.lineTo(bx+4.5,by-3);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.stroke()}
+    textOutline=0});
+    if(starLock)under.push({x,y:y+rad*1.05+8,t:`★${regionStars(S.r)}/${STARS.GATE}`,c:'#fbbf24'});
+    else if(clear)under.push({x,y:y+rad*1.05+8,ns});
+    else if(!lock)under.push({x,y:y+rad*1.05+8,t:`◆${S.firstGems}`,c:'#67e8f9'});
     textOutline=0;
   }
+  // 노드 밑 어두운 띠 위에 별(큰 별 + 검은 테두리, 못 딴 별은 흐린 회색) (사용자 Dec 21 "별이 잘 안보이네")
+  for(const u of under){if(u.y<L0-10||u.y>L1+14)continue;
+    if(u.ns!=null){const w=52,h=19;rr(u.x-w/2,u.y-h/2,w,h,h/2);ctx.fillStyle='rgba(8,10,24,.82)';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='rgba(250,204,21,.55)';ctx.stroke();
+      for(let k=0;k<3;k++){const sx=u.x+(k-1)*15;ctx.save();ctx.lineJoin='round';drawStar(sx,u.y+0.5,7.4,'#111827');ctx.lineWidth=2.5;ctx.strokeStyle='#111827';ctx.stroke();ctx.restore();drawStar(sx,u.y+0.5,6.6,k<u.ns?'#facc15':'#4b5563',k<u.ns?'#fff7c2':'#6b7280')}}
+    else{ctx.font=F(12,800);const w=ctx.measureText(u.t).width+16,h=20;rr(u.x-w/2,u.y-h/2,w,h,h/2);ctx.fillStyle='rgba(8,10,24,.78)';ctx.fill();text(u.t,u.x,u.y+0.5,12,u.c,'center',800)}}
+  for(const f of labels)f();
+  if(frontXY){const [x,y,rad]=frontXY,b=Math.abs(Math.sin(tt*3.2))*7,ay=y-rad*1.25-6-b; // 다음 판 표시: 통통 튀는 화살표 + "여기"
+    ctx.beginPath();ctx.moveTo(x,ay+10);ctx.lineTo(x-10,ay-2);ctx.lineTo(x-4,ay-2);ctx.lineTo(x-4,ay-12);ctx.lineTo(x+4,ay-12);ctx.lineTo(x+4,ay-2);ctx.lineTo(x+10,ay-2);ctx.closePath();
+    ctx.fillStyle='#fde047';ctx.fill();ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.strokeStyle='#111827';ctx.stroke();
+    const tw=44,th=20,ty=ay-24;rr(x-tw/2,ty-th/2,tw,th,th/2);ctx.fillStyle='#facc15';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#111827';ctx.stroke();text('여기',x,ty+0.5,12,'#111827','center',900)}
   ctx.restore();
   rr(8,L0,GEO.W-16,vh,14);ctx.lineWidth=2;ctx.strokeStyle='rgba(165,180,252,.5)';ctx.stroke();
   // 지역 이름과 별 (지도 위에 띄움)
@@ -3016,7 +3032,7 @@ function onButton0(id){
   else if(id==='skip')skipBreak(G);
   else if(id==='bag'||id==='shop'||id==='rewards'){screen=id;listScroll=0;cardView=null;if(id==='bag')bagView='cards'}
   else if(id.startsWith('stage:')){const n=+id.slice(6),why=stageLock(n);if(why)say(why);else{curStage=n;screen='race'}}
-  else if(id==='openStages'){screen='stages';stageRegion=stageInfo(curStage).r;stageMapScrollTo(curStage)}
+  else if(id==='openStages'){screen='stages';const f=Math.min(STAGE_COUNT,(save.stages.cleared||0)+1),go=stageLock(f)?curStage:f;stageRegion=stageInfo(go).r;stageMapScrollTo(go)} // 지도를 열면 다음에 할 판으로
   else if(id.startsWith('region:')){const r=+id.slice(7);if(r*20+1>(save.stages.cleared||0)+1)say('앞 지역을 먼저 깨 주세요');else{stageRegion=r;stageMapScrollTo(Math.min(unlockedStage(),r*20+20))}}
   else if(id==='stagesBack')screen='race';
   else if(id==='nextStage'){const n=Math.min(STAGE_COUNT,G.stage+1),why=stageLock(n);if(why)return say(why);curStage=n;newGame()}
