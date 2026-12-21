@@ -2755,10 +2755,11 @@ function drawTitle(){
   const tt=performance.now()/1000;
   [[0,0.3],[1,0.55],[3,0.2],[4,0.7],[2,0.45]].forEach(([l,o],i)=>{const d=Object.values(ENEMIES)[i%3];const y=((tt*18+o*280)%280)+10;ctx.beginPath();ctx.arc(laneX(l),FY(y),d.r,0,Math.PI*2);ctx.fillStyle=d.color;ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1});
   ['berserk','elfArcher','hammer'].forEach((k,i)=>{const d=UNITS[k],c=[1,2,3][i],x=GEO.GRID_X+c*GEO.CELL_W,y=FY(cellTop(0));rr(x+7,y+7,GEO.CELL_W-14,GEO.CELL_H-14,10);ctx.fillStyle=d.color;ctx.fill();text(d.name.slice(0,2),x+GEO.CELL_W/2,y+GEO.CELL_H/2,15,'#0d1226','center',800)});}
-  if(art('bg_title')){const g=ctx.createLinearGradient(0,HUD_H+30,0,HUD_H+190);g.addColorStop(0,'rgba(13,18,38,0)');g.addColorStop(.5,'rgba(13,18,38,.35)');g.addColorStop(1,'rgba(13,18,38,0)');ctx.fillStyle=g;ctx.fillRect(0,HUD_H+30,GEO.W,160)}else{ctx.fillStyle='rgba(13,18,38,.78)';ctx.fillRect(0,HUD_H+36,GEO.W,150)}
-  drawLogo(GEO.W/2,HUD_H+88);
-  text('세 종족 카드 디펜스',GEO.W/2,HUD_H+130,14,'#fde68a','center',700);
-  {const wl=`승리 기록: ${RACE_ORDER.map(k=>`${RACES[k].name} ${best.byRace?.[k]?.wins||0}`).join(' · ')}`;ctx.save();ctx.font='600 13px sans-serif';const ww=ctx.measureText(wl).width+24;ctx.fillStyle='rgba(10,12,30,0.55)';rr(GEO.W/2-ww/2,HUD_H+145,ww,22,11);ctx.fill();ctx.restore();text(wl,GEO.W/2,HUD_H+156,13,'#e8e4ff','center',600);}
+  const TY=-view.oy+118; // 제목 묶음: 화면 맨 위 기준(사용자 Dec 21 '좀더 위에'). 예전엔 HUD_H+88(키 큰 폰에서 너무 아래)
+  if(art('bg_title')){const g=ctx.createLinearGradient(0,TY-58,0,TY+102);g.addColorStop(0,'rgba(13,18,38,0)');g.addColorStop(.5,'rgba(13,18,38,.35)');g.addColorStop(1,'rgba(13,18,38,0)');ctx.fillStyle=g;ctx.fillRect(0,TY-58,GEO.W,160)}else{ctx.fillStyle='rgba(13,18,38,.78)';ctx.fillRect(0,HUD_H+36,GEO.W,150)}
+  drawLogo(GEO.W/2,TY);
+  text('세 종족 카드 디펜스',GEO.W/2,TY+42,14,'#fde68a','center',700);
+  {const wl=`승리 기록: ${RACE_ORDER.map(k=>`${RACES[k].name} ${best.byRace?.[k]?.wins||0}`).join(' · ')}`;ctx.save();ctx.font='600 13px sans-serif';const ww=ctx.measureText(wl).width+24;ctx.fillStyle='rgba(10,12,30,0.55)';rr(GEO.W/2-ww/2,TY+57,ww,22,11);ctx.fill();ctx.restore();text(wl,GEO.W/2,TY+68,13,'#e8e4ff','center',600);}
   gemText(GEO.W-14,-view.oy+22);
   button('soundIn',GEO.W-62,-view.oy+44,48,30,'소리',{r:8,sz:12,fill:'rgba(35,44,90,.85)'});
   {ctx.font=F(14,800);const e=energyTick(save,Date.now()),nx=energyNext(save,Date.now());drawBolt(22,-view.oy+22,18);text(`${e.n}/${ENERGY.MAX}`,34,-view.oy+22,15,'#fde047','left',800);if(nx)text(`다음 번개 ${mmss(nx)}`,34+ctx.measureText(`${e.n}/${ENERGY.MAX}`).width+10,-view.oy+22,11,C.mute,'left',600)}
