@@ -259,7 +259,7 @@ const GEMS = {
   ATTEND: [200,200,300,300,400,400,900], // 출석 1~7일째 보상(한 주 2,700 = 랜덤 10회), 7일 뒤 다시 1일째
   PACKS: [{gems:900,price:'1,200원'},{gems:4950,price:'5,900원'},{gems:10500,price:'12,000원'}], // 준비 중
   AD_PASS: '2,800원',                  // 광고 패스 (준비 중)
-  DEV_FREE: true,                      // 개발용: 보석 묶음을 결제 없이 바로 받음. 출시 전에 false로 바꾸면 다시 '준비 중'
+  DEV_FREE: false,                     // 개발용 무료 보석 묶음. Dec 21 사용자 '개발자 모드 끝내' → false: 보석 사기(준비 중)로 돌아감
   DEV_PACKS: [3000,9000,30000],        // 개발용으로 받는 보석 묶음
 };
 // 번개 에너지: 한 판 시작할 때 씀. 3분마다 1개 참 → 30분에 한 판, 최대 5판(50개)까지 쌓임
@@ -2167,14 +2167,19 @@ function drawHand(){
   text(`마나 ${Math.floor(G.mana)}`,mx+mw-6,my+mh/2+1,11,'#fff','right',800);
   const sm0=summonInfo(G),sm=sm0&&G.mana+1e-9>=CONFIG.LEGEND_MANA?sm0:null;
   if(sm0&&!sm){ctx.fillStyle='#facc15';ctx.fillRect(mx+seg*CONFIG.LEGEND_MANA-1.5,my-5,3,mh+10);text(`전설 ${CONFIG.LEGEND_MANA}`,mx+seg*CONFIG.LEGEND_MANA,my-9,10,'#fde047','center',800)} // 부위가 다 모였지만 마나가 모자라면 8칸 자리에 금색 표시
-  if(sm){const L=UNITS[sm.legend],k=0.5+0.5*Math.sin((G.t||0)*6),bw=GEO.W-24-118; // 소환할 수 있으면 마나 막대 자리에 전설 소환 버튼
-    rr(mx-2,my-12,bw+4,38,12);ctx.lineWidth=2.5;ctx.strokeStyle=`rgba(253,224,71,${0.5+0.5*k})`;ctx.stroke();
-    button('summon',mx,my-10,bw,34,`전설 소환 · ${L.name} · 마나 ${CONFIG.LEGEND_MANA}`,{r:10,sz:13,fill:'#9a3412',color:'#fef3c7'})}
-  if(ultReady(G)){const U=ULTS[G.raceKey],k=0.5+0.5*Math.sin((G.t||0)*7),bw=GEO.W-24-118,bx=sm?mx+bw/2+2:mx,w=sm?bw/2-2:bw; // 마나 꽉 참: 궁극기 버튼(전설 소환과 같이 뜨면 반씩)
-    if(sm)button('summon',mx,my-10,bw/2-2,34,'전설 소환',{r:10,sz:13,fill:'#9a3412',color:'#fef3c7'});
+  const ultOn=ultReady(G);
+  if(sm){const L=UNITS[sm.legend],k=0.5+0.5*Math.sin((G.t||0)*6);
+    if(!ultOn){const bw=GEO.W-24-118; // 소환할 수 있으면 마나 막대 자리에 전설 소환 버튼
+      rr(mx-2,my-12,bw+4,38,12);ctx.lineWidth=2.5;ctx.strokeStyle=`rgba(253,224,71,${0.5+0.5*k})`;ctx.stroke();
+      button('summon',mx,my-10,bw,34,`전설 소환 · ${L.name} · 마나 ${CONFIG.LEGEND_MANA}`,{r:10,sz:13,fill:'#9a3412',color:'#fef3c7'})}
+    else{const bw=230,bx=(GEO.W-bw)/2,by=top-44; // 궁극기도 뜨면(마나 꽉 참) 전설 소환은 마나 막대 위 따로 뜬 버튼으로 (사용자 Dec 21: 두 버튼이 겹침)
+      ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(bx+bw/2,by+17,4,bx+bw/2,by+17,bw*0.6);g.addColorStop(0,`rgba(251,146,60,${0.3+0.3*k})`);g.addColorStop(1,'rgba(251,146,60,0)');ctx.fillStyle=g;ctx.fillRect(bx-20,by-20,bw+40,74);ctx.restore();
+      rr(bx-2,by-2,bw+4,38,13);ctx.fillStyle='rgba(8,10,24,.75)';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=`rgba(253,224,71,${0.5+0.5*k})`;ctx.stroke();
+      button('summon',bx,by,bw,34,`전설 소환 · ${L.name} · 마나 ${CONFIG.LEGEND_MANA}`,{r:11,sz:13,fill:'#9a3412',color:'#fef3c7'})}}
+  if(ultOn){const U=ULTS[G.raceKey],k=0.5+0.5*Math.sin((G.t||0)*7),bw=GEO.W-24-118,bx=mx,w=bw; // 마나 꽉 참: 궁극기 버튼은 늘 마나 막대 자리
     ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(bx+w/2,my+7,4,bx+w/2,my+7,w*0.7);g.addColorStop(0,`rgba(253,224,71,${0.35+0.35*k})`);g.addColorStop(1,'rgba(253,224,71,0)');ctx.fillStyle=g;ctx.fillRect(bx-20,my-30,w+40,74);ctx.restore();
     rr(bx-2,my-12,w+4,38,12);ctx.lineWidth=3;ctx.strokeStyle=`rgba(255,255,255,${0.55+0.45*k})`;ctx.stroke();
-    button('ult',bx,my-10,w,34,sm?'궁극기!':`궁극기 · ${U.name}!`,{r:10,sz:sm?14:15,fill:U.color,color:'#fff'});
+    button('ult',bx,my-10,w,34,`궁극기 · ${U.name}!`,{r:10,sz:15,fill:U.color,color:'#fff'});
     if(Math.random()<0.35)spawnP(bx+Math.random()*w,FY(0)*0+my+Math.random()*20-HUD_H*0,(Math.random()-.5)*20,-40-Math.random()*40,0.6,2,'#fde047',{add:true,shape:'star'})}
   else if(!sm&&sel!=null&&G.hand[sel]&&G.hand[sel].kind==='seal'){const bw=GEO.W-24-118;button('sealMana',mx,my-10,bw,34,`이 부위 → 마나 +${SEAL_MANA}`,{r:10,sz:13,fill:'#7f1d1d',color:'#fee2e2'})}
   if(!sm&&sel!=null&&G.hand[sel]&&G.hand[sel].kind==='charm'){const bw=GEO.W-24-118;button('sealMana',mx,my-10,bw,34,`이 효과 카드 → 마나 +${CHARM_MANA}`,{r:10,sz:13,fill:'#134e4a',color:'#ccfbf1'})} // 봉인석만 마나로 바꿀 수 있음
