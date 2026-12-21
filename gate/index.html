@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>LEGENDCALL 레전드콜</title>
-<meta name="claude:search" content="LEGENDCALL(레전드콜): 세로 화면 판타지 카드 디펜스 게임 시제품. 오크, 엘프, 드워프 중 한 종족을 골라 종족 카드 전부(처음엔 모두 D등급)를 들고 무리지어 쏟아지는 적을 막는다. 마나로 카드 봉지를 뜯어 뒷면 카드 3장 중 1장을 뽑고, 유닛·탑승·주문·특수 장비 카드와 종족별 마법사 영웅, 종족 상성, S부터 D까지 등급이 있다. 보석 상점 봉지 뽑기(종족 지정·랜덤 종족), 조각화와 조각 제작, 번개 에너지(한 판 10개, 3분에 1개), 출석·임무·업적 보상, 3단계 스테이지. Muse로 만든 그림을 쓴 휴대폰용 타워 디펜스와 덱 빌딩 카드 게임">
+<meta name="claude:search" content="LEGENDCALL(레전드콜): 세로 화면 판타지 카드 디펜스 게임 시제품. 오크, 엘프, 드워프 중 한 종족을 골라 종족 카드 전부(처음엔 모두 D등급)를 들고 무리지어 쏟아지는 적을 막는다. 마나로 카드 봉지를 뜯어 뒷면 카드 3장 중 1장을 뽑고, 유닛·탑승·주문·특수 장비 카드와 종족별 마법사 영웅, 종족 상성, S부터 D까지 등급이 있다. 보석 상점 봉지 뽑기(종족 지정·랜덤 종족), 겹친 카드 조각과 조각 제작, 번개 에너지(한 판 10개, 3분에 1개), 출석·임무·업적 보상, 3단계 스테이지. Muse로 만든 그림을 쓴 휴대폰용 타워 디펜스와 덱 빌딩 카드 게임">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1018,7 +1018,7 @@ function update(G,dt){
       if(u.weakest)inRange.sort((a,b)=>a.hp-b.hp);else inRange.sort((a,b)=>b.y-a.y); // 그림자 암살자: 약한 적부터
       const CH=G.charm,chm=CH?CH.atk*(u.range>120?CH.ranged:CH.melee):1;
       for(const tg of inRange.slice(0,u.multi))
-        G.shots.push({x:u.x,y:u.y-14,tid:tg.id,dmg:u.atk*(G.buffT>0?G.buffMul:1)*chm,splash:u.splash,slow:u.slow,poison:u.poison,color:UNITS[u.key].color,lx:tg.x,ly:tg.y,ranged:u.range>120,src:u.key,pierce:u.pierce,push:u.push});
+        G.shots.push({x:u.x,y:u.y-14,tid:tg.id,dmg:u.atk*(G.buffT>0?G.buffMul:1)*chm,splash:u.splash,slow:u.slow,poison:u.poison,color:UNITS[u.key].color,lx:tg.x,ly:tg.y,ranged:u.range>120,src:u.key,pierce:u.pierce,push:u.push,ox:u.x,oy:u.y-14});
       u.cd=1/(u.rate*(CH?CH.rate:1));u.atkN=(u.atkN||0)+1;u.atkX=inRange[0].x;u.atkY=inRange[0].y; // 그리기용(공격 동작)
     }else u.cd=0;
   }
@@ -1032,7 +1032,7 @@ function update(G,dt){
     if(d<=step+4){
       s.dead=true;
       if(!tg||tg.dead){continue}
-      G.events.push({k:'hit',ranged:s.ranged,src:s.src,x:tg.x,y:tg.y,dmg:s.dmg,color:s.color,slow:s.slow,poison:s.poison});
+      G.events.push({k:'hit',ranged:s.ranged,src:s.src,x:tg.x,y:tg.y,dmg:s.dmg,color:s.color,slow:s.slow,poison:s.poison,ox:s.ox,oy:s.oy});
       if(s.splash){
         for(const e of G.enemies){if(!e.dead&&Math.hypot(e.x-tg.x,e.y-tg.y)<=s.splash+e.r)damageEnemy(G,e,s.dmg)}
         G.events.push({k:'boom',x:tg.x,y:tg.y,r:s.splash,color:s.color});
@@ -1358,7 +1358,7 @@ function drawScreenBg(name,dim){const im=art(name);const X=-view.ox/view.s,Y=-vi
 function drawMenuBg(){drawScreenBg({bag:'bg_bag',shop:'bg_shop',rewards:'bg_rewards'}[screen]||'',screen==='bag'?0.84:0.7)}
 function iconAt(name,x,y,size){const im=art(name);if(!im)return false;drawFit(im,x,y,size);return true}
 
-// 카드 가방: 카드 이름마다 1장. 가방 카드는 전부 들고 감(덱 고르기 없음)
+// 카드덱(예전 카드 가방): 보기 전용. 카드 이름마다 1장, 전부 들고 감. 겹친 카드는 저절로 조각(사용자 Dec 21: 조각화 버튼 없앰, '카드덱')
 function bagRows(){
   const order=Object.keys(RACES[metaRace].deck),bag=save.bags[metaRace];
   const own=Object.keys(bag).filter(id=>bag[id]>0&&defOf(id.split(':')[0])).sort((a,b)=>order.indexOf(a.split(':')[0])-order.indexOf(b.split(':')[0]));
@@ -1367,40 +1367,38 @@ function bagRows(){
 function drawBag(){
   drawMenuBg();
   const top=-view.oy+10,bottom=-view.oy+view.lh-10;
-  header('카드 가방',top+20);
+  header('카드덱',top+20);
   raceTabs(top+44);
   const deck=deckOf(metaRace),total=deckTotal(deck),ok=total>=CONFIG.DECK_MIN;
-  text(`들고 가는 카드 ${total}장`,16,top+104,16,ok?'#86efac':'#fda4af','left',800);
+  text(`카드 ${total}장 모두 들고 감`,16,top+104,16,ok?'#86efac':'#fda4af','left',800);
   const gc={S:0,A:0,B:0,C:0,D:0};for(const [id,n] of Object.entries(deck)){gc[id.split(':')[1]]+=n}
-  fitText('가방 전부 · '+GRADE_ORDER.filter(g=>gc[g]).map(g=>`${g}${gc[g]}`).join(' '),172,top+104,12,GEO.W-172-16,C.mute,600,'left');
+  fitText(GRADE_ORDER.filter(g=>gc[g]).map(g=>`${g}${gc[g]}`).join(' '),GEO.W-16,top+104,12,150,C.mute,600,'right');
   const own=Object.keys(save.bags[metaRace]).length,kinds=Object.keys(RACES[metaRace].deck).length;
-  button('view:cards',16,top+126,(GEO.W-40)/2,30,`카드 ${own}/${kinds}종 · 가방 ${bagCount(save)}/${GACHA.BAG_MAX}`,{r:10,sz:13,fill:bagView==='cards'?'#2a3570':'#161d3b',color:bagView==='cards'?C.ink:C.mute});
+  button('view:cards',16,top+126,(GEO.W-40)/2,30,`카드 ${own}/${kinds}종`,{r:10,sz:13,fill:bagView==='cards'?'#2a3570':'#161d3b',color:bagView==='cards'?C.ink:C.mute});
   button('view:shards',24+(GEO.W-40)/2,top+126,(GEO.W-40)/2,30,`조각 상점 · ${save.shards}개`,{r:10,sz:13,fill:bagView==='shards'?'#2a3570':'#161d3b',color:bagView==='shards'?C.ink:C.mute});
   const L0=top+164,L1=bottom-58;listArea={x:0,y:L0,w:GEO.W,h:L1-L0};
   if(bagView==='shards'){drawShardList(L0,L1);button('home',16,bottom-46,110,44,'뒤로',{fill:'#232c5a',sz:15});button('start',134,bottom-46,GEO.W-150,44,'게임 시작',{fill:ok?'#4338ca':'#2a2f4a',sz:16,color:ok?C.ink:C.mute});return}
-  const rows=bagRows(),rh=50;listMax=Math.max(0,rows.length*rh-(L1-L0));listScroll=Math.max(0,Math.min(listMax,listScroll));
+  const rows=bagRows(),cols=4,gap=8,cw=(GEO.W-24-gap*(cols-1))/cols,ch=Math.round(cw*1.36),rh=ch+gap,nr=Math.ceil(rows.length/cols);
+  listMax=Math.max(0,nr*rh+8-(L1-L0));listScroll=Math.max(0,Math.min(listMax,listScroll));
   ctx.save();ctx.beginPath();ctx.rect(0,L0,GEO.W,L1-L0);ctx.clip();
   rows.forEach((id,i)=>{
-    const y=L0+i*rh-listScroll;if(y+rh<L0||y>L1)return;
-    const [key,g0]=id.split(':'),miss=g0==='-',grade=miss?'D':g0,card={key,grade,kind:kindOf(key)},d=cardDef(card),inDeck=deck[id]||0;
-    if(miss)ctx.globalAlpha=0.45;
-    const gcol=miss?'#475569':GRADES[grade].color;buttons.push({id:'cv:'+id,x:12,y:y+3,w:GEO.W-24,h:rh-6});
-    if(skinOk('row')){const S=UI_SKIN.row,im=art(S.name);rr(14,y+5,GEO.W-28,rh-10,8);ctx.fillStyle=inDeck?'rgba(30,42,90,.9)':'rgba(16,20,44,.9)';ctx.fill();
-      drawNine(im,10,y+1,GEO.W-20,rh-2,S.cs[0],S.cs[1],(rh-2)/(im.height||im.naturalHeight)*S.ds);
-      rr(15,y+6,GEO.W-30,rh-12,7);ctx.lineWidth=grade==='S'&&!miss?2.4:1.8;ctx.strokeStyle=gcol;ctx.globalAlpha=miss?.4:.95;ctx.stroke();ctx.globalAlpha=1}
-    else{
-    rr(12,y+3,GEO.W-24,rh-6,10);ctx.fillStyle=inDeck?'#1e2a5a':'#161d3b';ctx.fill();
-    ctx.save();rr(12,y+3,GEO.W-24,rh-6,10);ctx.clip();ctx.fillStyle=gcol;ctx.fillRect(12,y+3,6,rh-6);ctx.restore();
-    rr(12,y+3,GEO.W-24,rh-6,10);ctx.lineWidth=grade==='S'&&!miss?2.2:1.5;ctx.strokeStyle=gcol;ctx.stroke();}
-    {const an=cardArtName(card),im=art(an);if(im){ctx.save();rr(20,y+6,30,rh-12,6);ctx.clip();if(an.startsWith('card_'))drawCover(im,20,y+6,30,rh-12);else{ctx.fillStyle='rgba(0,0,0,.25)';ctx.fill();drawFit(im,35,y+rh/2,rh-12)}ctx.restore();if(!miss){rr(20,y+6,30,rh-12,6);ctx.lineWidth=1.5;ctx.strokeStyle=gcol;ctx.stroke();gradeBadge(48,y+13,8,grade)}}else if(!miss)gradeBadge(34,y+rh/2,11,grade)}
-    text(d.name,56,y+17,14,C.ink,'left',800);
-    ctx.font=F(14,800);text(`${(SPELLS[card.key]&&SPELLS[card.key].equip?'장비':({unit:'유닛',boost:'탑승',spell:'주문',seal:'전설',charm:'효과'})[card.kind])} · 마나 ${d.cost}`,56+ctx.measureText(d.name).width+4,y+18,11,C.mute,'left',600);
-    fitText(cardLines(card).filter(Boolean).join(' · '),56,y+35,11,GEO.W-52-(miss?170:176),'#c7d2fe',600,'left');
-    if(miss){text('없음 · 뽑기나 조각 상점에서',GEO.W-22,y+rh/2,11,C.mute,'right',700);ctx.globalAlpha=1}
-    else if(y>=L0-2&&y+rh<=L1+2){
-      if(!isSeal(key))button('dis:'+id,GEO.W-104,y+9,82,32,`조각화 +${GACHA.SHARD[grade]}`,{r:8,sz:12,fill:'#164e63',color:'#a5f3fc'});
-      else text('늘 따로 섞임',GEO.W-22,y+rh/2,11,C.mute,'right',700);
-    }
+    const x=12+(i%cols)*(cw+gap),y=L0+4+Math.floor(i/cols)*rh-listScroll;if(y+ch<L0||y>L1)return;
+    const [key,g0]=id.split(':'),miss=g0==='-',grade=miss?'D':g0,card={key,grade,kind:kindOf(key)},d=cardDef(card),gcol=miss?'#475569':GRADES[grade].color;
+    {const y1=Math.max(y,L0),y2=Math.min(y+ch,L1);if(y2-y1>8)buttons.push({id:'cv:'+id,x,y:y1,w:cw,h:y2-y1})}
+    if(grade==='S'&&!miss){ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=12;rr(x,y,cw,ch,9);ctx.fillStyle='#4a3a0c';ctx.fill();ctx.restore()}
+    ctx.save();rr(x,y,cw,ch,9);ctx.clip();ctx.fillStyle=miss?'#11162e':GRADES[grade].bg;ctx.fillRect(x,y,cw,ch);
+    const an=cardArtName(card),im=art(an);
+    if(im){if(an.startsWith('card_')||an.startsWith('spell_')||an.startsWith('boost_')||an.startsWith('charm_'))drawCover(im,x,y,cw,ch);else{ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x,y,cw,ch);drawFit(im,x+cw/2,y+ch*0.45,ch*0.8)}}
+    else{ctx.fillStyle=d.color;ctx.globalAlpha=.35;ctx.fillRect(x,y,cw,ch);ctx.globalAlpha=1}
+    if(miss){ctx.fillStyle='rgba(8,10,24,.7)';ctx.fillRect(x,y,cw,ch)}
+    const sh=ctx.createLinearGradient(0,y+ch*0.55,0,y+ch);sh.addColorStop(0,'rgba(10,14,30,0)');sh.addColorStop(1,'rgba(10,14,30,.95)');ctx.fillStyle=sh;ctx.fillRect(x,y+ch*0.55,cw,ch*0.45);
+    ctx.restore();
+    rr(x,y,cw,ch,9);ctx.lineWidth=grade==='S'&&!miss?2.6:1.8;ctx.strokeStyle=gcol;ctx.stroke();
+    ctx.beginPath();ctx.arc(x+11,y+11,8.5,0,Math.PI*2);ctx.fillStyle=miss?'#334155':C.mana;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#0d1226';ctx.stroke();text(String(d.cost),x+11,y+11.5,10,'#fff','center',900);
+    if(!miss)gradeBadge(x+cw-11,y+11,8,grade);
+    textOutline=2;fitText(d.name,x+cw/2,y+ch-22,11,cw-6,miss?'#94a3b8':C.ink,800);textOutline=0;
+    fitText(miss?'아직 없음':(SPELLS[key]&&SPELLS[key].equip?'장비':({unit:'캐릭터',boost:'탑승',spell:'주문',seal:'전설',charm:'효과'})[card.kind]),x+cw/2,y+ch-8,9,cw-6,miss?'#fda4af':gcol,700);
+    if(miss){ctx.save();ctx.translate(x+cw/2,y+ch*0.4);ctx.lineWidth=2;ctx.strokeStyle='rgba(148,163,184,.85)';rr(-7,-2,14,11,2);ctx.stroke();ctx.beginPath();ctx.arc(0,-2,5,Math.PI,0);ctx.stroke();ctx.restore()} // 자물쇠
   });
   ctx.restore();
   if(listMax>0){const th=(L1-L0)*(L1-L0)/(listMax+L1-L0);rr(GEO.W-6,L0+(L1-L0-th)*listScroll/listMax,3,th,2);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fill()}
@@ -1447,11 +1445,7 @@ function drawCardView(){
   lines.forEach((l,i)=>text(l,28,py+18+i*lh,13,i===lines.length-1?gc.color:C.ink,'left',600));
   ctx.restore();
   const by=Math.min(py+boxH+12,Y+H-56);
-  if(miss)button('cvClose',16,by,GEO.W-32,44,'닫기',{fill:'#232c5a',sz:15});
-  else{
-    button('cvClose',16,by,(GEO.W-40)/2,44,'닫기',{fill:'#232c5a',sz:15});
-    if(!isSeal(key))button('cvDis',24+(GEO.W-40)/2,by,(GEO.W-40)/2,44,`조각화 +${GACHA.SHARD[grade]}`,{fill:'#164e63',color:'#a5f3fc',sz:14});
-  }
+  button('cvClose',16,by,GEO.W-32,44,'닫기',{fill:'#232c5a',sz:15});
 }
 // 조각 상점: 랜덤 종족 / 종족 지정 / 카드 지정 (조각은 세 종족 공용)
 function drawShardList(L0,L1){
@@ -1460,7 +1454,7 @@ function drawShardList(L0,L1){
   ctx.save();ctx.beginPath();ctx.rect(0,L0,GEO.W,L1-L0);ctx.clip();
   let y=L0+12-listScroll;
   text(`조각 ${save.shards}개`,16,y,18,'#67e8f9','left',900);
-  text('겹친 카드·조각화로 모여요 · 세 종족 공용',GEO.W-16,y,11,C.mute,'right',600);
+  text('겹친 카드가 조각이 돼요 · 세 종족 공용',GEO.W-16,y,11,C.mute,'right',600);
   if(shardResult){y+=20;fitText(shardResult,GEO.W/2,y,12,GEO.W-32,'#fde68a',700)}
   const row=(label,sub,mode,races,yy)=>{
     text(label,16,yy,14,C.ink,'left',800);
@@ -2267,7 +2261,7 @@ function drawParticles(){
   parts=parts.filter(q=>q.t<q.life);
 }
 // 투사체 종류: 화살 · 석궁 볼트 · 투창 · 마법탄 · 근접(안 그림)
-const SHOT_KIND={hawkRider:'arrow',longbow:'arrow',gyroPilot:'bolt',goblinBomber:'bomb',slinger:'rock',cannoneer:'ball',spiderRider:'magic',moonPriestess:'magic',thornDruid:'magic',flamer:'magic',elfArcher:'arrow',rapid:'arrow',venomArch:'arrow',crossbow:'bolt',javelin:'javelin',shaman:'magic',frostMage:'magic',urga:'magic',seril:'magic',bordan:'magic'};
+const SHOT_KIND={hawkRider:'hawk',longbow:'arrow',gyroPilot:'bolt',goblinBomber:'bomb',slinger:'rock',cannoneer:'ball',spiderRider:'magic',moonPriestess:'magic',thornDruid:'magic',flamer:'magic',elfArcher:'arrow',rapid:'arrow',venomArch:'arrow',crossbow:'bolt',javelin:'javelin',shaman:'magic',frostMage:'magic',urga:'magic',seril:'magic',bordan:'magic'};
 const SHOT_TRAIL={elfArcher:'#a7f3d0',rapid:'#6ee7b7',longbow:'#fde68a',hawkRider:'#f5f5f4',crossbow:'#ffffff',gyroPilot:'#7dd3fc'}; // 화살 꼬리 색(캐릭터마다)
 const MAGIC_COL={spiderRider:['#e9d5ff','#22c55e'],moonPriestess:['#ffffff','#c7d2fe'],thornDruid:['#d9f99d','#16a34a'],flamer:['#fef08a','#ea580c'],shaman:['#d9f99d','#a855f7'],frostMage:['#f0f9ff','#38bdf8'],urga:['#fef9c3','#84cc16'],seril:['#faf5ff','#8b5cf6'],bordan:['#fffbeb','#f59e0b'],runePriest:['#fffbeb','#f59e0b']};
 const shotKind=s=>SHOT_KIND[s.src]||(s.ranged?'arrow':'melee');
@@ -2278,6 +2272,18 @@ function drawArrowShape(len,shaft,fletch){
   ctx.fillStyle='#f1f5f9';ctx.beginPath();ctx.moveTo(len/2+5,0);ctx.lineTo(len/2-1,-3);ctx.lineTo(len/2-1,3);ctx.closePath();ctx.fill();
   ctx.fillStyle=fletch;ctx.beginPath();ctx.moveTo(-len/2,0);ctx.lineTo(-len/2-4,-3.5);ctx.lineTo(-len/2+3,0);ctx.lineTo(-len/2-4,3.5);ctx.closePath();ctx.fill();
 }
+// 매 조련사의 매: 머리가 +x 쪽. 위에서 비스듬히 본 날개 펄럭임(fl -1..1)
+function drawHawk(fl){
+  const span=10+fl*4,back=-2+fl*2.5;
+  ctx.lineJoin='round';ctx.lineWidth=2.2;ctx.strokeStyle='rgba(20,12,6,.85)';
+  for(const sd of [-1,1]){ctx.beginPath();ctx.moveTo(2,sd*1.5);ctx.quadraticCurveTo(-1,sd*span*0.7,back-4,sd*span);ctx.lineTo(back-1,sd*span*0.55);ctx.lineTo(-5,sd*2);ctx.closePath();ctx.stroke();
+    ctx.fillStyle='#7c4a1e';ctx.fill();ctx.fillStyle='#e7d3b0';ctx.beginPath();ctx.moveTo(back-4,sd*span);ctx.lineTo(back-1.5,sd*span*0.62);ctx.lineTo(back-6,sd*span*0.8);ctx.closePath();ctx.fill()}
+  ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(-12,-3.5);ctx.lineTo(-12,3.5);ctx.closePath();ctx.stroke();ctx.fillStyle='#5b3415';ctx.fill(); // 꼬리
+  ctx.beginPath();ctx.ellipse(0,0,7,3.6,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#8b5a2b';ctx.fill(); // 몸
+  ctx.beginPath();ctx.arc(6.5,0,3,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#f5f5f4';ctx.fill(); // 흰 머리
+  ctx.fillStyle='#facc15';ctx.beginPath();ctx.moveTo(11.5,0);ctx.lineTo(8.8,-1.5);ctx.lineTo(8.8,1.5);ctx.closePath();ctx.fill(); // 부리
+  ctx.fillStyle='#111';ctx.beginPath();ctx.arc(7.6,-1.2,0.8,0,Math.PI*2);ctx.arc(7.6,1.2,0.8,0,Math.PI*2);ctx.fill();
+}
 function drawShot(s){
   const kind=shotKind(s);if(kind==='melee')return;
   if(s._d0==null){s._d0=Math.hypot(s.lx-s.x,s.ly-s.y)||1;s._age=0}
@@ -2285,7 +2291,8 @@ function drawShot(s){
   const ang=Math.atan2(s.ly-s.y,s.lx-s.x),dist=Math.hypot(s.lx-s.x,s.ly-s.y),prog=Math.max(0,Math.min(1,1-dist/s._d0));
   let x=s.x,y=FY(s.y)-14*(1-Math.min(1,s._age/0.12)); // 처음 0.12초는 활·석궁 끝(머리 위)에서 나오는 것처럼
   const fire=fireOn()&&kind!=='magic';
-  if(kind==='javelin'){const off=Math.sin(Math.PI*prog)*12;x+=Math.cos(ang+Math.PI/2)*off;y+=Math.sin(ang+Math.PI/2)*off}
+  if(kind==='hawk'){const sd=(s.tid&1)?1:-1,off=Math.sin(Math.PI*prog)*26*sd;x+=Math.cos(ang+Math.PI/2)*off;y+=Math.sin(ang+Math.PI/2)*off-Math.sin(Math.PI*prog)*10}
+  else if(kind==='javelin'){const off=Math.sin(Math.PI*prog)*12;x+=Math.cos(ang+Math.PI/2)*off;y+=Math.sin(ang+Math.PI/2)*off}
   else if(kind==='rock'||kind==='bomb'||kind==='ball')y-=Math.sin(Math.PI*prog)*Math.min(kind==='ball'?30:44,s._d0*0.3); // 돌·폭탄·포탄은 높이 포물선으로 던짐
   else if(kind==='arrow'||kind==='bolt')y-=Math.sin(Math.PI*prog)*Math.min(kind==='bolt'?12:24,s._d0*0.12); // 화살은 살짝 위로 휘어 날아감
   // 날아가는 방향(휘는 길을 따라 머리가 돌아감)과 지나온 자리(꼬리)
@@ -2300,6 +2307,8 @@ function drawShot(s){
     if(s.src==='frostMage'&&Math.random()<0.5)spawnP(s.x,s.y,(Math.random()-.5)*30,10+Math.random()*20,0.5,1.6,'#ffffff',{add:true});
     if(s.src==='seril'&&Math.random()<0.4)spawnP(s.x,s.y,(Math.random()-.5)*20,(Math.random()-.5)*20,0.4,3,'#e9d5ff',{add:true,shape:'star'});
     if(s.src==='bordan'&&Math.random()<0.3)spawnP(s.x,s.y,(Math.random()-.5)*16,(Math.random()-.5)*16,0.45,2.2,'#fde047',{add:true,shape:'shard'});
+  }else if(kind==='hawk'){
+    if(Math.random()<0.12)spawnP(s.x,s.y-(FY(s.y)-y),(Math.random()-.5)*16,10+Math.random()*14,0.6,1.8,Math.random()<.5?'#a16207':'#f5f5f4',{shape:'line'});
   }else if(kind==='rock'||kind==='bomb'||kind==='ball'){
     // 던진 물건: 빛 꼬리 없이 흙먼지(돌)나 불꽃 심지 연기(폭탄)
     if(kind==='bomb'){if(Math.random()<0.8)spawnP(x,y-6,(Math.random()-.5)*18,-10-Math.random()*16,0.3,2.2,Math.random()<.5?'#fde047':'#fb923c',{add:true});}
@@ -2316,6 +2325,7 @@ function drawShot(s){
   }
   ctx.restore();
   if(kind==='magic')return;
+  if(kind==='hawk'){ctx.save();ctx.translate(x,y);ctx.rotate(hd);ctx.scale(1.35,1.35);drawHawk(Math.sin(s._age*28));ctx.restore();return}
   ctx.save();ctx.translate(x,y);ctx.rotate(kind==='javelin'?ang+Math.cos(Math.PI*prog)*-0.35:hd);ctx.scale(1.45,1.45);
   if(kind==='rock'||kind==='bomb'||kind==='ball'){ctx.restore();ctx.save();ctx.translate(x,y);ctx.rotate(s._age*(kind==='rock'?9:5));
     // 땅 그림자는 따로 그리지 않음(높이 날아감). 물건 그리기
@@ -2344,6 +2354,10 @@ function dmgNum(e){
 }
 function hitFx(e){
   const kind=SHOT_KIND[e.src]||(e.ranged?'arrow':'melee'),x=e.x,y=e.y;if(x==null)return;
+  if(kind==='hawk'){ // 발톱 할퀴기 두 줄 + 깃털, 매는 주인에게 돌아감
+    fx.push({k:'swoosh',x:x-3,y:y-4,ang:-Math.PI/2-0.5,t:0,dur:.2,color:'#fde68a'});fx.push({k:'swoosh',x:x+3,y:y-4,ang:-Math.PI/2+0.5,t:0,dur:.2,color:'#fff7ed'});
+    burst(x,y,4,'#a16207',70,0.45,1.8,{shape:'line'});burst(x,y,3,'#f5f5f4',60,0.4,1.6,{shape:'line'});
+    if(e.ox!=null&&!fxLow())fx.push({k:'hawkBack',x,y,tx:e.ox,ty:e.oy,t:0,dur:.5});return}
   if(kind==='melee'){fx.push({k:'swoosh',x,y:y-4,ang:-Math.PI/2+(Math.random()-.5)*0.8,t:0,dur:.22,color:e.color||'#fff'});burst(x,y,3,'#fff',90,0.18,1.6,{add:true,shape:'line'})}
   else if(kind==='bomb'||kind==='ball'){fx.push({k:'glow',x,y,r:kind==='bomb'?26:20,t:0,dur:.25,color:'#fb923c'});fx.push({k:'ring',x,y,r0:4,r1:kind==='bomb'?30:22,t:0,dur:.3,color:'#fde047'});burst(x,y,8,'#fb923c',130,0.35,2.6,{add:true});burst(x,y,5,'#57534e',60,0.6,3.2)}
   else if(kind==='rock'){burst(x,y,6,'#a8a29e',90,0.35,2.4);burst(x,y,4,'#fffbeb',120,0.15,1.6,{add:true,shape:'line'});fx.push({k:'ring',x,y,r0:3,r1:14,t:0,dur:.18,color:'#e7e5e4'})}
@@ -2481,6 +2495,7 @@ function drawFxExtra(f,p){
       ctx.lineWidth=2.6;ctx.strokeStyle='#14532d';ctx.stroke();ctx.lineWidth=1.4;ctx.strokeStyle='#4ade80';ctx.stroke()}
     if(gr>=1)for(let l=0;l<4;l++){const a=l*1.7+f.t,xx=X+Math.cos(a)*R,yy=Y-R*0.6+Math.sin(l*2.3)*R*0.8;ctx.fillStyle='#86efac';ctx.beginPath();ctx.ellipse(xx,yy,3.2,1.6,a,0,Math.PI*2);ctx.fill()}
     ctx.restore();return true}
+  if(f.k==='hawkBack'){const pos=q=>{const e2=q*q*(3-2*q);return[f.x+(f.tx-f.x)*e2,FY(f.y+(f.ty-f.y)*e2)-Math.sin(Math.PI*q)*28]},[X,Y]=pos(p),[X2,Y2]=pos(Math.min(1,p+0.03));ctx.save();ctx.globalAlpha=p>0.75?(1-p)/0.25:1;ctx.translate(X,Y);ctx.rotate(Math.atan2(Y2-Y,X2-X||0.01));ctx.scale(1.2,1.2);drawHawk(Math.sin(f.t*30));ctx.restore();return true}
   if(f.k==='swoosh'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-p;ctx.lineWidth=5*(1-p)+1;ctx.strokeStyle=f.color;ctx.beginPath();ctx.arc(f.x,FY(f.y),16,f.ang-1.2+p*0.8,f.ang+0.4+p*0.8);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2*(1-p);ctx.stroke();ctx.restore();return true}
   if(f.k==='glow'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-p;const g=ctx.createRadialGradient(f.x,FY(f.y),0,f.x,FY(f.y),f.r);g.addColorStop(0,f.color);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,FY(f.y),f.r,0,Math.PI*2);ctx.fill();ctx.restore();return true}
   if(f.k==='num'){const pop=p<0.12?1.6-p/0.12*0.6:1;ctx.globalAlpha=1-p*p;textOutline=f.sz>12?3:2;text(f.msg,f.x,FY(f.y)-Math.sqrt(p)*26,f.sz*pop,f.color,'center',900);textOutline=0;ctx.globalAlpha=1;return true}
@@ -2585,7 +2600,7 @@ function drawBanner(dt){if(fx.some(f=>f.k==='cutin'&&f.t<f.dur))return; // 궁�
 // 효과 칸: 필드 왼쪽 위에 3칸. 누르면 효과를 보고 마나로 바꿀 수 있음
 let slotSel=null;
 function drawCharmSlots(){
-  const n=CONFIG.CHARM_SLOTS,w=40,h=52,gap=5,x0=8,y0=HUD_H+8,list=G.charms||[];
+  const n=CONFIG.CHARM_SLOTS,w=40,h=52,gap=5,x0=8,y0=-view.oy+HUD_H+6,list=G.charms||[];
   rr(x0-4,y0-4,n*(w+gap)-gap+8,h+8,10);ctx.fillStyle='rgba(8,10,24,.55)';ctx.fill();
   for(let i=0;i<n;i++){const x=x0+i*(w+gap),c=list[i];
     if(!c){rr(x,y0,w,h,7);ctx.setLineDash([4,3]);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(167,243,208,.45)';ctx.stroke();ctx.setLineDash([]);text('효과',x+w/2,y0+h/2,9,'rgba(167,243,208,.55)','center',700);continue}
@@ -2610,7 +2625,7 @@ function drawEffects(){
   if(G.undyingT>0)list.push([`최후의 저항 ${Math.ceil(G.undyingT)}초`,'#fbbf24']);
   if(G.perm&&G.perm.n)list.push([`장비 ${G.perm.n}장 · 공격 x${Math.round(G.perm.atkMul*100)/100}`+(G.perm.rateMul>1?` · 연사 x${Math.round(G.perm.rateMul*100)/100}`:"")+(G.perm.splashAdd?` · 범위 +${G.perm.splashAdd}`:""),"#fde047"]);
   {const H=G.charm;if(H&&H.n){const p=[];if(H.rate>1)p.push('공속 x'+Math.round(H.rate*100)/100);if(H.atk>1)p.push('공격 x'+Math.round(H.atk*100)/100);if(H.melee>1)p.push('근접 x'+Math.round(H.melee*100)/100);if(H.ranged>1)p.push('원거리 x'+Math.round(H.ranged*100)/100);if(H.taken<1)p.push('피해 -'+Math.round((1-H.taken)*100)+'%');if(H.hp>1)p.push('체력 x'+H.hp);if(H.mana>1)p.push('마나 x'+H.mana);if(H.range>1)p.push('사거리 x'+H.range);if(H.spell>1)p.push('주문 x'+H.spell);if(H.killMana>0)p.push('처치 마나 '+Math.round(H.killMana*100)+'%');if(H.regen>0)p.push('회복 '+Math.round(H.regen*1000)/10+'%/초');if(H.front<1)p.push('앞줄 -'+Math.round((1-H.front)*100)+'%');list.push([`효과 카드 ${H.n}장 · `+p.join(' · '),'#a7f3d0'])}}
-  const top=HUD_H+70+(slotSel!=null?72:0); // 효과 칸 아래부터
+  const top=-view.oy+HUD_H+68+(slotSel!=null?72:0); // 효과 칸 아래부터
   list.forEach(([t,c],i)=>{ctx.font=F(11,800);const w=ctx.measureText(t).width+16,x=8,y=top+i*24;rr(x,y,w,20,10);ctx.fillStyle='rgba(13,18,38,.85)';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=c;ctx.stroke();text(t,x+8,y+10.5,11,c,'left',800)});
 }
 function drawPhaseBar(){
@@ -2658,9 +2673,9 @@ function rulesLines(){
   return[
     '· 적이 위에서 아래로 내려와요. 방어선을 넘으면 성문 체력(1000)이 줄어요. 작은 적 20~50, 중간 보스 200, 지역 보스 400. 0이 되면 패배예요.',
     `· 마나는 시간이 지나면 차요(최대 ${CONFIG.MANA_MAX}). 카드 왼쪽 위 숫자만큼 써요.`,
-    `· 가방 카드 전부가 덱이에요. 마나 ${CONFIG.DRAW_COST}를 쓰면 덱 위 ${CONFIG.OFFER_SIZE}장 중 1장을 골라 손패에 넣어요(손패 최대 ${CONFIG.HAND_MAX}장). 뽑기 버튼을 눌러야 고르기 창이 떠요. 뽑을 수 있으면 버튼이 반짝여요.`,
+    `· 카드덱의 카드 전부를 들고 들어가요. 마나 ${CONFIG.DRAW_COST}를 쓰면 덱 위 ${CONFIG.OFFER_SIZE}장 중 1장을 골라 손패에 넣어요(손패 최대 ${CONFIG.HAND_MAX}장). 뽑기 버튼을 눌러야 고르기 창이 떠요. 뽑을 수 있으면 버튼이 반짝여요.`,
     '· 카드 등급은 S·A·B·C·D예요. 높을수록 공격력·체력, 탑승 효과가 커요.',
-    '· 종족마다 카드가 35종이고 처음부터 전부 D등급으로 있어요. 가방에는 카드 이름마다 가장 높은 등급 1장만 남아요. 같거나 낮은 등급이 또 나오면 조각이 되고, 더 높은 등급이 나오면 바뀌면서 예전 카드가 조각이 돼요.',
+    '· 종족마다 카드가 35종이고 처음부터 전부 D등급으로 있어요. 카드덱에는 카드 이름마다 가장 높은 등급 1장만 남아요. 같거나 낮은 등급이 또 나오면 조각이 되고, 더 높은 등급이 나오면 바뀌면서 예전 카드가 조각이 돼요.',
     '· 조각 상점: 모은 조각(세 종족 공용)으로 랜덤 종족, 종족 지정, 카드 지정 중 골라 원하는 등급 카드를 사요. 카드 지정은 가진 등급과의 차액만 내요.',
     '· 카드를 누르고 칸을 누르거나, 카드를 칸으로 끌어다 놓아요.',
     '· 유닛 카드는 빈 칸에 놓아요. 적은 앞을 막은 캐릭터를 때리고, 길이 비면 지나가요.',
@@ -2674,7 +2689,7 @@ function rulesLines(){
     '· 영웅(마법사)은 종족마다 한 명, 덱에 1장만 넣을 수 있고, 몇 초마다 기술을 저절로 써요. 빈 칸에만 놓아요.',
     '· 적은 무리로 한꺼번에 쏟아져 내려와요. 범위 공격으로 한 번에 쓸어 버리세요.',
     `· 상성: 적은 언데드(해골병·망령 왕), 야수(그림자늑대), 거인(오우거)이에요. 종족마다 강한 적에게 +${Math.round(CONFIG.AFFINITY*100)}%, 약한 적에게 -${Math.round(CONFIG.AFFINITY*100)}% 피해를 줘요(적 옆 ▲▼ 표시).`,
-    '· 종족 카드를 처음부터 전부 D등급으로 받고, 가방 카드를 전부 들고 스테이지에 들어가요. 더 높은 등급을 뽑으면 그 등급으로 바뀌고 예전 카드는 저절로 조각이 돼요.',
+    '· 종족 카드를 처음부터 전부 D등급으로 받고, 카드덱 카드를 전부 들고 스테이지에 들어가요. 더 높은 등급을 뽑으면 그 등급으로 바뀌고 예전 카드는 저절로 조각이 돼요.',
     '· 주문 카드는 칸 없이 바로 써요. 필드를 누르면 전체 공격, 적 공격력·방어력 반감, 얼림, 회복 같은 효과가 나고, 범위 주문은 누른 곳에 떨어져요.',
     `· 스테이지는 지역 ${REGIONS.length}곳 × 20단계 = ${STAGE_COUNT}개예요(${REGIONS.map(r=>r.name).join(' → ')}). 앞 단계를 깨면 다음이 열리고, 20단계마다 지역 보스가 나와요. 캐릭터를 눌러 능력치를 볼 수 있어요.`,
     `· 궁극기: 마나가 ${CONFIG.MANA_MAX}으로 꽉 차고 적이 있으면 마나 막대 자리에 궁극기 버튼이 떠요. 마나를 전부 써서 화면의 적 전체에 큰 피해를 줘요(보스는 ${Math.round(CONFIG.ULT_BOSS*100)}%). 오크 대지 분쇄, 엘프 별빛 화살비, 드워프 룬 대포격.`,
@@ -2748,7 +2763,7 @@ function drawTitle(){
     ctx.fillStyle='rgba(8,10,24,.3)';ctx.fillRect(X,y0,W,H);ctx.restore();
     const g=ctx.createLinearGradient(0,y0-24,0,y0+44);g.addColorStop(0,'rgba(13,18,38,0)');g.addColorStop(.35,'rgba(13,18,38,.9)');g.addColorStop(1,'rgba(13,18,38,0)');ctx.fillStyle=g;ctx.fillRect(X,y0-24,W,68)}} // 위 그림과 이음새를 부드럽게
   button('start',10,top+12,GEO.W-20,60,'게임 시작',{fill:'#4338ca',sz:skinOk('main')?21:19,skin:'main'});
-  const bw=(GEO.W-32-18)/4,lab=[['bag','카드 가방'],['shop','상점'],['rewards','보상'],['rules','규칙']];
+  const bw=(GEO.W-32-18)/4,lab=[['bag','카드덱'],['shop','상점'],['rewards','보상'],['rules','규칙']];
   lab.forEach(([id,l],i)=>{const x=16+i*(bw+6),ic=art('icon_'+(id==='rules'?'':id)),sk=skinOk('menu');button(id,x,top+76,bw,sk?52:46,ic?'':l,{fill:'#232c5a',sz:14,skin:'menu'});
     if(ic){drawFit(ic,x+bw/2,top+(sk?93:92),22);if(sk)textOutline=3;text(l,x+bw/2,top+(sk?114:112),11,C.ink,'center',800);textOutline=0}});
   const nc=claimableCount();if(nc){const x=16+2*(bw+6)+bw-8,y=top+82;ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#ef4444';ctx.fill();text(String(nc),x,y+0.5,11,'#fff','center',800)}
