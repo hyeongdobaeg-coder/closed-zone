@@ -1336,10 +1336,11 @@ function trimSprite(src){
 function prepSprite(n,src){
   try{
     if(n.startsWith('unit_'))src=trimSprite(src); // 우리 캐릭터: 그림 둘레 빈 여백을 잘라 내서 모두 같은 키로 그릴 수 있게
-    const iw=src.width||src.naturalWidth,ih=src.height||src.naturalHeight,M=n.startsWith('unit_')?180:144,s=Math.min(1,M/Math.max(iw,ih)),w=Math.round(iw*s),h=Math.round(ih*s),pad=n.startsWith('enemy_')?4:0;
+    const ek=n.startsWith('enemy_')&&n.slice(6).replace(/_(walk|attack|walk8|attack8|idle8)$/,''),boss=!!(ek&&ENEMIES[ek]&&ENEMIES[ek].boss); // 보스는 크게 그려지니 더 큰 그림으로 두고 윤곽선은 얇게
+    const iw=src.width||src.naturalWidth,ih=src.height||src.naturalHeight,M=n.startsWith('unit_')?180:boss?340:144,s=Math.min(1,M/Math.max(iw,ih)),w=Math.round(iw*s),h=Math.round(ih*s),pad=n.startsWith('enemy_')?4:0,ol=boss?2.2:2.5;
     const c=document.createElement('canvas');c.width=w+pad*2;c.height=h+pad*2;const x=c.getContext('2d');
-    if(pad){const sil=document.createElement('canvas');sil.width=w;sil.height=h;const sx=sil.getContext('2d');sx.drawImage(src,0,0,w,h);sx.globalCompositeOperation='source-in';sx.fillStyle='rgba(255,240,220,.85)';sx.fillRect(0,0,w,h);
-      for(let a=0;a<8;a++)x.drawImage(sil,pad+Math.round(Math.cos(a*Math.PI/4)*2.5),pad+Math.round(Math.sin(a*Math.PI/4)*2.5))}
+    if(pad){const sil=document.createElement('canvas');sil.width=w;sil.height=h;const sx=sil.getContext('2d');sx.drawImage(src,0,0,w,h);sx.globalCompositeOperation='source-in';sx.fillStyle=boss?'rgba(255,240,220,.7)':'rgba(255,240,220,.85)';sx.fillRect(0,0,w,h);
+      for(let a=0;a<8;a++)x.drawImage(sil,pad+Math.round(Math.cos(a*Math.PI/4)*ol),pad+Math.round(Math.sin(a*Math.PI/4)*ol))}
     x.drawImage(src,pad,pad,w,h);return c;
   }catch(e){return src}
 }
@@ -2827,6 +2828,111 @@ function drawOverlay(title,lines,btns,closeId){
   return{x,y,w,h};
 }
 
+// 규칙 창: 금테 게임풍 — 주제별 칸(아이콘+제목), 등급·종족 줄, 글은 밀어서 보기
+function rulesSections(){
+  const E=ENERGY,A=Math.round(CONFIG.AFFINITY*100);
+  return[
+    {icon:'gate',title:'싸우는 법',items:[
+      `적이 위에서 무리로 내려와요. 방어선에 닿으면 성문을 때려요. 성문 체력은 1000이고 0이 되면 패배예요.`,
+      `마나는 시간이 지나면 차요(최대 ${CONFIG.MANA_MAX}). 카드 왼쪽 위 숫자만큼 써요.`,
+      `카드를 누르고 칸을 누르거나, 카드를 칸으로 끌어다 놓아요. 적은 앞을 막은 캐릭터를 때리고, 길이 비면 지나가요.`,
+      `캐릭터를 누르면 능력치를 볼 수 있어요. 쓰러진 캐릭터는 얹은 카드와 함께 버린 더미로 가고, 덱이 비면 다시 섞어요.`]},
+    {icon:'draw',title:'카드 뽑기와 손패',items:[
+      `카드덱의 카드를 전부 들고 들어가요.`,
+      `마나 ${CONFIG.DRAW_COST}를 쓰면 덱 위 ${CONFIG.OFFER_SIZE}장 중 1장을 골라 손패에 넣어요(최대 ${CONFIG.HAND_MAX}장). 뽑을 수 있으면 뽑기 버튼이 반짝여요.`]},
+    {icon:'icon_shard',title:'카드 등급과 조각',items:[{grades:1},
+      `높은 등급일수록 공격력·체력, 탑승 효과가 커요.`,
+      `종족마다 카드 35종을 처음부터 전부 D등급으로 받아요. 카드 이름마다 가장 높은 등급 1장만 남아요.`,
+      `같거나 낮은 등급이 또 나오면 조각이 되고, 더 높은 등급이 나오면 바뀌면서 예전 카드가 조각이 돼요.`,
+      `조각 상점에서 조각(세 종족 공용)으로 원하는 등급 카드를 사요. 카드 지정은 가진 등급과의 차액만 내요.`]},
+    {icon:'ride',title:'탑승',items:[
+      `놓인 캐릭터 위에 카드를 얹어 강화해요. 한 캐릭터에 ${CONFIG.MAX_RIDE}장까지(오크는 3장), 내릴 수는 없어요.`,
+      `유닛 카드를 얹으면 그 유닛 공격력·체력의 ${Math.round(CONFIG.RIDE_SHARE*100)}%(오크는 70%)와 특기를 받아요.`]},
+    {icon:'emblem_orc',title:'세 종족',items:[{races:1}]},
+    {icon:'star',title:'특별한 카드',items:[
+      `영웅(마법사): 종족마다 한 명, 몇 초마다 기술을 저절로 써요. 빈 칸에만 놓아요.`,
+      `주문: 칸 없이 바로 써요. 전체 공격, 얼림, 회복 같은 효과가 나고, 범위 주문은 누른 곳에 떨어져요.`,
+      `특수 장비(대검·화살촉·도끼): 내면 그 판 내내 내 캐릭터 전체가 강해져요.`,
+      `효과 카드: 뽑으면 화면 위 효과 칸(${CONFIG.CHARM_SLOTS}칸)에 들어가 그 판 내내 효과가 나요. 효과 칸을 누르면 마나 ${CHARM_MANA}로 바꿀 수 있어요.`,
+      `전설 소환: 전설 부위 카드 3장을 모두 손에 들고 영웅이 나와 있으면 전설을 불러요.`]},
+    {icon:'ult',title:'궁극기',items:[
+      `마나가 ${CONFIG.MANA_MAX}으로 꽉 차고 적이 있으면 궁극기 버튼이 떠요. 마나를 전부 써서 적 전체에 큰 피해를 줘요(보스는 ${Math.round(CONFIG.ULT_BOSS*100)}%).`]},
+    {icon:'skull',title:'적과 상성',items:[
+      `적은 언데드·야수·거인이에요. 종족마다 강한 적에게 +${A}%, 약한 적에게 -${A}% 피해를 줘요(적 옆 ▲▼ 표시).`,
+      `해골 궁수는 멀리서 쏘고, 방패 해골은 피해를 반만 받고, 자폭 해골은 닿으면 터지고, 해골 주술사는 주변 적을 회복시켜요.`,
+      `적은 무리로 쏟아지니 범위 공격으로 한 번에 쓸어 버리세요.`]},
+    {icon:'icon_energy',title:'번개와 보석',items:[
+      `한 판에 번개 ${E.PER_GAME}개를 써요. ${E.REGEN_SEC/60}분마다 1개씩 차서 최대 ${E.MAX}개(${E.MAX/E.PER_GAME}판)까지 모여요. 모자라면 보석 ${E.BUY_GEMS}개로 ${E.BUY_AMOUNT}개를 채워요.`,
+      {gem:`보석은 출석, 오늘·주간 임무, 업적, 광고 보기로 받아요.`}]},
+    {icon:'map',title:'스테이지',items:[
+      `지역 ${REGIONS.length}곳 × 20단계 = ${STAGE_COUNT}개예요(${REGIONS.map(r=>r.name).join(' → ')}).`,
+      `앞 단계를 깨면 다음이 열리고, 20단계마다 지역 보스가 나와요. 성문 체력을 90% 넘게 지키면 별 3개예요.`]},
+  ];
+}
+function ruleIcon(k,cx,cy,s){
+  if(k.startsWith('icon_')||k.startsWith('emblem_')){if(iconAt(k,cx,cy,s))return}
+  ctx.save();ctx.translate(cx,cy);ctx.lineWidth=2;ctx.strokeStyle='#3b2706';
+  const fill=c=>{ctx.fillStyle=c;ctx.fill();ctx.stroke()};
+  if(k==='gate'){ctx.beginPath();ctx.moveTo(-9,9);ctx.lineTo(-9,-4);ctx.quadraticCurveTo(0,-12,9,-4);ctx.lineTo(9,9);ctx.closePath();fill('#a16207');ctx.beginPath();ctx.moveTo(-4,9);ctx.lineTo(-4,0);ctx.quadraticCurveTo(0,-4,4,0);ctx.lineTo(4,9);ctx.closePath();fill('#1c1917')}
+  else if(k==='draw'){[-0.25,0,0.25].forEach((r,i)=>{ctx.save();ctx.rotate(r);rr(-6,-9,12,17,2);ctx.fillStyle=['#7c3aed','#2563eb','#d97706'][i];ctx.fill();ctx.stroke();ctx.restore()})}
+  else if(k==='ride'){ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(8,-2);ctx.lineTo(3,-2);ctx.lineTo(3,9);ctx.lineTo(-3,9);ctx.lineTo(-3,-2);ctx.lineTo(-8,-2);ctx.closePath();fill('#22c55e')}
+  else if(k==='star'||k==='ult'){ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?4.5:10,a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();fill(k==='ult'?'#f97316':'#facc15')}
+  else if(k==='skull'){ctx.beginPath();ctx.arc(0,-2,8,0,Math.PI*2);fill('#e7e5e4');ctx.fillStyle='#1c1917';ctx.beginPath();ctx.arc(-3,-2,2,0,Math.PI*2);ctx.arc(3,-2,2,0,Math.PI*2);ctx.fill();rr(-4,5,8,5,1);ctx.fillStyle='#e7e5e4';ctx.fill();ctx.stroke()}
+  else if(k==='map'){ctx.beginPath();ctx.moveTo(-10,-7);ctx.lineTo(-3,-9);ctx.lineTo(3,-7);ctx.lineTo(10,-9);ctx.lineTo(10,8);ctx.lineTo(3,10);ctx.lineTo(-3,8);ctx.lineTo(-10,10);ctx.closePath();fill('#d6b98c');ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(3,0,2.5,0,Math.PI*2);ctx.fill()}
+  ctx.restore();
+}
+function drawRules(){
+  buttons=[];
+  ctx.fillStyle='rgba(5,8,20,.78)';ctx.fillRect(-view.ox/view.s,-view.oy,view.w/view.s,view.lh);
+  hitArea('closeRules',-view.ox/view.s,-view.oy,view.w/view.s,view.lh);
+  const w=GEO.W-20,x=10,h=view.lh-24,y=-view.oy+12;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=18;rr(x,y,w,h,16);ctx.fillStyle='#120e0a';ctx.fill();ctx.restore();
+  gamePanel(x,y,w,h,{special:true,r:16});
+  rr(x+6,y+50,w-12,h-50-68,12);ctx.fillStyle='rgba(10,8,6,.72)';ctx.fill();
+  hitArea('ovNoop',x,y,w,h);
+  // 제목 띠
+  {const tw=150,tx=GEO.W/2-tw/2;ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=10;rr(tx,y+8,tw,34,17);const g=ctx.createLinearGradient(0,y+8,0,y+42);g.addColorStop(0,'#f59e0b');g.addColorStop(1,'#92400e');ctx.fillStyle=g;ctx.fill();ctx.restore();
+   rr(tx,y+8,tw,34,17);ctx.lineWidth=2;ctx.strokeStyle='#fde68a';ctx.stroke();textOutline=3;text('규칙',GEO.W/2,y+26,20,'#fffbeb','center',900);textOutline=0}
+  // 본문(밀어 보기)
+  const top=y+54,bodyH=h-54-72,bx=x+12,bw=w-24,lh=17,fs=12.5;
+  ovArea={x,y:top,w,h:bodyH};
+  const secs=rulesSections();let vy=6;const lay=[];
+  for(const s of secs){const rows=[];let sh=34;
+    for(const it of s.items){
+      if(it.grades){rows.push({k:'grades',h:26});sh+=26;continue}
+      if(it.races){for(const rk of RACE_ORDER){const ls=wrap(({orc:'싸게 많이 깔고 태워서 키워요',elf:'멀리서 빠르게 쏴요',dwarf:'단단하게 버티고 회복해요'})[rk]+' · '+(RACES[rk].passive||''),bw-58,fs,500),rh=(ls.length+1)*lh+8;rows.push({k:'race',rk,ls,h:rh});sh+=rh}continue}
+      const t=typeof it==='string'?it:it.gem,ls=wrap(t,bw-(it.gem?50:34),fs,500);rows.push({k:'t',ls,gem:!!it.gem,h:ls.length*lh+5});sh+=ls.length*lh+5}
+    sh+=6;lay.push({s,rows,y:vy,h:sh});vy+=sh+8}
+  listMax=Math.max(0,vy-bodyH);listScroll=Math.max(0,Math.min(listMax,listScroll));
+  ctx.save();ctx.beginPath();ctx.rect(x+4,top,w-8,bodyH);ctx.clip();
+  for(const L of lay){const sy=top+L.y-listScroll;if(sy>top+bodyH||sy+L.h<top)continue;
+    gamePanel(bx,sy,bw,L.h,{r:10});
+    // 머리띠
+    ctx.save();rr(bx,sy,bw,28,10);ctx.clip();const g=ctx.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,'rgba(180,83,9,.85)');g.addColorStop(1,'rgba(120,53,15,.15)');ctx.fillStyle=g;ctx.fillRect(bx,sy,bw,28);ctx.restore();
+    ruleIcon(L.s.icon,bx+18,sy+14,22);textOutline=2;text(L.s.title,bx+36,sy+14.5,14,'#fde68a','left',900);textOutline=0;
+    let ry=sy+34;
+    for(const r of L.rows){
+      if(r.k==='grades'){const gw=(bw-24)/GRADE_ORDER.length;GRADE_ORDER.forEach((gk,i)=>{const cx=bx+14+i*gw+gw/2;rr(cx-gw/2+3,ry,gw-6,22,11);ctx.fillStyle='rgba(8,10,24,.7)';ctx.fill();ctx.lineWidth=1.4;ctx.strokeStyle=GRADES[gk].color;ctx.stroke();gradeBadge(cx-gw/2+14,ry+11,8,gk);text(gk==='S'?'황금':gk==='A'?'보라':gk==='B'?'파랑':gk==='C'?'초록':'회색',cx+6,ry+11.5,10.5,'#e7e5e4','center',700)})}
+      else if(r.k==='race'){const R=RACES[r.rk];if(!iconAt('emblem_'+r.rk,bx+24,ry+r.h/2-3,26)){ctx.beginPath();ctx.arc(bx+24,ry+r.h/2-3,10,0,Math.PI*2);ctx.fillStyle=R.color;ctx.fill()}
+        textOutline=2;text(R.name,bx+44,ry+lh/2,13.5,R.color,'left',900);textOutline=0;r.ls.forEach((l,i)=>text(l,bx+44,ry+lh/2+(i+1)*lh,fs,'#e7e5e4','left',500))}
+      else{const ix=r.gem?bx+22:bx+16;if(r.gem){if(!iconAt('icon_gem',ix,ry+lh/2,18))text('◆',ix,ry+lh/2,12,'#67e8f9','center',900)}
+        else{ctx.save();ctx.translate(ix,ry+lh/2);ctx.rotate(Math.PI/4);ctx.fillStyle='#facc15';ctx.fillRect(-2.6,-2.6,5.2,5.2);ctx.restore()}
+        r.ls.forEach((l,i)=>text(l,r.gem?bx+36:bx+26,ry+lh/2+i*lh,fs,'#f5f5f4','left',500))}
+      ry+=r.h}}
+  ctx.restore();
+  // 스크롤 막대 + 아래 흐림
+  if(listMax>0){const sb=Math.max(30,bodyH*bodyH/(bodyH+listMax)),sy=top+(bodyH-sb)*(listScroll/listMax);rr(x+w-9,top,4,bodyH,2);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fill();rr(x+w-9,sy,4,sb,2);ctx.fillStyle='#d97706';ctx.fill();
+    if(listScroll<listMax-2){const g=ctx.createLinearGradient(0,top+bodyH-26,0,top+bodyH);g.addColorStop(0,'rgba(10,8,6,0)');g.addColorStop(1,'rgba(10,8,6,.95)');ctx.fillStyle=g;ctx.fillRect(x+6,top+bodyH-26,w-12,26);text('▼ 밀어서 더 보기',GEO.W/2,top+bodyH-8,10,'#fde68a','center',700)}}
+  // 닫기
+  {const by=y+h-60,bw2=w-40;ctx.save();ctx.shadowColor='#fde047';ctx.shadowBlur=10;rr(x+20,by,bw2,46,12);ctx.fillStyle='#b45309';ctx.fill();ctx.restore();
+   const sk=skinOk('main');if(sk)button('closeRules',x+20,by,bw2,46,'',{skin:'main'});else{gamePanel(x+20,by,bw2,46,{special:true,r:12});hitArea('closeRules',x+20,by,bw2,46)}
+   textOutline=3;text('닫기',GEO.W/2,by+24,17,'#fff','center',900);textOutline=0}
+  // 오른쪽 위 X
+  {const cx=x+w-26,cy=y+25,r=16;ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);const g=ctx.createLinearGradient(0,cy-r,0,cy+r);g.addColorStop(0,'#b91c1c');g.addColorStop(1,'#7f1d1d');ctx.fillStyle=g;ctx.fill();ctx.restore();
+   ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.lineWidth=2.2;ctx.strokeStyle='#fde68a';ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx-5.5,cy-5.5);ctx.lineTo(cx+5.5,cy+5.5);ctx.moveTo(cx+5.5,cy-5.5);ctx.lineTo(cx-5.5,cy+5.5);ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='#fff';ctx.stroke();
+   hitArea('closeRules',cx-20,cy-20,40,40)}
+}
 function rulesLines(){
   return[
     '· 적이 위에서 아래로 내려와요. 방어선을 넘으면 성문 체력(1000)이 줄어요. 작은 적 20~50, 중간 보스 200, 지역 보스 400. 0이 되면 패배예요.',
@@ -3233,7 +3339,7 @@ function render(dt){
   ctx.translate(view.ox+sx*view.s,view.oy*view.s);ctx.scale(view.s,view.s);
   leakFlash=Math.max(0,leakFlash-dt);
   if(screen==='splash'){drawSplash(dt);return}
-  if(screen==='title'){drawTitle();if(showRules)drawOverlay('규칙',rulesLines(),[{id:'closeRules',label:'닫기'}],'closeRules');if(soundOpen)drawSoundSettings();drawToast(dt);return}
+  if(screen==='title'){drawTitle();if(showRules)drawRules();if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='stages'){drawStages();if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='race'){drawRaceSelect();if(energyNeed)drawEnergyNeed();if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='bag'){drawBag();if(packOpen)drawPack(dt);if(energyNeed)drawEnergyNeed();if(soundOpen)drawSoundSettings();drawToast(dt);return}
@@ -3261,7 +3367,7 @@ function render(dt){
         drawStar(cx,cy,16,'rgba(255,255,255,.12)','rgba(255,255,255,.25)');
         if(got&&p>0){const sc=p<1?1.7-0.7*p:1;ctx.globalAlpha=Math.min(1,p*1.5);drawStar(cx,cy,16*sc,'#facc15','#a16207');ctx.globalAlpha=1;
           if(!(resultShown.snd&(1<<k))){resultShown.snd|=1<<k;sfx(k===2?'level_up':'coin_gem',0.8)}}}}
-  }else if(showRules)drawOverlay('규칙',rulesLines(),[{id:'closeRules',label:'닫기'}],'closeRules');
+  }else if(showRules)drawRules();
   else if(paused)drawOverlay('일시정지',['게임이 멈춰 있어요.'],[{id:'resume',label:'계속하기',fill:'#4338ca'},{id:'soundIn',label:'소리 설정'},{id:'rulesIn',label:'규칙 보기'},{id:'again',label:'다시하기'},{id:'home',label:'처음으로'}]);
   else if(pickOpen)drawPick(dt);
   if(ad&&screen==='play')drawAd(dt);
