@@ -1430,7 +1430,7 @@ function drawBag(){
     gamePanel(x,top+126,tw,30,{special:on,got:!on,glow:on?8:0,r:10});buttons.push({id,x,y:top+126,w:tw,h:30});ctx.font=F(13,800);const lw=ctx.measureText(l).width,has=ic&&art(ic);if(has){ctx.save();if(!on)ctx.globalAlpha=0.6;drawFit(art(ic),x+tw/2-lw/2-4,top+141,18);ctx.restore()}
     textOutline=on?2:0;text(l,x+tw/2+(has?8:0),top+141.5,13,on?'#fef3c7':'#94a3b8','center',800);textOutline=0})}
   const L0=top+164,L1=bottom-58;listArea={x:0,y:L0,w:GEO.W,h:L1-L0};
-  if(bagView==='shards'){drawShardList(L0,L1);backBtn(bottom-46,16,110);button('start',128,bottom-48,GEO.W-138,48,'게임 시작',{fill:ok?'#4338ca':'#2a2f4a',sz:16,color:ok?C.ink:C.mute,skin:ok?'main':null});return}
+  if(bagView==='shards'){drawShardList(L0,L1);backBtn(bottom-46,16,110);button('start',128,bottom-48,GEO.W-138,48,'게임 시작',{fill:ok?'#4338ca':'#2a2f4a',sz:16,color:ok?C.ink:C.mute,skin:ok?'main':null});if(cardView)drawCardView();return}
   const rows=bagRows(),cols=4,gap=8,cw=(GEO.W-24-gap*(cols-1))/cols,ch=Math.round(cw*1.36),rh=ch+gap,nr=Math.ceil(rows.length/cols);
   listMax=Math.max(0,nr*rh+8-(L1-L0));listScroll=Math.max(0,Math.min(listMax,listScroll));
   ctx.save();ctx.beginPath();ctx.rect(0,L0,GEO.W,L1-L0);ctx.clip();
@@ -1541,6 +1541,7 @@ function drawShardList(L0,L1){
     const yy=y+i*rh;if(yy+rh<L0||yy>L1)return;
     const d=defOf(key),o=ownedGrade(save,metaRace,key),card={key,grade:o||'D',kind:kindOf(key)};
     gamePanel(12,yy+2,GEO.W-24,rh-4,{r:10});
+    {const y1=Math.max(yy+2,L0),y2=Math.min(yy+rh-2,L1);if(y2-y1>8)buttons.push({id:'cv:'+key+':'+(o||'-'),x:12,y:y1,w:GEO.W-24-4*47-6,h:y2-y1})} // 그림·이름 쪽을 누르면 카드 크게 보기
     // 카드 그림 작은 칸
     {const tx=18,ty=yy+6,tw=34,th=rh-12;ctx.save();rr(tx,ty,tw,th,5);ctx.clip();ctx.fillStyle=o?GRADES[o].bg:'#11162e';ctx.fillRect(tx,ty,tw,th);const an=cardArtName(card),im=art(an);
      if(im){if(an.startsWith('unit_'))drawFit(im,tx+tw/2,ty+th/2,th);else drawCover(im,tx,ty,tw,th)}else{ctx.fillStyle=d.color;ctx.globalAlpha=.5;ctx.fillRect(tx,ty,tw,th)}ctx.restore();
