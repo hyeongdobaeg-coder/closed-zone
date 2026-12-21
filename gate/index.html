@@ -1396,8 +1396,11 @@ function energyText(x,y,withTimer){
 function header(title,y){text(title,16,y,22,C.ink,'left',800);gemText(GEO.W-16,y);ctx.font=F(15,800);energyText(GEO.W-26-ctx.measureText(`◆ ${save.gems}`).width,y,false)}
 function raceTabs(y){
   const w=(GEO.W-32-16)/3;
-  RACE_ORDER.forEach((k,i)=>{const r=RACES[k],on=k===metaRace,em=art('emblem_'+k),bx=16+i*(w+8);button('tab:'+k,bx,y,w,34,em?'':r.name,{r:10,sz:14,fill:on?'#2a3570':'#161d3b',stroke:on?r.color:null,color:on?r.color:C.mute});
-    if(em){ctx.font=F(14,700);const tw=ctx.measureText(r.name).width,cx=bx+w/2+12;drawFit(em,cx-tw/2-14,y+17,24);text(r.name,cx,y+18,14,on?r.color:C.mute,'center',700)}});
+  RACE_ORDER.forEach((k,i)=>{const r=RACES[k],on=k===metaRace,em=art('emblem_'+k),bx=16+i*(w+8);
+    gamePanel(bx,y,w,34,{special:on,got:!on,glow:on?8:0,r:10});buttons.push({id:'tab:'+k,x:bx,y,w,h:34});
+    if(on){rr(bx,y,w,34,10);ctx.lineWidth=2;ctx.strokeStyle=r.color;ctx.globalAlpha=0.7;ctx.stroke();ctx.globalAlpha=1}
+    ctx.font=F(14,800);const tw=ctx.measureText(r.name).width,cx=bx+w/2+(em?12:0);if(em){ctx.save();if(!on)ctx.globalAlpha=0.6;drawFit(em,cx-tw/2-14,y+17,24);ctx.restore()}
+    textOutline=on?2:0;text(r.name,cx,y+18,14,on?'#fef3c7':'#94a3b8','center',800);textOutline=0});
 }
 // 메뉴 화면 배경: bg_bag / bg_shop / bg_rewards 그림이 있으면 깔고 어둡게 덮음
 function drawScreenBg(name,dim){const im=art(name);const X=-view.ox/view.s,Y=-view.oy,W=view.w/view.s,H=view.lh;ctx.fillStyle=C.bg;ctx.fillRect(X,Y,W,H);if(!im)return false;drawCover(im,X,Y,W,H);ctx.fillStyle=`rgba(13,18,38,${dim})`;ctx.fillRect(X,Y,W,H);return true}
@@ -1549,66 +1552,112 @@ function deckChange(id,delta){
 }
 
 // 상점: 보석으로 카드 뽑기, 광고 보상, 결제는 준비 중
+// 상점: 보상 화면과 같은 금테 게임풍 — 카드 팩 타일, 보석 가격 띠, 금테 뒤로
+function hitArea(id,x,y,w,h){buttons.push({id,x,y,w,h})}
+function priceTag(cx,cy,n,ok=true,h=22){const im=art('icon_gem');ctx.font=F(13,900);const l=n.toLocaleString(),tw=ctx.measureText(l).width,w=tw+(im?26:20)+10;
+  rr(cx-w/2,cy-h/2,w,h,h/2);ctx.fillStyle='rgba(8,10,24,.82)';ctx.fill();ctx.lineWidth=1.4;ctx.strokeStyle='rgba(250,204,21,.7)';ctx.stroke();
+  if(im)drawFit(im,cx-w/2+14,cy,18);else text('◆',cx-w/2+12,cy+1,12,'#67e8f9','center',900);
+  text(l,cx-w/2+(im?24:20),cy+1,13,ok?'#fff':'#fca5a5','left',900)}
+function drawPackArt(cx,cy,h,n,race){
+  const im=art('pack'),w=h*0.74,em=race&&art('emblem_'+race);
+  const one=(dx,rot)=>{ctx.save();ctx.translate(cx+dx,cy);ctx.rotate(rot);ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+    if(im)ctx.drawImage(im,-w/2,-h/2,w,h);else{rr(-w/2,-h/2,w,h,5);ctx.fillStyle='#6d28d9';ctx.fill()}ctx.restore()};
+  if(n>1){one(-w*0.2,-0.16);one(w*0.2,0.16)}one(0,0);
+  if(em)drawFit(em,cx+w*0.28,cy+h*0.32,h*0.36);
+  else if(!race){RACE_ORDER.forEach((k,i)=>{const e=art('emblem_'+k);if(e)drawFit(e,cx+(i-1)*h*0.24,cy+h*0.36,h*0.26)})}
+}
+function gachaTile(id,x,y,w,h,title,sub,price,n,race,special){
+  const pulse=0.5+0.5*Math.sin(performance.now()/320);
+  gamePanel(x,y,w,h,{special,glow:special?6+6*pulse:0,r:12});hitArea(id,x,y,w,h);
+  const ph=Math.min(h-14,78),pw=ph*0.74*(n>1?1.32:1);
+  drawPackArt(x+10+pw/2,y+h/2-2,ph,n,race);
+  const tx=x+16+pw,tw=w-(tx-x)-8;
+  const big=h>=72;fitText(title,tx,big?y+h*0.27:y+h*0.3,15,tw,'#fef3c7',900,'left');
+  if(big)fitText(sub,tx,y+h*0.27+17,10,tw,'#d6d3d1',600,'left');
+  priceTag(tx+Math.min(tw,90)/2,y+h-18,price,save.gems>=price);
+  if(special){const d=Math.round(100-price/(n*(race?GACHA.ONE:GACHA.ANY_ONE))*100);if(d>0){ctx.save();ctx.translate(x+2,y+h-4);ctx.rotate(-0.12);rr(0,-16,46,18,9);ctx.fillStyle='#dc2626';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#fecaca';ctx.stroke();text(`${d}% 할인`,23,-6.5,10,'#fff','center',900);ctx.restore()}}
+}
+function sectionTitle(t,y,color='#fde68a'){textOutline=3;text(t,16,y,16,color,'left',900);textOutline=0;ctx.font=F(16,900);const w=ctx.measureText(t).width;
+  const g=ctx.createLinearGradient(22+w,0,GEO.W-16,0);g.addColorStop(0,'rgba(250,204,21,.7)');g.addColorStop(1,'rgba(250,204,21,0)');ctx.fillStyle=g;ctx.fillRect(24+w,y-1,GEO.W-40-w,2)}
+function backBtn(y){const x=16,w=GEO.W-32,h=44;gamePanel(x,y,w,h,{special:true,r:12});hitArea('home',x,y,w,h);textOutline=3;text('◀  뒤로',GEO.W/2,y+h/2+1,16,'#fef3c7','center',900);textOutline=0}
 function drawShop(){
-  drawMenuBg();
+  drawMenuBg();rollDay();
   const top=-view.oy+10,bottom=-view.oy+view.lh-10;
   header('상점',top+20);
   raceTabs(top+44);
+  const T=save.tickets,tks=Object.keys(TICKETS).filter(k=>T[k]>0),hasRes=!!(gachaResult&&(gachaResult.any||gachaResult.race===metaRace)),resN=hasRes?gachaResult.out.length:0;
+  // 높이 나누기: 고정 + 늘어나는 칸(뽑기 타일·보석 받기·보석 팩)
+  const resH=hasRes?(resN>5?104:60):58,avail=bottom-top;let fixed=96+12+16+(tks.length?44:0)+50+resH+10+14+8+14+6+8+46+2*54+46+46;
+  const showPass=avail>=fixed+42;if(showPass)fixed+=42;
+  const free=Math.max(0,avail-fixed),gh=Math.min(110,54+free*0.3),eh=Math.min(84,46+free*0.18),ph=Math.min(96,46+free*0.2);
   let y=top+96;
-  text('카드 뽑기',16,y,16,C.ink,'left',800);
-  button('toShards',GEO.W-150,y-13,134,26,`조각 상점 · ${save.shards}개`,{r:8,sz:12,fill:'#164e63',color:'#a5f3fc'});
-  y+=16;
-  button('g1',16,y,(GEO.W-40)/2,42,`${RACES[metaRace].name} 1회 · ◆ ${GACHA.ONE}`,{fill:'#4338ca',sz:14});
-  button('g10',24+(GEO.W-40)/2,y,(GEO.W-40)/2,42,`${RACES[metaRace].name} 10회 · ◆ ${GACHA.TEN}`,{fill:'#7c3aed',sz:14});
-  y+=48;
-  button('r1',16,y,(GEO.W-40)/2,38,`랜덤 종족 1회 · ◆ ${GACHA.ANY_ONE}`,{fill:'#0f766e',sz:13});
-  button('r10',24+(GEO.W-40)/2,y,(GEO.W-40)/2,38,`랜덤 종족 10회 · ◆ ${GACHA.ANY_TEN}`,{fill:'#115e59',sz:13});
-  y+=44;
-  {rollDay();const T=save.tickets,ks=Object.keys(TICKETS).filter(k=>T[k]>0); // 뽑기권이 있으면 보석 대신 씀
-   if(ks.length){const w=(GEO.W-32-(ks.length-1)*6)/ks.length;ks.forEach((k,i)=>{const bx=16+i*(w+6),im=art(RW_ICON[k]);button('tk:'+k,bx,y,w,36,'',{r:9,sz:12,fill:'#a16207',color:'#fffbeb'});
-     if(im)drawFit(im,bx+20,y+18,30);fitText(`${({ticket:'뽑기권',raceTicket:RACES[metaRace].name+' 뽑기권',aTicket:RACES[metaRace].name+' A확정'})[k]} ${T[k]}장`,im?bx+38:bx+8,y+18,12,w-(im?44:14),'#fffbeb',800,'left')});y+=42}}
-  y+=8;
-  text('등급 확률',16,y,12,C.ink,'left',700);
-  GRADE_ORDER.forEach((g,i)=>{const x=84+i*54;gradeBadge(x,y,9,g);text(`${Math.round(GACHA.ODDS[g]*1000)/10}%`,x+14,y,12,C.ink,'left',700)});
-  y+=18;
-  text(`${Object.keys(RACES[metaRace].deck).length}종 중 같은 확률 · 겹치면 조각, 더 높은 등급이면 바꿈`,16,y,11,C.mute,'left',500);
-  y+=14;
-  // 뽑기 결과
-  rr(12,y,GEO.W-24,96,12);ctx.fillStyle='#161d3b';ctx.fill();
-  if(gachaResult&&(gachaResult.any||gachaResult.race===metaRace)){
-    gachaResult.t+=1/60;
-    gachaResult.out.forEach((o,i)=>{
-      const cx=20+(i%5)*66,cy=y+6+Math.floor(i/5)*44,d=defOf(o.key),p=(gachaResult.t-0.2-i*0.18)/0.35;
-      if(p<1){const r={x:cx,y:cy,w:60,h:40},sx=Math.abs(Math.cos(Math.min(1,Math.max(0,p))*Math.PI));ctx.save();ctx.translate(cx+30,0);ctx.scale(Math.max(.02,sx),1);ctx.translate(-cx-30,0);
-        if(p<0.5){drawCardBack(r);ctx.restore();return}ctx.restore()}
-      rr(cx,cy,60,40,8);ctx.fillStyle=GRADES[o.grade].color;ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=1.5;ctx.strokeStyle=GRADES[o.grade].color;ctx.stroke();
-      text(o.grade,cx+10,cy+11,12,GRADES[o.grade].color,'center',900);
-      if(gachaResult.any)text(RACES[o.race].name[0],cx+9,cy+28,10,RACES[o.race].color,'center',900);
-      if(o.isNew)text('새',cx+50,cy+11,10,'#86efac','center',800);else if(o.up)text(`${o.up}→${o.grade}`,cx+44,cy+11,9,'#fde047','center',800);else if(o.shard)text(`조각+${o.shard}`,cx+42,cy+11,9,'#67e8f9','center',800);
-      fitText(d.name,gachaResult.any?cx+34:cx+30,cy+28,12,gachaResult.any?44:54,C.ink,700);
-    });
-  }else text('아직 뽑은 카드가 없어요',GEO.W/2,y+48,13,C.mute,'center',600);
-  y+=110;
-  text('보석 받기',16,y,16,'#67e8f9','left',800);
-  y+=14;
-  const adsLeft=GEMS.AD_PER_DAY-save.day.ads;
-  button('ad',16,y,GEO.W-32,42,adsLeft>0?`광고 보고 ◆ ${GEMS.AD_REWARD} 받기 (오늘 ${save.day.ads}/${GEMS.AD_PER_DAY})`:'오늘 광고 보상을 다 받았어요',{fill:adsLeft>0?'#0e7490':'#1a2040',sz:14,color:adsLeft>0?C.ink:C.mute});
-  y+=54;
-  {const e=energyTick(save,Date.now());button('buyEnergy',16,y,GEO.W-32,40,`번개 ${ENERGY.BUY_AMOUNT}개(1판) 채우기 · ◆ ${ENERGY.BUY_GEMS}   지금 ${e.n}/${ENERGY.MAX}`,{fill:'#854d0e',sz:13});y+=52}
-  const pw=(GEO.W-32-16)/3;
-  if(GEMS.DEV_FREE){
-    text('보석 받기 · 개발용 테스트',16,y,14,'#fde047','left',800);
-    text('결제 없음 · 바로 들어와요',GEO.W-16,y,11,'#fde68a','right',700);
-    y+=12;
-    GEMS.DEV_PACKS.forEach((g,i)=>button('devpack:'+i,16+i*(pw+8),y,pw,46,`◆ ${g.toLocaleString()} 받기`,{fill:'#854d0e',sz:13}));
-  }else{
-  text('보석 사기 · 준비 중',16,y,14,C.ink,'left',800);
-  text('진짜 결제는 아직 연결 전이에요',GEO.W-16,y,11,C.mute,'right',600);
+  sectionTitle('카드 뽑기',y);
+  {const x=GEO.W-138,w=122,h=26;gamePanel(x,y-13,w,h,{r:13});hitArea('toShards',x,y-13,w,h);const ic=iconAt('icon_shard',x+15,y,22);fitText(`조각 상점 · ${save.shards}`,x+(ic?28:10),y+1,12,w-(ic?34:16),'#a5f3fc',800,'left')}
   y+=12;
-  GEMS.PACKS.forEach((pk,i)=>button('pack:'+i,16+i*(pw+8),y,pw,46,`◆ ${pk.gems} · ${pk.price}`,{fill:'#232c5a',sz:12}));}
-  y+=54;
-  button('adpass',16,y,GEO.W-32,40,`광고 패스 ${GEMS.AD_PASS} · 광고 없이 바로 받기`,{fill:'#232c5a',sz:13});
-  button('home',16,bottom-46,GEO.W-32,44,'뒤로',{fill:'#232c5a',sz:15});
+  const tw=(GEO.W-24-8)/2,rn=RACES[metaRace].name;
+  gachaTile('g1',12,y,tw,gh,`${rn} 카드 1장`,`${rn} 카드만 나와요`,GACHA.ONE,1,metaRace,false);
+  gachaTile('g10',20+tw,y,tw,gh,`${rn} 카드 10장`,'S·A 나올 기회 10번',GACHA.TEN,10,metaRace,true);
+  y+=gh+8;
+  gachaTile('r1',12,y,tw,gh,'랜덤 종족 1장','세 종족 중 아무거나',GACHA.ANY_ONE,1,null,false);
+  gachaTile('r10',20+tw,y,tw,gh,'랜덤 종족 10장','세 종족 섞어서',GACHA.ANY_TEN,10,null,true);
+  y+=gh+8;
+  if(tks.length){const w=(GEO.W-24-(tks.length-1)*6)/tks.length,pulse=0.5+0.5*Math.sin(performance.now()/300);
+    tks.forEach((k,i)=>{const bx=12+i*(w+6),im=art(RW_ICON[k]);gamePanel(bx,y,w,38,{special:true,glow:6+6*pulse,r:10});hitArea('tk:'+k,bx,y,w,38);
+      if(im)drawFit(im,bx+22,y+19,34);fitText(`${({ticket:'뽑기권',raceTicket:rn+' 뽑기권',aTicket:rn+' A확정'})[k]} ${T[k]}장 쓰기`,im?bx+42:bx+8,y+19,12,w-(im?48:14),'#fffbeb',900,'left')});y+=44}
+  // 등급 확률 띠
+  gamePanel(12,y,GEO.W-24,42,{r:10});
+  text('등급 확률',22,y+13,11,'#fde68a','left',800);
+  {const gw=(GEO.W-110)/GRADE_ORDER.length;GRADE_ORDER.forEach((g,i)=>{const x=92+i*gw;gradeBadge(x,y+13,8,g);text(`${Math.round(GACHA.ODDS[g]*1000)/10}%`,x+11,y+13.5,11,'#fef3c7','left',800)})}
+  fitText(`${Object.keys(RACES[metaRace].deck).length}종 같은 확률 · 겹치면 조각 · 더 높은 등급이면 바꿈`,22,y+31,10,GEO.W-44,'#d6d3d1',600,'left');
+  y+=50;
+  // 뽑기 결과 판
+  gamePanel(12,y,GEO.W-24,resH,{r:12});
+  if(hasRes){
+    gachaResult.t+=1/60;const cw=58,ch=resN>5?42:44,gx=(GEO.W-24-5*cw-4*6)/2+12;
+    gachaResult.out.forEach((o,i)=>{
+      const cx=gx+(i%5)*(cw+6),cy=y+8+Math.floor(i/5)*(ch+6),d=defOf(o.key),p=(gachaResult.t-0.2-i*0.18)/0.35;
+      if(p<1){const r={x:cx,y:cy,w:cw,h:ch},sx=Math.abs(Math.cos(Math.min(1,Math.max(0,p))*Math.PI));ctx.save();ctx.translate(cx+cw/2,0);ctx.scale(Math.max(.02,sx),1);ctx.translate(-cx-cw/2,0);
+        if(p<0.5){drawCardBack(r);ctx.restore();return}ctx.restore()}
+      rr(cx,cy,cw,ch,7);ctx.fillStyle='rgba(8,10,24,.75)';ctx.fill();ctx.fillStyle=GRADES[o.grade].color;ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=1.8;ctx.strokeStyle=GRADES[o.grade].color;ctx.stroke();
+      text(o.grade,cx+9,cy+10,12,GRADES[o.grade].color,'center',900);
+      if(gachaResult.any)text(RACES[o.race].name[0],cx+9,cy+ch-11,10,RACES[o.race].color,'center',900);
+      if(o.isNew)text('새',cx+cw-9,cy+10,10,'#86efac','center',900);else if(o.up)text(`${o.up}→${o.grade}`,cx+cw-15,cy+10,9,'#fde047','center',800);else if(o.shard)text(`조각+${o.shard}`,cx+cw-17,cy+10,9,'#67e8f9','center',800);
+      fitText(d.name,gachaResult.any?cx+cw/2+6:cx+cw/2,cy+ch-11,11,gachaResult.any?cw-18:cw-6,C.ink,800);
+    });
+  }else{
+    const cb=art('card_back');ctx.save();ctx.globalAlpha=0.3;for(let i=0;i<5;i++){const bx=34+i*18;if(cb)drawFit(cb,bx,y+resH/2,36);else{rr(bx-12,y+resH/2-17,24,34,4);ctx.fillStyle='#6d28d9';ctx.fill()}}ctx.restore();
+    text('뽑은 카드가 여기 나와요',GEO.W/2+40,y+resH/2-7,13,'#fef3c7','center',800);text('위의 카드 팩을 눌러 보세요',GEO.W/2+40,y+resH/2+11,11,'#a8a29e','center',600);
+  }
+  y+=resH+10;
+  sectionTitle('보석 받기',y,'#67e8f9');y+=14;
+  {const adsLeft=GEMS.AD_PER_DAY-save.day.ads,w=(GEO.W-24-8)/2,e=energyTick(save,Date.now());
+   // 광고 보고 보석
+   gamePanel(12,y,w,eh,{got:adsLeft<=0,special:adsLeft>0,r:12});hitArea('ad',12,y,w,eh);
+   {const ic=iconAt('icon_gem',38,y+eh/2,Math.min(40,eh-14));ctx.beginPath();ctx.arc(52,y+eh/2+12,8,0,Math.PI*2);ctx.fillStyle='#dc2626';ctx.fill();ctx.beginPath();ctx.moveTo(49.5,y+eh/2+8);ctx.lineTo(49.5,y+eh/2+16);ctx.lineTo(56,y+eh/2+12);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();if(!ic)text('◆',38,y+eh/2,20,'#67e8f9','center',900)}
+   fitText(adsLeft>0?`광고 보고 +${GEMS.AD_REWARD}`:'오늘은 다 받았어요',66,y+eh/2-8,13,w-60,adsLeft>0?'#fef3c7':'#64748b',900,'left');
+   text(`오늘 ${save.day.ads}/${GEMS.AD_PER_DAY}`,66,y+eh/2+10,11,adsLeft>0?'#d6d3d1':'#475569','left',700);
+   // 번개 채우기
+   const x2=20+w;gamePanel(x2,y,w,eh,{r:12});hitArea('buyEnergy',x2,y,w,eh);
+   {const ic=iconAt('icon_energy',x2+26,y+eh/2,Math.min(40,eh-14));if(!ic)drawBolt(x2+18,y+eh/2,22)}
+   fitText(`번개 +${ENERGY.BUY_AMOUNT} (1판)`,x2+50,y+eh/2-10,13,w-56,'#fef3c7',900,'left');
+   priceTag(x2+50+38,y+eh/2+10,ENERGY.BUY_GEMS,save.gems>=ENERGY.BUY_GEMS,19);
+   text(`${e.n}/${ENERGY.MAX}`,x2+w-8,y+eh/2+10.5,10,'#fde047','right',800);
+   y+=eh+8}
+  // 보석 팩
+  if(GEMS.DEV_FREE){sectionTitle('보석 받기 · 개발용',y);text('결제 없음',GEO.W-16,y-12,10,'#fde68a','right',700)}
+  else{sectionTitle('보석 사기',y);rr(GEO.W-86,y-9,70,18,9);ctx.fillStyle='rgba(8,10,24,.8)';ctx.fill();text('결제 준비 중',GEO.W-51,y+0.5,10,'#a8a29e','center',800)}
+  y+=14;
+  {const pw=(GEO.W-24-16)/3,list=GEMS.DEV_FREE?GEMS.DEV_PACKS.map(g=>({gems:g,price:'무료'})):GEMS.PACKS;
+   list.forEach((pk,i)=>{const x=12+i*(pw+8),id=(GEMS.DEV_FREE?'devpack:':'pack:')+i;gamePanel(x,y,pw,ph,{special:i===2,r:12});hitArea(id,x,y,pw,ph);
+     const im=art('icon_gem'),cmp=ph<70,isz=cmp?Math.min(18,ph*0.36):Math.min(32,ph*0.36),cy=cmp?y+ph*0.38:y+ph*0.34,ix=cmp?x+pw*0.28:x+pw/2,n=i+1;
+     if(im){for(let j=0;j<n;j++)drawFit(im,ix+(j-(n-1)/2)*isz*0.55,cy+(j%2?-3:2),isz)}else text('◆',ix,cy,cmp?13:20,'#67e8f9','center',900);
+     textOutline=2;if(cmp)fitText(pk.gems.toLocaleString(),x+pw*0.68,cy+1,13,pw*0.5,'#fff',900);else text(pk.gems.toLocaleString(),x+pw/2,y+ph-32,14,'#fff','center',900);textOutline=0;
+     {ctx.font=F(11,900);const l=pk.price,w=Math.min(pw-10,ctx.measureText(l).width+14);rr(x+pw/2-w/2,y+ph-19,w,15,7.5);ctx.fillStyle=GEMS.DEV_FREE?'#15803d':'#7c2d12';ctx.fill();fitText(l,x+pw/2,y+ph-11.5,11,w-6,'#fef3c7',900)}
+     if(i===2){ctx.save();ctx.translate(x+pw-4,y+4);ctx.rotate(0.15);rr(-34,-2,34,15,7);ctx.fillStyle='#dc2626';ctx.fill();text('최고',-17,5.5,9,'#fff','center',900);ctx.restore()}});
+   y+=ph+6}
+  if(showPass){gamePanel(12,y,GEO.W-24,36,{r:10});hitArea('adpass',12,y,GEO.W-24,36);
+  const ic=iconAt('icon_rewards',30,y+18,24);fitText(`광고 패스 ${GEMS.AD_PASS} · 광고 없이 바로 받기`,ic?46:22,y+18.5,12,GEO.W-120,'#fef3c7',800,'left');rr(GEO.W-72,y+10,52,16,8);ctx.fillStyle='rgba(8,10,24,.8)';ctx.fill();text('준비 중',GEO.W-46,y+18.5,10,'#a8a29e','center',800);y+=42}
+  backBtn(Math.max(y+2,bottom-46));
 }
 function useTicket(k){rollDay();if(!TICKETS[k]||!(save.tickets[k]>0))return say('뽑기권이 없어요');
   const r=gachaPull(save,k==='ticket'?null:metaRace,1,Math.random,{free:true,minA:k==='aTicket'});if(!r.ok)return say(r.msg);save.tickets[k]--;
@@ -1653,7 +1702,7 @@ function drawRewards(){
   header('보상',top+20);
   const tabs=[['month','출석'],['day','오늘'],['week','주간'],['ach','업적']],tw=(GEO.W-32-18)/4;
   const badge={month:canAttend()?1:0,day:MISSIONS.filter(m=>missionProgress(m)>=m.need&&!save.day.claimed[m.id]).length+(dayAllDone()&&!save.day.claimed._all?1:0),week:WEEKLY.filter(m=>weekProgress(m)>=m.need&&!save.week.claimed[m.id]).length+(weekAllDone()&&!save.week.claimed._chest?1:0),ach:ACHIEVEMENTS.filter(a=>achDone(a.id)&&save.ach[a.id]!=='claimed').length};
-  tabs.forEach(([k,l],i)=>{const x=16+i*(tw+6);button('rtab:'+k,x,top+42,tw,32,l,{r:10,sz:14,fill:rewardTab===k?'#2a3570':'#161d3b',color:rewardTab===k?C.ink:C.mute});
+  tabs.forEach(([k,l],i)=>{const x=16+i*(tw+6),on=rewardTab===k;gamePanel(x,top+42,tw,32,{special:on,got:!on,glow:on?8:0,r:10});buttons.push({id:'rtab:'+k,x,y:top+42,w:tw,h:32});textOutline=on?2:0;text(l,x+tw/2,top+58.5,14,on?'#fef3c7':'#94a3b8','center',800);textOutline=0;
     if(badge[k]){ctx.beginPath();ctx.arc(x+tw-6,top+44,8,0,Math.PI*2);ctx.fillStyle='#ef4444';ctx.fill();text(String(badge[k]),x+tw-6,top+44.5,10,'#fff','center',900)}});
   let y=top+88;
   if(rewardTab==='month'){
@@ -1708,7 +1757,7 @@ function drawRewards(){
       claimBtn('ach:'+a.id,GEO.W-94,y+3,78,rh-9,got?'got':done?'ready':'wait');
       y+=rh}
   }
-  button('home',16,bottom-46,GEO.W-32,44,'뒤로',{fill:'#232c5a',sz:15});
+  backBtn(bottom-46);
 }
 function claim(id){
   rollDay();
