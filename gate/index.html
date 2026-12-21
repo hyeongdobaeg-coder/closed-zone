@@ -17,13 +17,14 @@
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:#0d1226}
 body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#wrap{position:fixed;inset:0;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#wrap{position:fixed;inset:0} /* 그림은 화면 끝까지(아이폰 상태 표시줄·홈 막대 밑까지), 버튼·글은 게임이 안전 영역 안에 둠 */
+#sa{position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);visibility:hidden;pointer-events:none}
 #box{width:100%;height:100%;position:relative}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 </style>
 </head>
 <body>
-<div id="wrap"><div id="box"><canvas id="cv" aria-label="레전드콜 게임 화면"></canvas></div></div>
+<div id="sa"></div><div id="wrap"><div id="box"><canvas id="cv" aria-label="레전드콜 게임 화면"></canvas></div></div>
 <script>
 const ASSET_V={"boost_firePot":"3dd73171","enemy_bomber_walk8":"444cae5a","card_ogreBrute":"c1db161a","enemy_shield_walk":"b4792378","enemy_archer_walk8":"0fb1f04f","card_shadowAssassin":"595cf063","enemy_yeti":"dec5f371","unit_hammer":"f7890fcb","unit_elfArcher_attack8":"c095f6e9","boost_moonArrow":"d8afb40f","bg_shop":"22d10a19","enemy_fireDemon_walk8":"3c7832ac","card_venomArch":"23f99984","icon_gem":"a8044b62","card_crossbow":"495efbec","enemy_yeti_walk8":"843ca21d","enemy_runner":"f061d8db","unit_longbow_attack8":"800319b6","card_longbow":"e98392fe","boost_spikes":"0f78b5a1","enemy_bogTroll":"325622c0","boost_frenzy":"472168af","card_slinger":"f86b4953","charm_lootPouch":"b1387f98","boost_warDrum":"9516663c","enemy_grunt":"47f89fb8","unit_urga":"10443119","unit_wolf_attack8":"62bb7d9f","unit_berserk":"dfd13c01","spell_chainLightning":"61888203","ui_row_frame":"8266c1ab","unit_axe_attack8":"b77d7b99","enemy_swampHag":"8e5a64a8","unit_moonPriestess_attack8":"08a0c63f","card_wolfRider":"859bbf8b","unit_miner":"38c2ff6f","enemy_fireDemon":"10315d55","charm_shieldBanner":"bc2e37b6","spell_mineCollapse":"7fae5887","spell_lastStand":"c98e34c2","boost_ironTusk":"81e77b64","unit_seril":"630992d9","unit_warden":"4c8bfad2","unit_legendRuneGiant_attack8":"bdac0d77","card_wolf":"543c0faa","spell_bloodRage":"07bb8cad","card_warChief":"b6311c59","unit_slinger":"4156f221","unit_cannoneer_attack8":"93e6d16d","enemy_iceElemental_walk8":"070b9376","icon_ticket_race":"d32a33c6","card_bladeDancer":"f207936e","unit_warChief":"d6923708","unit_legendRuneGiant":"9f385ec2","card_rapid":"5bdf224d","unit_thornDruid":"c7072497","icon_attend":"89a1a407","fx_circle_orc":"fe73c978","card_runeSmith":"a33ab217","unit_shaman":"842e7937","enemy_boneSpider":"8f75300e","enemy_grunt_walk8":"d6deb106","spell_bloodFeast":"711a355a","unit_wolfRider":"b6dbd206","card_moonPriestess":"71aa9be6","unit_treant_attack8":"8040df12","unit_steamTank_attack8":"52ec51ac","bg_lose":"36c78b52","card_legendMoonDragon":"91f5f04d","enemy_necro":"4eefc778","unit_bordan_attack8":"5600d264","unit_hammer_attack8":"590b34d3","card_steamTank":"10bdfec9","enemy_frostWolf_walk8":"36fb4621","card_partBoarCrown":"f5b085c1","card_flamer":"6f32a65f","icon_shard":"3e3682b9","icon_mission":"6771e457","enemy_deathRider":"64e9ba98","race_dwarf":"768f06e8","boost_warCry":"b6e8ad1c","unit_runePriest_attack8":"6e646d61","enemy_lavaSalamander_walk8":"54c4c69d","unit_miner_attack8":"4442e2a1","unit_gyroPilot_attack8":"47ab1890","card_bordan":"042b0ea4","enemy_skelKnight_walk8":"51efd3c8","unit_venomArch":"c0d213cc","enemy_cursedArmor_walk8":"01db1a7c","enemy_ogreChief":"150013fd","spell_fireArrow":"9f3247d6","enemy_shield":"22d47a47","card_sealOrc":"f08e6af3","card_axe":"fd021319","enemy_skelKnight":"c8f200be","unit_legendBoar":"deaf83dc","unit_crossbow_attack":"4161b328","boost_warPaint":"0e72f743","card_partGiantHammer":"c8a0d477","unit_unicornKnight_attack8":"10948ff5","enemy_bomber_walk":"b145572b","enemy_runner_walk":"9ceefee3","unit_goblinBomber_attack8":"4cf31dce","card_partDragonEye":"c3aa7837","card_unicornKnight":"57742793","unit_spiderRider_attack8":"05a8aaa7","unit_spiderRider":"a7164ec3","fx_ult_orc":"e28d059d","enemy_golem":"7c54568a","boost_scope":"d60b5e74","spell_warHorn":"5044eec6","icon_rewards":"767a9842","bg_battle_castle":"2f5274a3","unit_thornDruid_attack8":"5365adbf","unit_ogreBrute_attack8":"d3b61441","icon_bag":"2ae36cd1","unit_frostMage":"806e65ab","unit_unicornKnight":"0b52a64d","spell_powderKeg":"a911c6f0","emblem_elf":"f49a3915","unit_axe":"c24b6310","ult_cutin_elf":"e6fb9aea","unit_boarRider_attack8":"811a35ca","enemy_ogreChief_walk8":"bab51038","ui_btn_menu":"8fe8cfa5","bg_bag":"70767b2f","charm_forgeEmber":"d7a1568e","card_sealDwarf":"62fbcd59","card_thornDruid":"23646ef1","spell_arrowRain":"13834094","bg_battle":"88dc6a71","spell_thunderAxe":"828d2fe9","enemy_grunt_walk":"3dd69191","boost_rune":"1d2b9e67","unit_crossbow":"1e89da58","card_cannoneer":"d287f69e","charm_luckyCoin":"cc367dc5","card_frostMage":"ecc2e0fd","bg_title_bottom":"659db76a","card_troll":"2fd44b5e","card_shaman":"0413404d","enemy_bat":"fe62c6c4","enemy_bomber":"bd15dca2","unit_hawkRider":"32e7a911","enemy_necro_walk":"8e3785d9","bg_race":"3194c5c7","bg_battle_ice":"209594f1","unit_ironGolem":"b72029cc","unit_treant":"2f24e63d","enemy_runner_walk8":"0a23ce85","unit_bloodDrummer":"29dc3764","card_berserk":"1c773c76","enemy_deathRider_walk8":"dacb7cef","spell_moonShield":"62acf1f2","boost_rageMask":"e2d08bcd","unit_shieldDw_attack8":"0029e95c","unit_steamTank":"74637be5","card_runePriest":"bf93d15e","enemy_brute_walk":"fdabf026","unit_wolf":"32531dfd","enemy_impLord_walk8":"0d0ca716","unit_crossbow_attack8":"f99670d9","enemy_obsidianTurtle_walk8":"3e318ed6","spell_sacrifice":"a265c5e2","ui_btn_main":"9edcbcc8","map_4":"bede81c1","unit_troll":"d50f7e23","card_partDragonWing":"f99688e6","enemy_archer":"02db5abf","unit_bearRider":"e112b8e9","spell_exposeWeak":"73da872b","unit_longbow":"bdee5b45","spell_quake":"fab615c6","spell_frostStorm":"d25d1614","icon_energy":"8d574b05","card_legendRuneGiant":"5b84ce67","enemy_boss":"a715f444","card_bloodDrummer":"6ff5ab3d","enemy_archer_walk":"4c676c7e","map_5":"8dff3cd2","boost_volley":"c89e04ee","enemy_iceElemental":"9383ed49","enemy_bat_walk":"88a08259","unit_bladeDancer":"52b94ce5","unit_flamer":"f1121e20","enemy_frostGiant_walk8":"51fa05bd","map_3":"898f9df6","enemy_brute_walk8":"920de926","unit_shadowAssassin_attack8":"551338c9","ult_cutin_orc":"b84bd4cf","spell_entangle":"fa328421","boost_windBless":"9fcf6328","bg_title":"f1109a92","icon_ticket_a":"a14987e7","unit_elfArcher":"2ffd5233","icon_chest_weekly":"7479e110","unit_legendMoonDragon":"b5d64570","enemy_giantToad_walk8":"648e0af7","unit_javelin_attack8":"8967ff68","fx_circle_elf":"3de4dc9b","unit_bearRider_attack8":"f93ad83e","card_spiderRider":"1bf48e8b","icon_shop":"e5287774","ult_cutin_dwarf":"a3aad6cb","unit_shieldDw_attack":"d01d13fc","unit_troll_attack8":"1016f336","ui_hand_tap":"52ec2266","unit_runeSmith":"ad1ce8a6","card_partGiantCore":"a6a47ca7","emblem_dwarf":"c6d97222","card_boarRider":"15b1c80d","stage_node":"eb8ddd95","card_orcGrunt":"65dc50f6","enemy_vampireLord_walk8":"0f3b279f","icon_ticket":"c8eaac87","map_2":"4c4892a1","boost_hawkEye":"8bb31e9e","spell_giant":"4da66cea","spell_stoneWall":"16e46be4","unit_cannoneer":"2bb71dc6","charm_warBanner":"e5273448","unit_boarRider":"a9570f2a","unit_ogreBrute":"27f51faf","bg_win":"59fa7725","card_partBoarTusk":"88f77673","unit_orcGrunt":"efc147aa","icon_trophy":"114fccdc","card_warden":"e2ed30ba","spell_cannonVolley":"d21139fc","charm_skullCrown":"da00c3fd","unit_runeSmith_attack8":"ddd28172","map_1":"10e123bc","boost_gearUp":"e653ee69","bg_battle_volcano":"da95518f","unit_hawkRider_attack8":"b73e92e2","enemy_bogTroll_walk8":"edd207ec","charm_veinMap":"f4aa2477","enemy_hydra_walk8":"0f8c1dae","spell_bloodBlade":"b9277caf","enemy_impLord":"763e7927","unit_warChief_attack8":"bb3b5ccc","boost_mithrilArmor":"3df921b3","charm_moonCharm":"bf8fc618","enemy_graveWarden_walk8":"ec71eb2e","unit_warden_attack8":"36c59893","spell_fearDrum":"2c73780d","fx_circle_dwarf":"2405ce38","unit_moonPriestess":"95a63b5d","unit_rapid_attack8":"fd5dff6c","boost_starQuiver":"52e4629c","enemy_boneSpider_walk8":"736cb1c3","charm_starTear":"21bf9c5b","unit_urga_attack8":"05849dd7","unit_slinger_attack8":"e5e81d4b","unit_orcGrunt_attack":"1f0073a0","card_miner":"41b9c56e","enemy_hydra":"d70a0350","fx_explosion":"bd8924e2","fx_ult_elf":"503a9def","unit_berserk_attack8":"c960b150","unit_elfArcher_attack":"b7eadccf","charm_hawkFeather":"f6292dae","bg_rewards":"ab814116","card_seril":"a2672bed","pack":"33544dae","boost_hide":"bc41d717","card_treant":"4e23bc61","card_bearRider":"c09e3456","charm_beerKeg":"469b7e62","bg_battle_swamp":"b6322929","boost_leafCloak":"6098e60f","enemy_swampHag_walk8":"f0e953e8","enemy_obsidianTurtle":"83b9b6b0","race_orc":"5df28f4f","spell_starfall":"cf1df3d3","card_javelin":"79ef0975","unit_orcGrunt_attack8":"18ab2692","unit_flamer_attack8":"2149c13c","race_elf":"fb6e7821","enemy_lavaSalamander":"ce9635ad","unit_rapid":"d5a60a64","card_hammer":"cec7fcfa","boost_silverString":"a66e5015","charm_bloodTotem":"68863f6c","card_urga":"62084b60","unit_shieldDw":"25c1249e","spell_timeFreeze":"7ae5cf7d","unit_goblinBomber":"0b2387d4","unit_runePriest":"d2be783e","unit_venomArch_attack8":"8adf44f4","unit_seril_attack8":"b38b7670","charm_lifeSeed":"4f68e9e5","enemy_giantToad":"f249f6c3","card_elfArcher":"c2395b6f","card_shieldDw":"8e5c6d17","boost_steel":"d5c34db9","enemy_graveWarden":"51a5401d","card_partBoarHeart":"fc8994ab","unit_shadowAssassin":"362f97ae","enemy_frostWolf":"19936eef","card_goblinBomber":"06566170","stage_node_boss":"8223dc33","unit_shaman_attack8":"a2136bb5","fx_icebreak":"dbdee378","card_hawkRider":"ac29804e","card_legendBoar":"95b46a4f","unit_bloodDrummer_attack8":"3c38fc63","unit_gyroPilot":"0a12ad66","boost_runeShield":"be542444","card_sealElf":"843d585c","unit_bladeDancer_attack8":"8a01e515","unit_legendMoonDragon_attack8":"5a6bf96d","card_partGiantHelm":"d9f1ddc5","spell_earthBless":"f2f12f1e","enemy_bat_walk8":"f0682c64","fx_ult_dwarf":"36fceb50","enemy_vampireLord":"06e42c59","card_partDragonClaw":"b9573ae0","enemy_frostGiant":"4eeb3112","charm_guardRune":"7bdbc90d","unit_wolfRider_attack8":"583a8017","emblem_orc":"ba5999c5","card_back":"bd9b6d60","enemy_cursedArmor":"7d6b54f8","charm_windPlume":"c5d7adfe","card_ironGolem":"d26260a0","unit_legendBoar_attack8":"ea939343","enemy_brute":"66cb7595","unit_javelin":"2e33340f","enemy_necro_walk8":"393b1846","card_gyroPilot":"d7427b74","unit_ironGolem_attack8":"ed3fb9e4","boost_venom":"a4384249","unit_bordan":"9a5742b0","unit_frostMage_attack8":"e9d151f6","enemy_shield_walk8":"3c574829","fx_lightning":"c8e83cbb"},AUDIO_V={"bgm/bgm_boss":"7a743b8b","bgm/bgm_title":"5d12568d","bgm/bgm_menu":"32a65bfe","bgm/bgm_lose":"32acfe6c","bgm/bgm_win":"1177841e","bgm/bgm_battle":"d9b77a6e","sfx/spell_cast":"ae802bfc","sfx/lightning":"967a1f77","sfx/level_up":"f4b33d2b","sfx/hit_melee":"4a79377e","sfx/heal":"be2d2c5e","sfx/coin_gem":"6f1aa953","sfx/button_tap":"57cbe50c","sfx/freeze":"16569658","sfx/wave_start":"384b9822","sfx/enemy_die":"ce1aec57","sfx/ride":"051ab1c1","sfx/card_draw":"bb7402f8","sfx/boss_roar":"a4ea7f69","sfx/gate_hit":"e8cffcea","sfx/explosion":"4e3cbea5","sfx/hit_arrow":"7511a046","sfx/card_place":"1e3c22b2","sfx/pack_open":"4c94c705","voice/vo_race_dwarf":"be9f8222","voice/vo_hero_bordan":"51106b01","voice/vo_legend_legendRuneGiant":"92814d6e","voice/vo_ult_elf":"1ea152df","voice/vo_win":"0d2bf6c7","voice/vo_race_orc":"7ff6cd3e","voice/vo_hero_urga":"62192d44","voice/vo_title":"48c9446a","voice/vo_hero_seril":"af154ef2","voice/vo_legend_legendBoar":"31137ab6","voice/vo_legend_legendMoonDragon":"5584a772","voice/vo_legend_summon":"f62b9b4e","voice/vo_boss_appear":"44cdb095","voice/vo_race_elf":"b6e42755","voice/vo_ult_dwarf":"d23ad328","voice/vo_lose":"6b1ec737","voice/vo_ult_orc":"c2ad81a9","voice/vo_wave_start":"4d6412b1"}; // 그림·소리 지문(앱 빌드가 넣음)
 
@@ -1152,7 +1153,7 @@ const FONT='-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",s
 const F=(sz,w=600)=>`${w} ${sz}px ${FONT}`;
 const C={bg:'#0d1226',field1:'#111836',field2:'#1c2550',cell:'#212a52',line:'#ff4d6d',ink:'#f1f5ff',mute:'#9aa6cc',mana:'#3b82f6',panel:'#161d3b',gold:'#facc15'};
 
-let view={s:1,ox:0,oy:0,w:360,h:640,lh:640,dpr:1};
+let view={s:1,ox:0,oy:0,w:360,h:640,lh:640,dpr:1,pt:0,it:0,ib:0};
 let screen='splash',paused=false,showRules=false,speed=1;
 let G=null,sel=null,drag=null,info=null,moveFrom=null,upress=null,toast=null,buttons=[],fx=[],banner=null,shake=0,leakFlash=0;
 let best={wins:0,bestWave:0,plays:0,byRace:{}};
@@ -1169,8 +1170,9 @@ function resize(){
   const w=box.clientWidth||360,h=box.clientHeight||640;
   const dpr=Math.min(window.devicePixelRatio||1,3);
   cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
-  const s=Math.min(w/GEO.W,h/DESIGN_H);
-  view={s,dpr,w,h,ox:(w-GEO.W*s)/2,lh:h/s,oy:0};
+  let it=0,ib=0,il=0,ir=0;try{const e=document.getElementById('sa');if(e&&window.getComputedStyle){const q=getComputedStyle(e);it=parseFloat(q.paddingTop)||0;ib=parseFloat(q.paddingBottom)||0;il=parseFloat(q.paddingLeft)||0;ir=parseFloat(q.paddingRight)||0}}catch(e){} // 아이폰 안전 영역(상태 표시줄·홈 막대)
+  const sw=Math.max(200,w-il-ir),sh=Math.max(300,h-it-ib),s=Math.min(sw/GEO.W,sh/DESIGN_H);
+  view={s,dpr,w,h,ox:il+(sw-GEO.W*s)/2,lh:sh/s,oy:0,pt:it,it:it/s,ib:ib/s}; // pt: 위쪽 안전 영역(화면 픽셀), it·ib: 위·아래 안전 영역(논리 좌표) — 배경만 그 밑까지 칠함
   view.oy=view.lh-DESIGN_H; // 손패는 아래에 붙이고 남는 높이는 위쪽(안개 지역)으로
 }
 
@@ -1406,7 +1408,7 @@ function raceTabs(y){
     textOutline=on?2:0;text(r.name,cx,y+18,14,on?'#fef3c7':'#94a3b8','center',800);textOutline=0});
 }
 // 메뉴 화면 배경: bg_bag / bg_shop / bg_rewards 그림이 있으면 깔고 어둡게 덮음
-function drawScreenBg(name,dim){const im=art(name);const X=-view.ox/view.s,Y=-view.oy,W=view.w/view.s,H=view.lh;ctx.fillStyle=C.bg;ctx.fillRect(X,Y,W,H);if(!im)return false;drawCover(im,X,Y,W,H);ctx.fillStyle=`rgba(13,18,38,${dim})`;ctx.fillRect(X,Y,W,H);return true}
+function drawScreenBg(name,dim){const im=art(name);const X=-view.ox/view.s,Y=-view.oy-view.it,W=view.w/view.s,H=view.lh+view.it+view.ib;ctx.fillStyle=C.bg;ctx.fillRect(X,Y,W,H);if(!im)return false;drawCover(im,X,Y,W,H);ctx.fillStyle=`rgba(13,18,38,${dim})`;ctx.fillRect(X,Y,W,H);return true}
 function drawMenuBg(){drawScreenBg({bag:'bg_bag',shop:'bg_shop',rewards:'bg_rewards'}[screen]||'',screen==='bag'?0.84:0.7)}
 function iconAt(name,x,y,size){const im=art(name);if(!im)return false;drawFit(im,x,y,size);return true}
 
@@ -1484,7 +1486,7 @@ function drawBigCard(card,x,y,cw,ch,miss){
 function drawCardView(){
   const V=cardView,[key,g0]=V.id.split(':'),miss=g0==='-',grade=miss?'D':g0,card={key,grade,kind:kindOf(key)},d=cardDef(card),gc=GRADES[grade];
   const X=-view.ox/view.s,Y=-view.oy,W=view.w/view.s,H=view.lh;
-  ctx.fillStyle='rgba(5,8,20,.86)';ctx.fillRect(X,Y,W,H);buttons.push({id:'cvBlock',x:X,y:Y,w:W,h:H});
+  ctx.fillStyle='rgba(5,8,20,.86)';ctx.fillRect(X,Y-view.it,W,H+view.it+view.ib);buttons.push({id:'cvBlock',x:X,y:Y,w:W,h:H});
   V.t=(V.t||0)+1/60;const pop=Math.min(1,V.t/0.18),sc=0.9+0.1*(1-Math.pow(1-pop,3));
   // 아래부터: 닫기 → 능력 글 → 남은 높이를 카드가 꽉 채움
   const pw=GEO.W-32,lines=[];for(const l of cardDetail(card))for(const w of wrap(l,pw-28,13,600))lines.push(w);
@@ -1802,7 +1804,7 @@ function startAd(){
 function drawAd(dt){
   ad.t-=dt;
   buttons=[];
-  ctx.fillStyle='rgba(5,8,20,.92)';ctx.fillRect(-view.ox/view.s,-view.oy,view.w/view.s,view.lh);
+  ctx.fillStyle='rgba(5,8,20,.92)';ctx.fillRect(-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib);
   const cy=-view.oy+view.lh/2;
   rr(30,cy-110,GEO.W-60,200,16);ctx.fillStyle='#1e2650';ctx.fill();
   text('광고 자리',GEO.W/2,cy-62,22,C.ink,'center',800);
@@ -1894,7 +1896,7 @@ function drawPackFx(P,dt){
 function drawPack(dt){
   const P=packOpen,n=P.out.length,top=-view.oy,H=view.lh;
   buttons=[];
-  ctx.fillStyle='rgba(5,8,20,.88)';ctx.fillRect(-view.ox/view.s,top,view.w/view.s,H);
+  ctx.fillStyle='rgba(5,8,20,.88)';ctx.fillRect(-view.ox/view.s,top-view.it,view.w/view.s,H+view.it+view.ib);
   const pw=170,ph=210,pTop=top+H*0.5-40,col=P.any?'#7c3aed':RACES[P.race].color;
   const label='카드 봉지',sub=(P.any?'랜덤 종족':RACES[P.race].name)+` · ${n}장`;
   if(P.torn<0&&!P.noPouch){
@@ -1983,7 +1985,7 @@ function drawFlip(card,r,p,opt){
 // 경기 중 3장 중 1장 고르기 창
 function drawPick(dt){
   buttons=[];
-  ctx.fillStyle='rgba(5,8,20,.78)';ctx.fillRect(-view.ox/view.s,-view.oy,view.w/view.s,view.lh);
+  ctx.fillStyle='rgba(5,8,20,.78)';ctx.fillRect(-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib);
   const rv=pickReveal,o=rv?rv.cards:(G.offer||[]),cw=100,ch=134,gap=10,x0=(GEO.W-(cw*3+gap*2))/2,y=HUD_H+70;
   const rect=i=>({x:x0+i*(cw+gap),y:y-(rv&&rv.chosen===i?10:0),w:cw,h:ch});
   if(!rv&&pickOpenT<0.95){
@@ -2030,12 +2032,12 @@ function tryOpenPick(manual){
 
 // ---------- 그리기 ----------
 function drawBackground(){
-  ctx.fillStyle=C.bg;ctx.fillRect(-view.ox/view.s,-view.oy,view.w/view.s,view.lh);
+  ctx.fillStyle=C.bg;ctx.fillRect(-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib);
   const top=-view.oy+HUD_H;
   const TTL=screen==='title'||screen==='splash',RG=G&&!TTL?stageInfo(G.stage).R:null,bg=art(TTL?'bg_title':RG&&art(RG.bg)?RG.bg:'bg_battle')||art('bg_battle');
-  if(bg&&TTL){const X=-view.ox/view.s,Y=-view.oy,W=view.w/view.s,H=screen==='splash'?view.lh:FY(GEO.LINE_Y)+view.oy+40;ctx.save();ctx.beginPath();ctx.rect(X,Y,W,H);ctx.clip();drawCover(bg,X,Y,W,H,screen!=='splash');ctx.restore()} // 그림을 화면 위부터 꽉 채움: 첫 화면은 전체, 시작 화면은 버튼 마당 위까지
+  if(bg&&TTL){const X=-view.ox/view.s,Y=-view.oy-view.it,W=view.w/view.s,H=(screen==='splash'?view.lh+view.ib:FY(GEO.LINE_Y)+view.oy+40)+view.it;ctx.save();ctx.beginPath();ctx.rect(X,Y,W,H);ctx.clip();drawCover(bg,X,Y,W,H,screen!=='splash');ctx.restore()} // 그림을 화면 위부터 꽉 채움: 첫 화면은 전체, 시작 화면은 버튼 마당 위까지
   else if(bg){ // 전투: 성문이 맨 위에 보이게 논리 좌표에 고정(성벽이 캐릭터 칸 위쪽), 맨 위 HUD 뒤까지 그림
-    const vw=view.w/view.s,dw=Math.max(GEO.W,vw),dh=BG_DH*dw/GEO.W,y0=FY(bgY(0))-(dh-BG_DH)*BG_F_WALL,y1=-view.oy;
+    const vw=view.w/view.s,dw=Math.max(GEO.W,vw),dh=BG_DH*dw/GEO.W,y0=FY(bgY(0))-(dh-BG_DH)*BG_F_WALL,y1=-view.oy-view.it;
     ctx.save();ctx.beginPath();ctx.rect(-view.ox/view.s,y1,vw,FY(GEO.LINE_Y)-y1);ctx.clip();ctx.drawImage(bg,GEO.W/2-dw/2,y0,dw,dh);ctx.restore()}
   else{const g=ctx.createLinearGradient(0,HUD_H,0,FY(GEO.LINE_Y));g.addColorStop(0,RG?RG.f1:C.field1);g.addColorStop(1,RG?RG.f2:C.field2);
   ctx.fillStyle=g;ctx.fillRect(0,HUD_H,GEO.W,GEO.LINE_Y);}
@@ -2830,8 +2832,8 @@ function drawDrag(){
 
 function drawOverlay(title,lines,btns,closeId){
   buttons=[]; // 뒤쪽 버튼은 막음
-  ctx.fillStyle='rgba(5,8,20,.72)';ctx.fillRect(-view.ox/view.s,-view.oy,view.w/view.s,view.lh);
-  if(closeId)button(closeId,-view.ox/view.s,-view.oy,view.w/view.s,view.lh,'',{fill:'rgba(0,0,0,0)'}); // 창 바깥을 누르면 닫힘
+  ctx.fillStyle='rgba(5,8,20,.72)';ctx.fillRect(-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib);
+  if(closeId)button(closeId,-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib,'',{fill:'rgba(0,0,0,0)'}); // 창 바깥을 누르면 닫힘
   const w=310,lh=20,bodyLines=[];for(const l of lines)bodyLines.push(...(typeof l==='string'?wrap(l,w-36,13).map(t=>({t})):[l]));
   const full=70+bodyLines.length*lh+btns.length*54+10,maxH=view.lh-20,h=Math.min(full,maxH),scroll=full>maxH; // 화면보다 길면 글만 위아래로 밀어서 보고, 버튼은 늘 아래에
   const x=(GEO.W-w)/2,y=-view.oy+Math.max(10,(view.lh-h)/2);
@@ -2904,7 +2906,7 @@ function ruleIcon(k,cx,cy,s){
 }
 function drawRules(){
   buttons=[];
-  ctx.fillStyle='rgba(5,8,20,.78)';ctx.fillRect(-view.ox/view.s,-view.oy,view.w/view.s,view.lh);
+  ctx.fillStyle='rgba(5,8,20,.78)';ctx.fillRect(-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib);
   hitArea('closeRules',-view.ox/view.s,-view.oy,view.w/view.s,view.lh);
   const w=GEO.W-20,x=10,h=view.lh-24,y=-view.oy+12;
   ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=18;rr(x,y,w,h,16);ctx.fillStyle='#120e0a';ctx.fill();ctx.restore();
@@ -3017,7 +3019,7 @@ function drawTapHand(x,y,t){
 function drawSplash(dt){
   splashT+=dt;drawBackground();
   const X=-view.ox/view.s,W=view.w/view.s,Y=-view.oy,B=Y+view.lh; // 화면 맨 위·맨 아래(논리 좌표)
-  {const g=ctx.createLinearGradient(0,B-230,0,B);g.addColorStop(0,'rgba(8,10,24,0)');g.addColorStop(0.45,'rgba(8,10,24,.6)');g.addColorStop(1,'rgba(8,10,24,.88)');ctx.fillStyle=g;ctx.fillRect(X,B-230,W,230)} // 아래쪽 어둡게: 글이 잘 보이게
+  {const g=ctx.createLinearGradient(0,B-230,0,B);g.addColorStop(0,'rgba(8,10,24,0)');g.addColorStop(0.45,'rgba(8,10,24,.6)');g.addColorStop(1,'rgba(8,10,24,.88)');ctx.fillStyle=g;ctx.fillRect(X,B-230,W,230+view.ib)} // 아래쪽 어둡게: 글이 잘 보이게
   {const ty=Math.max(HUD_H+88,Y+view.lh*0.2);const g=ctx.createLinearGradient(0,ty-60,0,ty+80);g.addColorStop(0,'rgba(13,18,38,0)');g.addColorStop(.5,'rgba(13,18,38,.35)');g.addColorStop(1,'rgba(13,18,38,0)');ctx.fillStyle=g;ctx.fillRect(X,ty-60,W,140);
    drawLogo(GEO.W/2,ty);text('세 종족 카드 디펜스',GEO.W/2,ty+42,14,'#fde68a','center',700)}
   const a=0.35+0.65*(0.5+0.5*Math.sin(splashT*3.2)),cy=B-78;
@@ -3041,11 +3043,11 @@ function drawTitle(){
   text('세 종족 카드 디펜스',GEO.W/2,TY+42,14,'#fde68a','center',700);
   {const wl=`승리 기록: ${RACE_ORDER.map(k=>`${RACES[k].name} ${best.byRace?.[k]?.wins||0}`).join(' · ')}`;ctx.save();ctx.font='600 13px sans-serif';const ww=ctx.measureText(wl).width+24;ctx.fillStyle='rgba(10,12,30,0.55)';rr(GEO.W/2-ww/2,TY+57,ww,22,11);ctx.fill();ctx.restore();text(wl,GEO.W/2,TY+68,13,'#e8e4ff','center',600);}
   gemText(GEO.W-14,-view.oy+22);
-  button('soundIn',GEO.W-62,-view.oy+44,48,30,'소리',{r:8,sz:12,fill:'rgba(35,44,90,.85)'});
+  button('soundIn',GEO.W-(soundOff()?74:62),-view.oy+44,soundOff()?60:48,30,soundOff()?'소리 끔':'소리',{r:8,sz:12,fill:soundOff()?'rgba(90,30,50,.85)':'rgba(35,44,90,.85)'});
   {ctx.font=F(14,800);const e=energyTick(save,Date.now()),nx=energyNext(save,Date.now());drawBolt(22,-view.oy+22,18);text(`${e.n}/${ENERGY.MAX}`,34,-view.oy+22,15,'#fde047','left',800);if(nx)text(`다음 번개 ${mmss(nx)}`,34+ctx.measureText(`${e.n}/${ENERGY.MAX}`).width+10,-view.oy+22,11,C.mute,'left',600)}
   const top=handTop();
   ctx.fillStyle=C.bg;ctx.fillRect(0,top+6,GEO.W,view.lh);
-  {const im=art('bg_title_bottom');if(im){const X=-view.ox/view.s,W=view.w/view.s,y0=top+6,H=(-view.oy+view.lh)-y0;ctx.save();ctx.beginPath();ctx.rect(X,y0,W,H);ctx.clip();drawCover(im,X,y0,W,H);
+  {const im=art('bg_title_bottom');if(im){const X=-view.ox/view.s,W=view.w/view.s,y0=top+6,H=(-view.oy+view.lh+view.ib)-y0;ctx.save();ctx.beginPath();ctx.rect(X,y0,W,H);ctx.clip();drawCover(im,X,y0,W,H);
     ctx.fillStyle='rgba(8,10,24,.3)';ctx.fillRect(X,y0,W,H);ctx.restore();
     const g=ctx.createLinearGradient(0,y0-24,0,y0+44);g.addColorStop(0,'rgba(13,18,38,0)');g.addColorStop(.35,'rgba(13,18,38,.9)');g.addColorStop(1,'rgba(13,18,38,0)');ctx.fillStyle=g;ctx.fillRect(X,y0-24,W,68)}} // 위 그림과 이음새를 부드럽게
   button('start',10,top+12,GEO.W-20,60,'게임 시작',{fill:'#4338ca',sz:skinOk('main')?21:19,skin:'main'});
@@ -3147,7 +3149,7 @@ function drawStages(){
 function raceHero(k){return Object.keys(RACES[k].deck).find(isHero)}
 function drawRaceSelect(){
   if(!drawScreenBg('bg_race',0.62)){drawBackground();
-  ctx.fillStyle='rgba(13,18,38,.82)';ctx.fillRect(-view.ox/view.s,-view.oy,view.w/view.s,view.lh);}
+  ctx.fillStyle='rgba(13,18,38,.82)';ctx.fillRect(-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib);}
   const y0=-view.oy+8,bottom=-view.oy+view.lh-8,tt=performance.now()/1000;
   {const S=stageInfo(curStage);button('openStages',14,y0,GEO.W-28,40,'',{r:10,fill:'#4338ca',stroke:'#a5b4fc'});
     text(`${S.full}${S.boss?' · 보스':S.mid?' · '+ENEMIES[S.midKey].name:''}`,28,y0+14,15,S.boss||S.mid?'#fca5a5':C.ink,'left',800);
@@ -3192,7 +3194,7 @@ function drawRaceSelect(){
 // 종족 자세히: 고유 능력, 상성, 카드 목록, 덱 등급
 function drawRaceInfo(k){
   const r=RACES[k],X=-view.ox/view.s,Y=-view.oy,W=view.w/view.s,H=view.lh;
-  ctx.fillStyle='rgba(5,8,20,.88)';ctx.fillRect(X,Y,W,H);buttons.push({id:'raceInfoBlock',x:X,y:Y,w:W,h:H});
+  ctx.fillStyle='rgba(5,8,20,.88)';ctx.fillRect(X,Y-view.it,W,H+view.it+view.ib);buttons.push({id:'raceInfoBlock',x:X,y:Y,w:W,h:H});
   const pw=GEO.W-28,lines=[],add=(t,c)=>{for(const l of wrap(t,pw-28,12,600))lines.push([l,c])};
   add(r.style,'#f1f5ff');add(`고유 능력: ${r.passive}`,C.gold);
   if(r.aff)add(`상성: ${r.aff.strong}에게 강함(+${Math.round(CONFIG.AFFINITY*100)}%) · ${r.aff.weak}에게 약함(-${Math.round(CONFIG.AFFINITY*100)}%)`,'#fca5a5');
@@ -3260,8 +3262,13 @@ function finish(){
 const SND={ctx:null,gain:{},bgm:null,bgmName:'',buf:{},loading:{},last:{},voiceUntil:0,titleVoiced:false};
 const SFX_GAP={hit_arrow:0.07,hit_melee:0.08,enemy_die:0.07,explosion:0.12,gate_hit:0.15,button_tap:0.05,heal:0.3,lightning:0.2,card_draw:0.08};
 function soundSet(){return save&&save.sound||{bgm:0.5,sfx:0.8,voice:0.9}}
+function soundOff(){return!!(save&&save.sound&&save.sound.off)} // 모든 소리 끄기: 게임이 아이폰 소리를 아예 안 잡아서 다른 앱(PIP 방송) 소리가 그대로 나옴
+try{if(typeof navigator!=='undefined'&&navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){} // 아이폰 사파리: 게임 소리를 켜도 다른 앱 소리를 멈추지 않고 섞음
+function setSoundOff(off){const v=save.sound=save.sound||{bgm:0.5,sfx:0.8,voice:0.9};v.off=!!off;storeSave();
+  if(off){try{if(SND.pool)for(const p of SND.pool){p.el.dataset.inUse='';p.el.pause()}}catch(e){}SND.bgm=null;SND.bgmName=null;try{if(SND.ctx&&SND.ctx.state==='running')SND.ctx.suspend()}catch(e){}}
+  else{audioUnlock();sfx('button_tap')}}
 function audioUnlock(){
-  if(typeof window==='undefined'||!(window.AudioContext||window.webkitAudioContext))return;
+  if(typeof window==='undefined'||!(window.AudioContext||window.webkitAudioContext)||soundOff())return;
   if(!SND.ctx){try{const A=window.AudioContext||window.webkitAudioContext;SND.ctx=new A();for(const k of ['bgm','sfx','voice']){const g=SND.ctx.createGain();g.connect(SND.ctx.destination);SND.gain[k]=g}applyVolumes()}catch(e){SND.ctx=null;return}}
   if(SND.ctx.state==='suspended'||SND.ctx.state==='interrupted')SND.ctx.resume();
   // 아이폰은 탭할 때 한 번 재생해 둔 오디오만 나중에 다시 틀 수 있음 → 배경음용 두 개를 첫 탭에 미리 열어 두고 계속 다시 씀
@@ -3278,18 +3285,18 @@ function loadBuf(path){
 }
 function playBuf(path,bus,vol){const b=SND.buf[path];if(!b)return false;const s=SND.ctx.createBufferSource(),g=SND.ctx.createGain();s.buffer=b;g.gain.value=vol??1;s.connect(g);g.connect(SND.gain[bus]);s.start();return b.duration}
 function sfx(name,vol){
-  if(!SND.ctx||soundSet().sfx<=0)return;const t=SND.ctx.currentTime;if(t-(SND.last[name]||-9)<(SFX_GAP[name]||0.04))return;SND.last[name]=t;
+  if(!SND.ctx||soundOff()||soundSet().sfx<=0)return;const t=SND.ctx.currentTime;if(t-(SND.last[name]||-9)<(SFX_GAP[name]||0.04))return;SND.last[name]=t;
   const p='sfx/'+name;if(SND.buf[p])playBuf(p,'sfx',vol);else loadBuf(p);
 }
 function voice(name){
-  if(!SND.ctx||soundSet().voice<=0)return;const p='voice/'+name;
+  if(!SND.ctx||soundOff()||soundSet().voice<=0)return;const p='voice/'+name;
   const go=()=>{const d=playBuf(p,'voice',1);if(d){SND.voiceUntil=SND.ctx.currentTime+d;duckBgm(d)}};
   if(SND.buf[p])go();else{const pr=loadBuf(p);if(pr)pr.then(b=>{if(b)go()})}
 }
 function duckBgm(d){if(!SND.bgm)return;const g=SND.bgm.g.gain,t=SND.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0.45,t+0.15);g.setValueAtTime(0.45,t+d);g.linearRampToValueAtTime(1,t+d+0.6)}
 // 배경음: <audio>로 흘려 받아(가볍게) Web Audio 소리 크기로 조절. once는 한 번만(승리·패배)
 function bgm(name,once){
-  if(!SND.ctx||!SND.pool||SND.bgmName===name)return;SND.bgmName=name;
+  if(!SND.ctx||soundOff()||!SND.pool||SND.bgmName===name)return;SND.bgmName=name;
   const t=SND.ctx.currentTime,old=SND.bgm;
   if(old){old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+0.8);const oel=old.el;oel.dataset.inUse='';setTimeout(()=>{try{if(!oel.dataset.inUse)oel.pause()}catch(e){}},900)}
   SND.bgm=null;if(!name||!SND.pool)return;
@@ -3299,7 +3306,7 @@ function bgm(name,once){
 }
 // 지금 화면에 맞는 배경음
 function bgmForScreen(){
-  if(!SND.ctx)return;
+  if(!SND.ctx||soundOff())return;
   if(screen==='play'&&G){if(G.phase==='won'||G.phase==='lost')return;bgm(G.enemies.some(e=>ENEMIES[e.type].boss&&!e.dead)?'bgm_boss':'bgm_battle');return}
   bgm(screen==='title'?'bgm_title':'bgm_menu');
 }
@@ -3324,11 +3331,14 @@ function eventSounds(e){
 // 소리 설정 창
 let soundOpen=false;
 function drawSoundSettings(){
-  buttons=[];const top=-view.oy,H=view.lh,w=GEO.W-40,h=424,x=20,y=top+H/2-h/2,v=soundSet();
-  ctx.fillStyle='rgba(5,8,20,.8)';ctx.fillRect(-view.ox/view.s,top,view.w/view.s,H);
+  buttons=[];const top=-view.oy,H=view.lh,w=GEO.W-40,h=484,x=20,y=top+H/2-h/2,v=soundSet(),off=soundOff();
+  ctx.fillStyle='rgba(5,8,20,.8)';ctx.fillRect(-view.ox/view.s,top-view.it,view.w/view.s,H+view.it+view.ib);
   rr(x,y,w,h,16);ctx.fillStyle='#161d3b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#a5b4fc';ctx.stroke();
   text('소리 설정',GEO.W/2,y+30,20,C.ink,'center',800);
-  [['bgm','배경음'],['sfx','효과음'],['voice','음성']].forEach(([k,l],i)=>{const ry=y+66+i*62;
+  {const ry=y+56;button('soundAll',x+14,ry,w-28,44,off?'모든 소리 꺼짐 · 눌러서 켜기':'모든 소리 켜짐 · 눌러서 끄기',{r:10,sz:14,fill:off?'#3f1d2e':'#14532d',color:off?'#fecaca':'#bbf7d0'});
+   text(off?'게임 소리가 다른 앱 소리(방송·음악)를 막지 않아요':'끄면 방송·음악을 들으면서 할 수 있어요',GEO.W/2,ry+56,11,C.mute,'center',600)}
+  if(off){ctx.save();ctx.globalAlpha=0.45}
+  [['bgm','배경음'],['sfx','효과음'],['voice','음성']].forEach(([k,l],i)=>{const ry=y+126+i*62;
     text(l,x+18,ry+18,15,C.ink,'left',800);
     button('vol-:'+k,x+82,ry,36,36,'-',{r:8,sz:18,fill:'#232c5a'});
     bar(x+124,ry+14,w-124-130,8,v[k],v[k]>0?'#60a5fa':'#475569','rgba(0,0,0,.4)');
@@ -3336,9 +3346,10 @@ function drawSoundSettings(){
     button('vol+:'+k,x+w-100,ry,36,36,'+',{r:8,sz:18,fill:'#232c5a'});
     button('mute:'+k,x+w-58,ry,44,36,v[k]>0?'끄기':'켜기',{r:8,sz:12,fill:v[k]>0?'#3f1d2e':'#1e3a5f'});
   });
-  {const ry=y+66+3*62;text('효과',x+18,ry+18,15,C.ink,'left',800);
+  if(off)ctx.restore();
+  {const ry=y+126+3*62;text('효과',x+18,ry+18,15,C.ink,'left',800);
    button('fxToggle',x+82,ry,w-96,36,fxLow()?'가볍게 (폰이 느릴 때)':'화려하게',{r:8,sz:13,fill:fxLow()?'#232c5a':'#4338ca'})}
-  {const ry=y+66+4*62;text('피해 숫자',x+18,ry+18,14,C.ink,'left',800);
+  {const ry=y+126+4*62;text('피해 숫자',x+18,ry+18,14,C.ink,'left',800);
    button('dmgToggle',x+96,ry,w-110,36,dmgOn()?'보이기':'숨기기',{r:8,sz:13,fill:dmgOn()?'#4338ca':'#232c5a'})}
   text('소리는 첫 터치 뒤부터 나요',GEO.W/2,y+h-62,11,C.mute,'center',600);
   button('soundClose',GEO.W/2-70,y+h-48,140,38,'닫기',{fill:'#4338ca',sz:15});
@@ -3357,7 +3368,7 @@ function render(dt){
   buttons=[];
   ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
   let sx=0;if(shake>0){shake=Math.max(0,shake-dt);sx=(Math.random()-.5)*8*shake/0.5}
-  ctx.translate(view.ox+sx*view.s,view.oy*view.s);ctx.scale(view.s,view.s);
+  ctx.translate(view.ox+sx*view.s,view.oy*view.s+view.pt);ctx.scale(view.s,view.s);
   leakFlash=Math.max(0,leakFlash-dt);
   if(screen==='splash'){drawSplash(dt);return}
   if(screen==='title'){drawTitle();if(showRules)drawRules();if(soundOpen)drawSoundSettings();drawToast(dt);return}
@@ -3370,7 +3381,7 @@ function render(dt){
   if(G.phase==='won'||G.phase==='lost'){
     finish();
     const win=G.phase==='won',m=Math.floor(G.t/60),s=Math.floor(G.t%60);
-    {const im=art(win?'bg_win':'bg_lose');if(im){ctx.save();ctx.globalAlpha=Math.min(1,(G.endT=(G.endT||0)+dt)*2);drawCover(im,-view.ox/view.s,-view.oy,view.w/view.s,view.lh);ctx.restore()}}
+    {const im=art(win?'bg_win':'bg_lose');if(im){ctx.save();ctx.globalAlpha=Math.min(1,(G.endT=(G.endT||0)+dt)*2);drawCover(im,-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib);ctx.restore()}}
     const nx=G.stage+1,nxWhy=win&&G.stage<STAGE_COUNT?stageLock(nx):'x';
     const box=drawOverlay(win?'승리!':'패배',[
       {t:win?`${G.race.name}로 ${stageInfo(G.stage).full}을 막아냈어요.`:`${G.race.name}, ${stageInfo(G.stage).full} 웨이브 ${G.wave}에서 무너졌어요.`,sz:15,w:700,color:win?C.gold:'#fda4af'},
@@ -3398,7 +3409,7 @@ function render(dt){
 }
 function drawEnergyNeed(){
   buttons=[];const top=-view.oy,H=view.lh,cy=top+H/2,w=GEO.W-40,h=230,x=20,y=cy-h/2;
-  ctx.fillStyle='rgba(5,8,20,.8)';ctx.fillRect(-view.ox/view.s,top,view.w/view.s,H);
+  ctx.fillStyle='rgba(5,8,20,.8)';ctx.fillRect(-view.ox/view.s,top-view.it,view.w/view.s,H+view.it+view.ib);
   rr(x,y,w,h,16);ctx.fillStyle='#161d3b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#facc15';ctx.stroke();
   drawBolt(GEO.W/2,y+34,30);
   text('번개가 부족해요',GEO.W/2,y+68,20,C.ink,'center',800);
@@ -3429,7 +3440,7 @@ function buyAskFor(id){
 function drawBuyAsk(){
   const A=buyAsk;buttons=[];
   const X=-view.ox/view.s,Y=-view.oy,W=view.w/view.s,H=view.lh;
-  ctx.fillStyle='rgba(5,8,20,.8)';ctx.fillRect(X,Y,W,H);buttons.push({id:'buyNo',x:X,y:Y,w:W,h:H});
+  ctx.fillStyle='rgba(5,8,20,.8)';ctx.fillRect(X,Y-view.it,W,H+view.it+view.ib);buttons.push({id:'buyNo',x:X,y:Y,w:W,h:H});
   A.t=(A.t||0)+1/60;const pop=Math.min(1,A.t/0.16),sc=0.92+0.08*(1-Math.pow(1-pop,3));
   const w=GEO.W-40,hasArt=!!(A.card||A.pack||A.icon||A.grade),h=hasArt?384:254,x=20,y=Y+(H-h)/2,cx=GEO.W/2;
   ctx.save();ctx.translate(cx,y+h/2);ctx.scale(sc,sc);ctx.translate(-cx,-(y+h/2));
@@ -3465,7 +3476,7 @@ function drawToast(dt){if(buyAsk)drawBuyAsk();
 }
 
 // ---------- 터치 ----------
-function toLogical(ev){const r=cv.getBoundingClientRect(),kx=r.width?view.w/r.width:1,ky=r.height?view.h/r.height:1;return{x:((ev.clientX-r.left)*kx-view.ox)/view.s,y:(ev.clientY-r.top)*ky/view.s-view.oy}} // 화면에 실제로 보이는 캔버스 크기로 맞춰 계산(아이폰 앱에서 크기가 늦게 바뀌어 터치가 아래로 밀리던 문제)
+function toLogical(ev){const r=cv.getBoundingClientRect(),kx=r.width?view.w/r.width:1,ky=r.height?view.h/r.height:1;return{x:((ev.clientX-r.left)*kx-view.ox)/view.s,y:((ev.clientY-r.top)*ky-view.pt)/view.s-view.oy}} // 화면에 실제로 보이는 캔버스 크기로 맞춰 계산(아이폰 앱에서 크기가 늦게 바뀌어 터치가 아래로 밀리던 문제)
 function hitButton(p){
   // 뽑기 버튼은 둘레를 넉넉히: 오른쪽 끝까지, 위 6, 아래는 카드 바로 위까지
   if(screen==='play'&&G&&!pickOpen&&!paused&&!showRules&&!soundOpen){const b=buttons.find(b=>b.id==='draw');if(b&&!buttons.some(o=>o!==b&&p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h)){const cy=cardRects()[0].y-7;if(p.x>=b.x-14&&p.x<=GEO.W&&p.y>=b.y-6&&p.y<=Math.max(b.y+b.h,cy))return'draw'}}
@@ -3474,7 +3485,7 @@ function onButton(id){const g0=save?save.gems:0;onButton0(id);if(save&&save.gems
 function onButton0(id){
   if(buyAsk){if(id==='buyYes'){const q=buyAsk.id;buyAsk=null;buyGo=true;try{onButton0(q)}finally{buyGo=false}}else if(id==='buyNo')buyAsk=null;return} // 살까요? 창이 떠 있으면 확인·취소만
   if(!buyGo&&/^(g1|g10|r1|r10|buyEnergy|sb:|sc:|tk:|xgem:)/.test(id)){const q=buyAskFor(id);if(q&&q.ok){sfx('button_tap',0.6);buyAsk={...q,id};return}} // 살 수 있을 때만 한 번 더 묻고, 모자라면 바로 안내
-  if(soundOpen){if(id==='soundClose')soundOpen=false;else if(/^(vol[-+]|mute):/.test(id))soundButton(id);else if(id==='fxToggle'){save.fxLow=!save.fxLow;storeSave();if(fxLow())amb.length=0}else if(id==='dmgToggle'){save.dmgOff=!save.dmgOff;storeSave()}return}
+  if(soundOpen){if(id==='soundClose')soundOpen=false;else if(id==='soundAll')setSoundOff(!soundOff());else if(/^(vol[-+]|mute):/.test(id)){if(!soundOff())soundButton(id)}else if(id==='fxToggle'){save.fxLow=!save.fxLow;storeSave();if(fxLow())amb.length=0}else if(id==='dmgToggle'){save.dmgOff=!save.dmgOff;storeSave()}return}
   if(!/^(pick|pickDone|pickSkip|packTap)/.test(id))sfx('button_tap',0.6);
   if(id==='soundIn'){soundOpen=true;return}
   if(id.startsWith('devpack:')){if(GEMS.DEV_FREE)devPack=+id.slice(8);return}
