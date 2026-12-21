@@ -3409,7 +3409,54 @@ function drawEnergyNeed(){
   button('buyEnergyPlay',x+16,y+136,w-32,44,`◆ ${ENERGY.BUY_GEMS}로 채우고 바로 시작`,{fill:'#854d0e',sz:15});
   button('closeEnergy',x+16,y+186,w-32,34,'나중에 할게요',{fill:'#232c5a',sz:13});
 }
-function drawToast(dt){
+// 살 때 한 번 더 묻기(실수로 누르는 것 막기): 무엇을, 얼마에 — 확인/취소
+let buyAsk=null,buyGo=false;
+function buyAskFor(id){
+  const rn=RACES[metaRace].name,gem=n=>({cur:'gems',cost:n,ok:save.gems>=n});
+  if(id==='g1')return{title:`${rn} 카드 1장 뽑기`,sub:`${rn} 카드만 나와요`,...gem(GACHA.ONE),pack:1,race:metaRace};
+  if(id==='g10')return{title:`${rn} 카드 10장 뽑기`,sub:'S·A가 나올 기회 10번',...gem(GACHA.TEN),pack:10,race:metaRace};
+  if(id==='r1')return{title:'랜덤 종족 카드 1장 뽑기',sub:'세 종족 중 아무거나',...gem(GACHA.ANY_ONE),pack:1};
+  if(id==='r10')return{title:'랜덤 종족 카드 10장 뽑기',sub:'세 종족 섞어서',...gem(GACHA.ANY_TEN),pack:10};
+  if(id==='buyEnergy'){const e=energyTick(save,Date.now());return{title:`번개 ${ENERGY.BUY_AMOUNT}개 채우기`,sub:`지금 ${e.n}/${ENERGY.MAX} · 한 판에 ${ENERGY.PER_GAME}개`,...gem(ENERGY.BUY_GEMS),icon:'icon_energy'}}
+  if(id.startsWith('xgem:'))return{title:'카드 1장 더 받기',sub:'고른 카드에 1장 더 손에 넣어요',...gem(CONFIG.EXTRA_PICK_GEMS),icon:'icon_gem'};
+  if(id.startsWith('tk:')){const k=id.slice(3),nm=({ticket:'뽑기권',raceTicket:rn+' 뽑기권',aTicket:rn+' A등급 이상 확정권'})[k];return{title:`${nm} 1장 쓰기`,sub:`가진 ${nm} ${save.tickets[k]||0}장`,cur:'ticket',cost:1,ok:(save.tickets[k]||0)>0,icon:RW_ICON[k]}}
+  if(id.startsWith('sb:')){const [,mode,g]=id.split(':'),price=SHARD_SHOP[mode==='any'?'ANY':'RACE'][g],u=shardUseful(save,mode==='any'?RACE_ORDER:[metaRace],g);
+    return{title:`${mode==='any'?'랜덤 종족':rn} ${g}등급 카드 1장`,sub:mode==='any'?'종족·카드 모두 무작위':'카드는 무작위',cur:'shards',cost:price,ok:save.shards>=price&&u.n>0,grade:g}}
+  if(id.startsWith('sc:')){const [,key,g]=id.split(':'),price=shardPrice(save,'card',metaRace,key,g),o=ownedGrade(save,metaRace,key);
+    return{title:`${defOf(key).name} ${g}등급`,sub:o?`가진 등급 ${o} → ${g}`:`새 카드 ${g}등급`,cur:'shards',cost:price,ok:price!=null&&save.shards>=price,grade:g,card:{key,grade:g,kind:kindOf(key)}}}
+  return null;
+}
+function drawBuyAsk(){
+  const A=buyAsk;buttons=[];
+  const X=-view.ox/view.s,Y=-view.oy,W=view.w/view.s,H=view.lh;
+  ctx.fillStyle='rgba(5,8,20,.8)';ctx.fillRect(X,Y,W,H);buttons.push({id:'buyNo',x:X,y:Y,w:W,h:H});
+  A.t=(A.t||0)+1/60;const pop=Math.min(1,A.t/0.16),sc=0.92+0.08*(1-Math.pow(1-pop,3));
+  const w=GEO.W-40,hasArt=!!(A.card||A.pack||A.icon||A.grade),h=hasArt?384:254,x=20,y=Y+(H-h)/2,cx=GEO.W/2;
+  ctx.save();ctx.translate(cx,y+h/2);ctx.scale(sc,sc);ctx.translate(-cx,-(y+h/2));
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=18;rr(x,y,w,h,16);ctx.fillStyle='#120e0a';ctx.fill();ctx.restore();
+  gamePanel(x,y,w,h,{special:true,r:16});buttons.push({id:'buyNoop',x,y,w,h});
+  {const tw=170,tx=cx-tw/2;ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=10;rr(tx,y+10,tw,30,15);const g=ctx.createLinearGradient(0,y+10,0,y+40);g.addColorStop(0,'#f59e0b');g.addColorStop(1,'#92400e');ctx.fillStyle=g;ctx.fill();ctx.restore();
+   rr(tx,y+10,tw,30,15);ctx.lineWidth=2;ctx.strokeStyle='#fde68a';ctx.stroke();textOutline=3;text(A.cur==='ticket'?'쓸까요?':'살까요?',cx,y+26,17,'#fffbeb','center',900);textOutline=0}
+  let ay=y+54;
+  if(hasArt){const ah=150;
+    if(A.card){const ch=ah,cw=Math.round(ch/1.335);drawBigCard(A.card,cx-cw/2,ay,cw,ch,false)}
+    else if(A.pack){drawPackArt(cx,ay+ah/2,ah*0.86,A.pack,A.race||null)}
+    else if(A.icon){ctx.save();ctx.shadowColor='#fde047';ctx.shadowBlur=16;iconAt(A.icon,cx,ay+ah/2,110);ctx.restore()}
+    else if(A.grade){const G0=GRADES[A.grade];ctx.save();ctx.shadowColor=G0.color;ctx.shadowBlur=20;const cb=art('card_back');if(cb)drawFit(cb,cx,ay+ah/2,ah);else{rr(cx-50,ay,100,ah,10);ctx.fillStyle='#6d28d9';ctx.fill()}ctx.restore();gradeBadge(cx+38,ay+22,16,A.grade)}
+    ay+=ah+12}
+  textOutline=3;fitText(A.title,cx,ay+10,18,w-30,'#fef3c7',900);textOutline=0;
+  fitText(A.sub,cx,ay+34,12,w-30,'#d6d3d1',600);
+  // 값
+  {const by=ay+62;if(A.cur==='ticket')text('보석은 안 들어요',cx,by,13,'#86efac','center',800);else if(A.cur==='gems')priceTag(cx,by,A.cost,A.ok,26);else shardTag(cx,by,A.cost,A.ok,24);
+   const have=A.cur==='gems'?`가진 보석 ${save.gems.toLocaleString()}`:A.cur==='shards'?`가진 조각 ${save.shards}`:'';if(have)text(have,cx,by+24,11,A.ok?'#a8a29e':'#fca5a5','center',700)}
+  ctx.restore();
+  // 버튼: 취소 / 확인
+  const by=y+h-58,bw=(w-36)/2;
+  gamePanel(x+12,by,bw,46,{got:true,r:12});buttons.push({id:'buyNo',x:x+12,y:by,w:bw,h:46});text('취소',x+12+bw/2,by+24,16,'#cbd5e1','center',800);
+  {const bx=x+24+bw;if(skinOk('main'))button('buyYes',bx,by,bw,46,'',{skin:'main'});else{gamePanel(bx,by,bw,46,{special:true,r:12});buttons.push({id:'buyYes',x:bx,y:by,w:bw,h:46})}
+   textOutline=3;text(A.cur==='ticket'?'쓰기':'사기',bx+bw/2,by+24,17,'#fff','center',900);textOutline=0}
+}
+function drawToast(dt){if(buyAsk)drawBuyAsk();
   if(!toast)return;toast.t+=dt;if(toast.t>1.8){toast=null;return}
   const y=screen==='play'?FY(GEO.GRID_Y)-26:-view.oy+view.lh-80;
   ctx.globalAlpha=Math.min(1,(1.8-toast.t)*3);ctx.font=F(14,700);const w=Math.min(GEO.W-20,ctx.measureText(toast.msg).width+32);
@@ -3425,6 +3472,8 @@ function hitButton(p){
 const onCard=screen==='play'&&G&&!pickOpen&&cardRects().some((r,i)=>G.hand[i]&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y-6&&p.y<=r.y+r.h);for(const m of [0,8])for(let i=buttons.length-1;i>=0;i--){const b=buttons[i];if(m&&(b.w>=GEO.W-4||onCard))continue;if(p.x>=b.x-m&&p.x<=b.x+b.w+m&&p.y>=b.y-m&&p.y<=b.y+b.h+m)return b.id}return null} // 손가락이 버튼 가장자리를 살짝 벗어나도 눌리게
 function onButton(id){const g0=save?save.gems:0;onButton0(id);if(save&&save.gems>g0)sfx('coin_gem')}
 function onButton0(id){
+  if(buyAsk){if(id==='buyYes'){const q=buyAsk.id;buyAsk=null;buyGo=true;try{onButton0(q)}finally{buyGo=false}}else if(id==='buyNo')buyAsk=null;return} // 살까요? 창이 떠 있으면 확인·취소만
+  if(!buyGo&&/^(g1|g10|r1|r10|buyEnergy|sb:|sc:|tk:|xgem:)/.test(id)){const q=buyAskFor(id);if(q&&q.ok){sfx('button_tap',0.6);buyAsk={...q,id};return}} // 살 수 있을 때만 한 번 더 묻고, 모자라면 바로 안내
   if(soundOpen){if(id==='soundClose')soundOpen=false;else if(/^(vol[-+]|mute):/.test(id))soundButton(id);else if(id==='fxToggle'){save.fxLow=!save.fxLow;storeSave();if(fxLow())amb.length=0}else if(id==='dmgToggle'){save.dmgOff=!save.dmgOff;storeSave()}return}
   if(!/^(pick|pickDone|pickSkip|packTap)/.test(id))sfx('button_tap',0.6);
   if(id==='soundIn'){soundOpen=true;return}
