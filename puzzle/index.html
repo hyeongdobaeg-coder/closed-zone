@@ -156,6 +156,13 @@ button.b{background:linear-gradient(#69b4ff,var(--blue));box-shadow:inset 0 3px 
 @keyframes tapb{50%{transform:scale(1.07);opacity:.75}}
 body.tapwait #start,body.tapwait #gear{visibility:hidden}
 #tap.off{display:none}
+/* 첫 화면: 포스터 그림이 배경 (제목·리본·소녀가 그림에 들어 있어요) */
+#home{background:#f6c4e4 url(poster.webp) center top/cover no-repeat}
+#home .logo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+#home .fs,#homeGirl,#home .note{display:none}
+#home .startbtn{bottom:calc(14vh + 20px)}
+#home .gear{left:auto;right:max(14px,4vw);bottom:calc(14vh + 100px)}
+#tap{padding-bottom:max(25vh,env(safe-area-inset-bottom));background:linear-gradient(transparent 60%,rgba(120,40,110,.35))}
 #home .note{position:absolute;right:12px;bottom:max(18px,env(safe-area-inset-bottom));z-index:3;font-size:12px}
 .set{display:grid;gap:10px}
 .set button{width:100%}
@@ -174,7 +181,7 @@ body.tapwait #start,body.tapwait #gear{visibility:hidden}
 .mute{width:100%;min-height:46px;border:3px solid #9cc4ff;border-radius:16px;background:#fff;font-family:Jua;font-size:18px;color:var(--navy);cursor:pointer}
 .mute.on{background:#ffe1e1;border-color:#ff9c9c;color:#b3261e}
 .vol.off label{opacity:.45}
-#tap .tm{position:absolute;bottom:max(7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-family:Jua,"Noto Sans KR",sans-serif;font-size:16px;color:#fff;background:#0007;border:2px solid #fff8;border-radius:99px;padding:8px 18px;cursor:pointer;white-space:nowrap}
+#tap .tm{position:absolute;bottom:max(13vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-family:Jua,"Noto Sans KR",sans-serif;font-size:16px;color:#fff;background:#0007;border:2px solid #fff8;border-radius:99px;padding:8px 18px;cursor:pointer;white-space:nowrap}
 .box .bigbtn{font-size:22px;min-height:58px}
 body.held #play .wrap,body.held #play .tip{visibility:hidden}
 .starbar{display:flex;align-items:center;gap:10px;background:linear-gradient(#2f5fc9,var(--navy));border:3px solid #9cc4ff;border-radius:99px;padding:3px 14px;color:#fff;font-family:Jua;font-size:17px;box-shadow:0 4px 0 #0003}
@@ -348,6 +355,14 @@ body[data-w=space] #play .goal{border-color:#b394ff;box-shadow:0 4px 0 #6a3fd0}
 #grid{gap:5px}
 #lines{inset:5px}
 .c{border-radius:10px}
+/* 성 도착 화면 (스크립트의 CASTLE_SCENE을 false로 바꾸면 안 나와요) */
+.arrive{position:fixed;inset:0;z-index:60;background:#334 url(bg-castle.webp) center/cover;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:max(24px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));text-align:center}
+.arrive.on{display:flex;animation:arrivein .8s}
+@keyframes arrivein{from{opacity:0}}
+.arrive h2{font-size:clamp(36px,10vw,52px);margin:0}
+.arrive p{margin:8px 0 0;background:rgba(255,255,255,.88);border-radius:16px;padding:6px 14px;font-family:Jua;font-size:17px;color:var(--navy)}
+.arrive img{height:min(30vh,250px);width:auto;margin-top:auto;margin-bottom:12px}
+.arrive button{min-height:52px;padding:0 28px;font-size:22px}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 
 .road{-webkit-mask-image:linear-gradient(transparent 0,#000 34px);mask-image:linear-gradient(transparent 0,#000 34px)}
@@ -397,6 +412,7 @@ body[data-w=space] #play .goal{border-color:#b394ff;box-shadow:0 4px 0 #6a3fd0}
 </section>
 
 <div id="ov"><div class="box" id="box"></div></div>
+<div class="arrive" id="castle"><div><h2 class="pop">성에 도착!</h2><p>자연 맵을 모두 깼어요. 다음은 도시예요!</p></div><img src="g-win.webp" alt=""><button class="g" id="castleGo">▶ 계속</button></div>
 
 <script>
 {
@@ -492,18 +508,28 @@ function girlSVG(t, opt={}) {
   const mark = (k, html) => !has(k) ? '' : (opt.fresh === k ? html.replace('class="it ', 'class="it new ') : html);
   const label = '소녀 캐릭터' + (t ? ' (' + ITEMS.slice(0, t).map(it => it.name).join(', ') + ')' : '');
   return `<svg class="gsvg ${opt.cls||''}" style="${opt.style||''}" viewBox="0 0 520 692" role="img" aria-label="${label}">`
-    + mark('cape', GP.cape) + mark('wand', GP.wand)
-    + `<image href="girl.webp" x="0" y="0" width="520" height="692"/>`
-    + mark('cape', GP.clasp) + mark('crown', GP.crown) + mark('aura', GP.aura) + `</svg>`;
+    + (opt.pose   // 포즈 그림(g-*.webp)일 때는 옷이 안 맞아서 반짝이만 붙여요
+      ? `<image href="g-${opt.pose}.webp" x="0" y="0" width="520" height="692"/>` + mark('aura', GP.aura)
+      : mark('cape', GP.cape) + mark('wand', GP.wand)
+        + `<image href="girl.webp" x="0" y="0" width="520" height="692"/>`
+        + mark('cape', GP.clasp) + mark('crown', GP.crown) + mark('aura', GP.aura)) + `</svg>`;
 }
 function renderHome() { $('homeGirl').innerHTML = girlSVG(tierOf(totalStars()), { cls:'girl' }); }
 let sayT;
-function react(kind, text) {
+// 소녀 포즈: 응원(cheer) 생각(think) 놀람(wow) 시무룩(sad) 졸기(sleep) 윙크(win)
+const POSE = { hop:'cheer', oops:'think' };
+function setBuddy(pose) { const b = $('buddy'); if (b) b.innerHTML = girlSVG(tierOf(totalStars()), pose ? { pose } : {}) + '<span class="say" hidden></span>'; }
+function react(kind, text, pose) {
   const b = $('buddy'); if (!b) return;
+  if (S) S.sleep = false;
+  setBuddy(pose || POSE[kind]);
   b.classList.remove('hop','oops'); void b.offsetWidth; b.classList.add(kind);
   const s = b.querySelector('.say'); s.textContent = text; s.hidden = false;
-  clearTimeout(sayT); sayT = setTimeout(() => s.hidden = true, 1600);
+  clearTimeout(sayT); sayT = setTimeout(() => { s.hidden = true; if (!S || !S.sleep) setBuddy(); }, 1600);
 }
+// 성 도착 화면: 자연 맵 마지막 판을 처음 깨면 한 번 나와요. 빼려면 false로
+const CASTLE_SCENE = true;
+const IDLE_SEC = 12;   // 이만큼(초) 안 만지면 소녀가 고민해요
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 
@@ -662,7 +688,7 @@ musLabel();
 // ---- 상태 ----
 let S, B, timer;
 function startStage(i) {
-  S = { i, board:0, miss:0, lives:LIVES, t0:performance.now(), sec:0, over:false, bonus:0, ad:false };
+  S = { i, board:0, miss:0, lives:LIVES, t0:performance.now(), sec:0, over:false, bonus:0, ad:false, lastT:0, sleep:false };
   show('play');
   $('stName').textContent = STAGES[i].name;
   const w = worldOf(i), tut = w.key === 'tut';
@@ -688,7 +714,7 @@ function startStage(i) {
 function intro() {
   const st = STAGES[S.i];
   S.paused = true;
-  overlay(`${girlSVG(tierOf(totalStars()), { style:'height:130px;margin:-96px auto -6px' })}
+  overlay(`${girlSVG(tierOf(totalStars()), { pose: 'cheer', style:'height:130px;margin:-96px auto -6px' })}
     <h2>${worldOf(S.i).key === 'tut' ? `스테이지 ${S.i+1}` : `${worldOf(S.i).name} ${S.i - worldOf(S.i).from + 1}`}</h2>
     <div class="rule">${worldOf(S.i).key === 'tut' ? `<span class="ti ${S.i===6?'G':S.i===0?'R':'B'}" style="width:34px;height:34px;flex:none"></span>` : ruleIcon(st.newKey)}<span>${(worldOf(S.i).key === 'tut' ? S.i : st.isNew) ? '새 규칙! ' : ''}${st.rule}</span></div>
     <p style="margin:0;font-size:14px">빨리 풀수록 별이 많아요</p><ul class="tcut">${condHTML(st)}</ul>
@@ -703,6 +729,13 @@ function tick() {
   S.sec = (performance.now() - S.t0) / 1000;
   showTime();
   liveStars();
+  if (!S.sleep && !B.cur && S.sec - S.lastT > IDLE_SEC) {
+    S.sleep = true; clearTimeout(sayT); setBuddy('think');
+    const s = $('buddy').querySelector('.say'); s.textContent = '음… 어디부터 이을까?'; s.hidden = false;
+  }
+  const left = STAGES[S.i].tmax - S.sec;
+  if (left > 10) S.warned = false;
+  else if (!S.warned && left > 0) { S.warned = true; react('oops', '10초 남았어!', 'wow'); }
   if (S.sec >= STAGES[S.i].tmax) timeUp();
 }
 function showTime() {
@@ -721,13 +754,13 @@ function keepGoing(msg) {
 }
 // 같은 판을 처음부터 (시간도 처음부터, 그린 줄은 지워요)
 function heartRetry() {
-  hideOv(); S.sec = 0; S.bonus = 0; S.ad = false; S.over = false; S.paused = false; S.board = 0;
+  hideOv(); S.sec = 0; S.bonus = 0; S.ad = false; S.over = false; S.paused = false; S.board = 0; S.lastT = 0;
   loadBoard(); S.t0 = performance.now(); showTime(); hearts(); renderTray();
   $('tip').textContent = '하트를 써서 다시 시작했어요'; react('hop', '다시 해 보자!');
 }
 function timeUp() {
   S.over = true; S.sec = STAGES[S.i].tmax; B.cur = null; mark(); showTime();
-  play('fail'); react('oops', '시간이 다 됐어!');
+  play('fail'); react('oops', '시간이 다 됐어!', 'sad');
   const ti = SHOP.find(x => x.key === 'time'), li = SHOP.find(x => x.key === 'life'), w = wallet();
   const nt = inv.time || 0, nl = inv.life || 0, adLeft = AD_DAY - adToday();
   const lifeHearts = has(2) && S.lives >= 2;   // 판의 하트가 2개 이상이면 그중 1개를 써요
@@ -738,7 +771,7 @@ function timeUp() {
     : w >= li.price ? `<button class="b" id="tHeart">♥ ★${li.price}로 하트 사서 다시 하기</button>` : `<button class="zero" disabled>♥ 하트가 없어요</button>`;
   const timeBtn = nt ? `<button class="g" id="tMore">⏱ 시간 +20초 쓰고 계속 <small>(${nt}개)</small></button>`
     : w >= ti.price ? `<button class="g" id="tMore">⏱ ★${ti.price}로 +20초 사서 계속</button>` : `<button class="zero" disabled>⏱ 시간 아이템이 없어요</button>`;
-  overlay(`<h2>시간이 다 됐어요</h2><p style="margin:0">${fmt(STAGES[S.i].tmax + S.bonus)} 안에 못 풀었어요. 어떻게 할까요?</p>
+  overlay(`<img src="g-sad.webp" alt="" style="display:block;height:140px;margin:-104px auto -6px"><h2>시간이 다 됐어요</h2><p style="margin:0">${fmt(STAGES[S.i].tmax + S.bonus)} 안에 못 풀었어요. 어떻게 할까요?</p>
     <div class="tuopt">${timeBtn}${adBtn}${heartBtn}</div>
     <div class="row"><button class="b" id="home2">◀ 지도로</button></div>`);
   if ($('tMore')) $('tMore').onclick = () => {
@@ -811,6 +844,7 @@ function cellAt(e) {
 }
 board.addEventListener('pointerdown', e => {
   if (!B || S.over || S.paused) return;
+  S.lastT = S.sec; if (S.sleep) { S.sleep = false; $('buddy').querySelector('.say').hidden = true; setBuddy(); }
   const i = cellAt(e); if (i<0) return;
   const t = B.tiles[i];
   if (!B.colors.includes(t)) return;
@@ -894,13 +928,13 @@ function complete() {
 function fail(n) {
   B.cur = null; S.miss++; S.lives--;
   play('fail'); hearts();
-  react('oops', '앗, 파랑이야!');
+  react('oops', '앗, 파랑이야!', 'wow');
   board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
   const el = $('grid').children[n]; el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad');
   setTimeout(mark, 300);
   if (S.lives <= 0) {
     S.over = true;
-    setTimeout(() => overlay(`<h2>목숨을 다 썼어요</h2><p style="margin:0">빨간 줄은 파란 타일을 지나갈 수 없어요.</p>
+    setTimeout(() => overlay(`<img src="g-sad.webp" alt="" style="display:block;height:140px;margin:-104px auto -6px"><h2>목숨을 다 썼어요</h2><p style="margin:0">빨간 줄은 파란 타일을 지나갈 수 없어요.</p>
       <div class="row"><button class="b" id="home2">지도로</button><button id="retry">다시 하기</button></div>`, {retry:()=>startStage(S.i)}), 500);
   } else $('tip').textContent = '파란 타일에 닿았어요! 빨간 줄은 파랑을 피해 가요';
 }
@@ -963,7 +997,7 @@ function useHint() {
   mark();
   const clash = sp.slice(0, upto + 1).some(k => B.tiles[k] !== '+' && Object.entries(B.paths).some(([cc,q]) => cc !== c && q.includes(k)));
   $('tip').textContent = clash ? '힌트 길이 다른 줄과 겹쳐요. 그 줄을 다시 그려 봐요' : `${NAME[c]} 줄은 ${from ? '이어서 ' : ''}점선을 따라가 봐요`;
-  react('hop', '이쪽이야!');
+  react('hop', '음… 이쪽이야!', 'think');
 }
 function quickBuy(key) {
   const it = SHOP.find(x => x.key === key), w = wallet();
@@ -1016,7 +1050,7 @@ function win() {
   S.over = true; clearInterval(timer);
   const st = STAGES[S.i];
   const n = Math.max(1, starsAt(st, S.sec));
-  const before = totalStars();
+  const before = totalStars(), first = !best[S.i];
   best[S.i] = Math.max(best[S.i], n); save();
   const t = tierOf(totalStars()), fresh = t > tierOf(before) ? ITEMS[t-1] : null;
   renderHome();
@@ -1028,9 +1062,15 @@ function win() {
     <div class="bigstars">${[0,1,2].map(k=>`<span class="${k<n?'':'off'}">★</span>`).join('')}</div>
     <div class="ribbon2"><span class="pill">획득 별 <b>${n}/3</b></span></div>
     <ul class="cond"><li style="justify-content:center">걸린 시간 <b style="color:var(--navy);-webkit-text-stroke:0;min-width:0">&nbsp;${fmt(Math.max(0, S.sec))}</b>${S.bonus ? ` <small>(+${S.bonus}초 썼어요)</small>` : ''}</li>${condHTML(st, S.sec)}</ul>${gateMsg}
-    <div class="winbuddy r${n}">${fresh ? `<span class="gotit">✨ 새 아이템! <b>${fresh.name}</b></span>` : ''}${girlSVG(t, { cls:'girlwin', fresh: fresh && fresh.key })}<span class="say">${n === 3 ? '별 3개! 최고야!' : n === 2 ? '좋아! 별 하나만 더!' : '클리어! 다음엔 별 더!'}</span></div>
+    <div class="winbuddy r${n}">${fresh ? `<span class="gotit">✨ 새 아이템! <b>${fresh.name}</b></span>` : ''}${girlSVG(t, fresh ? { cls:'girlwin', fresh: fresh.key } : { cls:'girlwin', pose:'win' })}<span class="say">${n === 3 ? '별 3개! 최고야!' : n === 2 ? '좋아! 별 하나만 더!' : '클리어! 다음엔 별 더!'}</span></div>
     <div class="row btm"><button class="b" id="home2">⌂ 지도로</button>${next?'<button class="g" id="next">▶ 다음 스테이지</button>':'<button class="g" id="retry">↻ 다시 하기</button>'}</div>`,
     { retry:()=>startStage(S.i), next:()=>startStage(S.i+1) }, true);
+  if (CASTLE_SCENE && first && S.i === WORLDS[1].to - 1) {   // 자연 맵 마지막 판을 처음 깼을 때
+    const go = f => () => { hideOv(); $('castle').classList.add('on'); $('castleGo').onclick = () => { $('castle').classList.remove('on'); f(); }; };
+    $('home2').onclick = go(showMap);
+    if ($('next')) $('next').onclick = go(() => startStage(S.i + 1));
+    if ($('retry')) $('retry').onclick = go(() => startStage(S.i));
+  }
   confetti();
 }
 
@@ -1117,7 +1157,8 @@ function openPause() {
   if (!S || S.over) return showMap();
   if (S.paused) return;
   pauseGame(); document.body.classList.add('held');
-  overlay(`<h2>일시정지</h2>
+  overlay(`<img src="g-sleep.webp" alt="" style="display:block;height:130px;margin:-96px auto -6px">
+<h2>일시정지</h2>
     <p style="margin:-6px 0 0;font-family:Jua;font-size:18px;color:var(--wood2)">⏱ ${fmt(S.sec)} 에서 멈췄어요</p>
     <button class="g bigbtn" id="pResume">▶ 계속하기</button>
     ${volHTML()}
