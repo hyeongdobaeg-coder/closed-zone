@@ -2486,7 +2486,7 @@ function drawParticles(){
   parts=parts.filter(q=>q.t<q.life);
 }
 // 투사체 종류: 화살 · 석궁 볼트 · 투창 · 마법탄 · 근접(안 그림)
-const SHOT_KIND={siegeBallista:'bolt',hawkRider:'hawk',longbow:'arrow',gyroPilot:'bolt',goblinBomber:'bomb',slinger:'rock',cannoneer:'ball',spiderRider:'magic',moonPriestess:'magic',thornDruid:'magic',flamer:'magic',elfArcher:'arrow',rapid:'arrow',venomArch:'arrow',crossbow:'bolt',javelin:'javelin',shaman:'magic',frostMage:'magic',urga:'magic',seril:'magic',bordan:'magic'};
+const SHOT_KIND={legendMoonDragon:'breath',siegeBallista:'bolt',hawkRider:'hawk',longbow:'arrow',gyroPilot:'bolt',goblinBomber:'bomb',slinger:'rock',cannoneer:'ball',spiderRider:'magic',moonPriestess:'magic',thornDruid:'magic',flamer:'magic',elfArcher:'arrow',rapid:'arrow',venomArch:'arrow',crossbow:'bolt',javelin:'javelin',shaman:'magic',frostMage:'magic',urga:'magic',seril:'magic',bordan:'magic'};
 const SHOT_TRAIL={elfArcher:'#a7f3d0',rapid:'#6ee7b7',longbow:'#fde68a',hawkRider:'#f5f5f4',crossbow:'#ffffff',gyroPilot:'#7dd3fc'}; // 화살 꼬리 색(캐릭터마다)
 const MAGIC_COL={spiderRider:['#e9d5ff','#22c55e'],moonPriestess:['#ffffff','#c7d2fe'],thornDruid:['#d9f99d','#16a34a'],flamer:['#fef08a','#ea580c'],shaman:['#d9f99d','#a855f7'],frostMage:['#f0f9ff','#38bdf8'],urga:['#fef9c3','#84cc16'],seril:['#faf5ff','#8b5cf6'],bordan:['#fffbeb','#f59e0b'],runePriest:['#fffbeb','#f59e0b']};
 const shotKind=s=>SHOT_KIND[s.src]||(s.ranged?'arrow':'melee');
@@ -2514,8 +2514,8 @@ function drawShot(s){
   if(s._d0==null){s._d0=Math.hypot(s.lx-s.x,s.ly-s.y)||1;s._age=0}
   s._age+=RDT;
   const ang=Math.atan2(s.ly-s.y,s.lx-s.x),dist=Math.hypot(s.lx-s.x,s.ly-s.y),prog=Math.max(0,Math.min(1,1-dist/s._d0));
-  let x=s.x,y=FY(s.y)-14*(1-Math.min(1,s._age/0.12)); // 처음 0.12초는 활·석궁 끝(머리 위)에서 나오는 것처럼
-  const fire=fireOn()&&kind!=='magic';
+  let x=s.x,y=FY(s.y)-14*(1-Math.min(1,s._age/0.12))-(kind==='breath'?40*(1-Math.min(1,s._age/0.25)):0); // 월광룡은 큰 몸의 입에서 나오게 더 위에서 // 처음 0.12초는 활·석궁 끝(머리 위)에서 나오는 것처럼
+  const fire=fireOn()&&kind!=='magic'&&kind!=='breath';
   if(kind==='hawk'){const sd=(s.tid&1)?1:-1,off=Math.sin(Math.PI*prog)*26*sd;x+=Math.cos(ang+Math.PI/2)*off;y+=Math.sin(ang+Math.PI/2)*off-Math.sin(Math.PI*prog)*10}
   else if(kind==='javelin'){const off=Math.sin(Math.PI*prog)*12;x+=Math.cos(ang+Math.PI/2)*off;y+=Math.sin(ang+Math.PI/2)*off}
   else if(kind==='rock'||kind==='bomb'||kind==='ball')y-=Math.sin(Math.PI*prog)*Math.min(kind==='ball'?30:44,s._d0*0.3); // 돌·폭탄·포탄은 높이 포물선으로 던짐
@@ -2525,7 +2525,14 @@ function drawShot(s){
   const tr=s._tr||(s._tr=[]);tr.push(x,y);if(tr.length>16)tr.splice(0,2);
   // 꼬리
   ctx.save();ctx.globalCompositeOperation='lighter';
-  if(kind==='magic'){const [c1,c2]=MAGIC_COL[s.src]||['#fff',s.color];
+  if(kind==='breath'){ // 월광룡: 달빛 숨결(사용자 Dec 22 "달빛 숨결로 바꿔") — 은빛·연보라 빛 줄기 + 달빛 구슬 + 반짝이
+    const n=tr.length/2;ctx.lineCap='round';
+    for(let i=1;i<n;i++){const a=i/n;ctx.globalAlpha=a*0.55;ctx.lineWidth=14*a+2;ctx.strokeStyle='#a5b4fc';ctx.beginPath();ctx.moveTo(tr[i*2-2],tr[i*2-1]);ctx.lineTo(tr[i*2],tr[i*2+1]);ctx.stroke()}
+    for(let i=1;i<n;i++){const a=i/n;ctx.globalAlpha=a*0.9;ctx.lineWidth=5*a+1;ctx.strokeStyle='#f8fafc';ctx.beginPath();ctx.moveTo(tr[i*2-2],tr[i*2-1]);ctx.lineTo(tr[i*2],tr[i*2+1]);ctx.stroke()}
+    ctx.globalAlpha=1;const R=13+Math.sin(s._age*30)*1.5,g=ctx.createRadialGradient(x,y,0,x,y,R*1.6);g.addColorStop(0,'#ffffff');g.addColorStop(0.3,'#e0e7ff');g.addColorStop(0.6,'rgba(165,180,252,.55)');g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R*1.6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+    if(Math.random()<0.6)spawnP(s.x+(Math.random()-.5)*10,s.y-(FY(s.y)-y)+(Math.random()-.5)*10,(Math.random()-.5)*24,(Math.random()-.5)*24,0.45,2.6,Math.random()<.5?'#e0e7ff':'#c4b5fd',{add:true,shape:Math.random()<.4?'star':undefined});
+  }else if(kind==='magic'){const [c1,c2]=MAGIC_COL[s.src]||['#fff',s.color];
     const g=ctx.createRadialGradient(x,y,0,x,y,15);g.addColorStop(0,c1);g.addColorStop(0.35,c2);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fill();
     spawnP(s.x+(Math.random()-.5)*6,s.y+(Math.random()-.5)*6,(Math.random()-.5)*20,(Math.random()-.5)*20,0.35,2.5,c2,{add:true});
@@ -2549,7 +2556,7 @@ function drawShot(s){
     if(s.src==='venomArch'&&Math.random()<0.5)spawnP(s.x,s.y,(Math.random()-.5)*12,(Math.random()-.5)*12,0.4,2,'#4ade80',{add:true});
   }
   ctx.restore();
-  if(kind==='magic')return;
+  if(kind==='magic'||kind==='breath')return;
   if(kind==='hawk'){ctx.save();ctx.translate(x,y);ctx.rotate(hd);ctx.scale(1.35,1.35);drawHawk(Math.sin(s._age*28));ctx.restore();return}
   ctx.save();ctx.translate(x,y);ctx.rotate(kind==='javelin'?ang+Math.cos(Math.PI*prog)*-0.35:hd);ctx.scale(1.45,1.45);
   if(kind==='rock'||kind==='bomb'||kind==='ball'){ctx.restore();ctx.save();ctx.translate(x,y);ctx.rotate(s._age*(kind==='rock'?9:5));
@@ -2586,6 +2593,7 @@ function hitFx(e){
   if(kind==='melee'){fx.push({k:'swoosh',x,y:y-4,ang:-Math.PI/2+(Math.random()-.5)*0.8,t:0,dur:.22,color:e.color||'#fff'});burst(x,y,3,'#fff',90,0.18,1.6,{add:true,shape:'line'})}
   else if(kind==='bomb'||kind==='ball'){fx.push({k:'glow',x,y,r:kind==='bomb'?26:20,t:0,dur:.25,color:'#fb923c'});fx.push({k:'ring',x,y,r0:4,r1:kind==='bomb'?30:22,t:0,dur:.3,color:'#fde047'});burst(x,y,8,'#fb923c',130,0.35,2.6,{add:true});burst(x,y,5,'#57534e',60,0.6,3.2)}
   else if(kind==='rock'){burst(x,y,6,'#a8a29e',90,0.35,2.4);burst(x,y,4,'#fffbeb',120,0.15,1.6,{add:true,shape:'line'});fx.push({k:'ring',x,y,r0:3,r1:14,t:0,dur:.18,color:'#e7e5e4'})}
+  else if(kind==='breath'){fx.push({k:'glow',x,y,r:30,t:0,dur:.3,color:'#a5b4fc'});fx.push({k:'ring',x,y,r0:5,r1:32,t:0,dur:.35,color:'#e0e7ff'});burst(x,y,8,'#e0e7ff',120,0.4,2.6,{add:true});burst(x,y,4,'#f5f3ff',80,0.45,3.5,{shape:'star',add:true})} // 달빛 숨결이 맞은 자리: 은빛 고리와 별가루
   else if(kind==='magic'){const [c1,c2]=MAGIC_COL[e.src]||['#fff',e.color];fx.push({k:'glow',x,y,r:22,t:0,dur:.25,color:c2});fx.push({k:'ring',x,y,r0:4,r1:26,t:0,dur:.3,color:c1});
     burst(x,y,7,c2,110,0.35,2.4,{add:true});if(e.src==='frostMage')burst(x,y,5,'#e0f2fe',90,0.45,3,{shape:'shard',add:true});if(e.src==='seril')burst(x,y,4,'#f5f3ff',80,0.4,3.5,{shape:'star',add:true})}
   else{const tc=e.poison?'#4ade80':SHOT_TRAIL[e.src]||'#fffbeb';burst(x,y,7,'#fffbeb',150,0.2,2,{add:true,shape:'line'});burst(x,y,3,tc,70,0.3,2.2,{add:true});fx.push({k:'glow',x,y,r:13,t:0,dur:.15,color:'#ffffff'});fx.push({k:'ring',x,y,r0:3,r1:15,t:0,dur:.18,color:tc})}
