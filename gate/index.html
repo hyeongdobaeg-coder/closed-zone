@@ -466,6 +466,11 @@ function charmLines(key,grade){const e=charmEff(key,grade),x=v=>'x'+v;
 // 손에 들어온 효과 카드를 빈 효과 칸으로 옮김(칸이 차면 손에 남음)
 function slotCharms(G){if(!G.charms)G.charms=[];for(let i=0;i<G.hand.length;i++){const c=G.hand[i];if(c&&c.kind==='charm'&&G.charms.length<CONFIG.CHARM_SLOTS){G.charms.push(c);G.hand[i]=null;G.events.push({k:'charmSlot',key:c.key,i:G.charms.length-1})}}}
 // 효과 칸의 카드를 마나로 바꿈(버린 더미로)
+// 효과 칸 바꾸기: 손패의 효과 카드를 위 효과 칸에 놓으면 서로 자리를 바꿈(마나 없음). 빈 칸이면 그냥 들어감 (사용자 Dec 22 "내손에꺼 가져 가면 바꿀수 있게 효과만")
+function swapCharm(G,hi,si){const c=G.hand[hi];if(!c||c.kind!=='charm'||G.phase==='won'||G.phase==='lost')return{ok:false,msg:'효과 카드만 효과 칸에 놓을 수 있어요'};
+  if(!G.charms)G.charms=[];if(si<0||si>=CONFIG.CHARM_SLOTS)return{ok:false};
+  const o=G.charms[si];if(o){G.charms[si]=c;G.hand[hi]=o}else{G.charms.push(c);G.hand[hi]=null}
+  G.events.push({k:'charmSlot',key:c.key,i:o?si:G.charms.length-1});G.stats.charmSwaps=(G.stats.charmSwaps||0)+1;return{ok:true,swap:!!o}}
 function slotToMana(G,i){const c=(G.charms||[])[i];if(!c||G.phase==='won'||G.phase==='lost')return{ok:false};G.charms.splice(i,1);G.discard.push(c);G.mana=Math.min(CONFIG.MANA_MAX,G.mana+CHARM_MANA);G.events.push({k:'sealMana',n:CHARM_MANA});slotCharms(G);return{ok:true}}
 function handCharms(G){const o={rate:1,atk:1,melee:1,ranged:1,hp:1,mana:1,range:1,spell:1,taken:1,front:1,killMana:0,regen:0,n:0};
   for(const c of [...(G.charms||[]),...(G.hand||[])])if(c&&c.kind==='charm'){const e=charmEff(c.key,c.grade);o.n++;for(const k of CHARM_MULS)if(e[k])o[k]*=e[k];if(e.guard)o.taken*=1-e.guard;if(e.front)o.front*=1-e.front;if(e.killMana)o.killMana+=e.killMana;if(e.regen)o.regen+=e.regen}
@@ -1262,6 +1267,7 @@ function newGame(raceKey){
   best.plays++;saveBest();
 }
 function say(msg){toast={msg,t:0}}
+const UNIT_HOLD=0.25; // 놓인 캐릭터를 꾹 눌러 옮기기 시작하는 시간(초). 0.4 → 0.25 (사용자 Dec 22 "누르고 있는 시간이 기네 조금 줄여")
 
 // ---------- 저장(보석·가방·덱·임무) ----------
 let devPack=null,stageRegion=0,energyNeed=false,packOpen=null,packDrag=null,pickOpenT=9,pickReveal=null,curStage=1,bagView='cards',save=null,pickOpen=false,autoArmed=true,metaRace=RACE_ORDER[0],gachaResult=null,shardResult='',cardView=null,raceInfo=null,listScroll=0,listMax=0,listArea=null,ovArea=null,listDrag=null,ad=null;
@@ -2819,8 +2825,10 @@ function drawBanner(dt){if(fx.some(f=>f.k==='cutin'&&f.t<f.dur))return; // 궁�
 
 // 효과 칸: 필드 왼쪽 위에 3칸. 누르면 효과를 보고 마나로 바꿀 수 있음
 let slotSel=null;
+const CHS={w:40,h:52,gap:5,x0:8};
+function charmSlotAt(x,y){const y0=-view.oy+HUD_H+6;if(y<y0-10||y>y0+CHS.h+12)return -1;for(let i=0;i<CONFIG.CHARM_SLOTS;i++){const sx=CHS.x0+i*(CHS.w+CHS.gap);if(x>=sx-3&&x<=sx+CHS.w+3)return i}return -1}
 function drawCharmSlots(){
-  const n=CONFIG.CHARM_SLOTS,w=40,h=52,gap=5,x0=8,y0=-view.oy+HUD_H+6,list=G.charms||[];
+  const n=CONFIG.CHARM_SLOTS,w=CHS.w,h=CHS.h,gap=CHS.gap,x0=CHS.x0,y0=-view.oy+HUD_H+6,list=G.charms||[];
   rr(x0-4,y0-4,n*(w+gap)-gap+8,h+8,10);ctx.fillStyle='rgba(8,10,24,.55)';ctx.fill();
   for(let i=0;i<n;i++){const x=x0+i*(w+gap),c=list[i];
     if(!c){rr(x,y0,w,h,7);ctx.setLineDash([4,3]);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(167,243,208,.45)';ctx.stroke();ctx.setLineDash([]);text('효과',x+w/2,y0+h/2,9,'rgba(167,243,208,.55)','center',700);continue}
@@ -2860,6 +2868,7 @@ function drawPhaseBar(){
 function drawDrag(){
   if(!drag||!(drag.moved||drag.lp))return;const c=G.hand[drag.i];if(!c)return;
   {const j=handSlotAt(drag.x,drag.y);if(j>=0&&j!==drag.i){const r=cardRects()[j];rr(r.x-2,r.y-2,r.w+4,r.h+4,12);ctx.lineWidth=3;ctx.strokeStyle='#93c5fd';ctx.stroke()}} // 손패 다른 칸 위면 자리 바꾸기 표시
+  if(c.kind==='charm'){const y0=-view.oy+HUD_H+6;for(let i=0;i<CONFIG.CHARM_SLOTS;i++){const sx=CHS.x0+i*(CHS.w+CHS.gap),on=charmSlotAt(drag.x,drag.y)===i;rr(sx-2,y0-2,CHS.w+4,CHS.h+4,9);ctx.lineWidth=on?3:1.5;ctx.strokeStyle=on?'#fde047':'rgba(253,224,71,.5)';ctx.stroke()}} // 효과 카드를 끌면 효과 칸이 빛나고, 놓을 칸은 더 밝게
   const w=62,h=78;ctx.save();ctx.globalAlpha=drag.y<=FY(GEO.LINE_Y)+40?0.82:1;ctx.translate(drag.x-w/2,drag.y-h/2); // 카드 가운데가 손가락 바로 밑(위로 띄우지 않음). 칸 위에선 살짝 비쳐서 놓을 칸이 보이게
   drawCard(c,{x:0,y:0,w,h},{selected:true});ctx.restore();
   const cell=cellFromPoint(drag.x,drag.y);
@@ -2914,7 +2923,7 @@ function rulesSections(){
       `영웅(마법사): 종족마다 한 명, 몇 초마다 기술을 저절로 써요. 빈 칸에만 놓아요.`,
       `주문: 칸 없이 바로 써요. 전체 공격, 얼림, 회복 같은 효과가 나고, 범위 주문은 누른 곳에 떨어져요.`,
       `특수 장비(대검·화살촉·도끼): 내면 그 판 내내 내 캐릭터 전체가 강해져요.`,
-      `효과 카드: 뽑으면 화면 위 효과 칸(${CONFIG.CHARM_SLOTS}칸)에 들어가 그 판 내내 효과가 나요. 효과 칸을 누르면 마나 ${CHARM_MANA}로 바꿀 수 있어요.`,
+      `효과 카드: 뽑으면 화면 위 효과 칸(${CONFIG.CHARM_SLOTS}칸)에 들어가 그 판 내내 효과가 나요. 효과 칸을 누르면 마나 ${CHARM_MANA}로 바꿀 수 있어요. 손의 효과 카드를 효과 칸에 끌어 놓으면 마나 없이 서로 자리를 바꿔요.`,
       `전설 소환: 전설 부위 카드 3장을 모두 손에 들고 영웅이 나와 있으면 전설을 불러요.`]},
     {icon:'ult',title:'궁극기',items:[
       `마나가 ${CONFIG.MANA_MAX}으로 꽉 차고 적이 있으면 궁극기 버튼이 떠요. 마나를 전부 써서 적 전체에 큰 피해를 줘요(보스는 덜 맞아요).`]},
@@ -3018,7 +3027,7 @@ function rulesLines(){
     '· 주문 카드는 칸 없이 바로 써요. 필드를 누르면 전체 공격, 적 공격력·방어력 반감, 얼림, 회복 같은 효과가 나고, 범위 주문은 누른 곳에 떨어져요.',
     `· 스테이지는 지역 ${REGIONS.length}곳 × 20단계 = ${STAGE_COUNT}개예요(${REGIONS.map(r=>r.name).join(' → ')}). 앞 단계를 깨면 다음이 열리고, 20단계마다 지역 보스가 나와요. 캐릭터를 눌러 능력치를 볼 수 있어요.`,
     `· 궁극기: 마나가 ${CONFIG.MANA_MAX}으로 꽉 차고 적이 있으면 마나 막대 자리에 궁극기 버튼이 떠요. 마나를 전부 써서 화면의 적 전체에 큰 피해를 줘요(보스는 ${Math.round(CONFIG.ULT_BOSS*100)}%). 오크 대지 분쇄, 엘프 별빛 화살비, 드워프 룬 대포격.`,
-    `· 효과 카드는 뽑으면 화면 왼쪽 위 효과 칸(${CONFIG.CHARM_SLOTS}칸)에 저절로 들어가 그 판 내내 내 캐릭터 전체에 효과가 나요. 칸이 차면 손에 남고, 손에 든 동안에도 효과가 나요. 효과 칸을 누르면 마나 ${CHARM_MANA}로 바꿀 수 있어요.`,
+    `· 효과 카드는 뽑으면 화면 왼쪽 위 효과 칸(${CONFIG.CHARM_SLOTS}칸)에 저절로 들어가 그 판 내내 내 캐릭터 전체에 효과가 나요. 칸이 차면 손에 남고, 손에 든 동안에도 효과가 나요. 효과 칸을 누르면 마나 ${CHARM_MANA}로 바꿀 수 있어요. 손의 효과 카드를 효과 칸에 끌어 놓으면 마나 없이 서로 자리를 바꿔요.`,
     '· 새 적: 해골 궁수는 멀리서 쏘고, 방패 해골은 피해를 반만 받고(방어력 반감 주문이면 무시), 자폭 해골은 닿으면 터지고, 해골 주술사는 주변 적을 회복시키고, 돌 골렘은 아주 튼튼해요.',
   ];
 }
@@ -3253,7 +3262,7 @@ function drawRaceInfo(k){
 function drawPlay(dt){
   drawBackground();
   RDT=Math.min(0.05,dt||1/60);if(drag&&!drag.moved&&!drag.lp&&screen==='play'){drag.t=(drag.t||0)+RDT;if(drag.t>=0.4){drag.lp=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}} // 카드 꾹 누르기: 손패 자리 바꾸기
-  if(upress&&!upress.long&&screen==='play'){upress.t+=RDT;if(upress.t>=0.4&&G&&G.units.some(u=>u.id===upress.uid&&!u.dead)){upress.long=true;info=null;sel=null;moveFrom=upress.uid;sfx('button_tap',0.7);try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}}
+  if(upress&&!upress.long&&screen==='play'){upress.t+=RDT;if(upress.t>=UNIT_HOLD&&G&&G.units.some(u=>u.id===upress.uid&&!u.dead)){upress.long=true;info=null;sel=null;moveFrom=upress.uid;sfx('button_tap',0.7);try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}}
   drawDecals();
   drawGrid();
   drawAmbient();drawDust();
@@ -3665,6 +3674,7 @@ function endPointer(ev,cancel){
   if(!drag)return;
   const d=drag;drag=null;
   if(cancel)return;
+  if((d.moved||d.lp)&&G.hand[d.i]&&G.hand[d.i].kind==='charm'){const si=charmSlotAt(d.x,d.y);if(si>=0){const r=swapCharm(G,d.i,si);if(r.ok){sel=null;slotSel=null;sfx('card_place',0.6);say(r.swap?'효과 칸과 자리를 바꿨어요':'효과 칸에 넣었어요')}else if(r.msg)say(r.msg);return}} // 손패 효과 카드를 위 효과 칸에 놓으면 자리 바꿈
   {const j=handSlotAt(d.x,d.y);if((d.moved||d.lp)&&j>=0&&j!==d.i){const t=G.hand[j];G.hand[j]=G.hand[d.i];G.hand[d.i]=t;sel=j;sfx('button_tap',0.5);return}if(d.lp&&!d.moved)return} // 손패 다른 칸에 놓으면 서로 자리 바꿈
   if(d.moved&&G.hand[d.i]&&G.hand[d.i].kind==='spell'){if(d.y>=HUD_H-20&&d.y<=FY(GEO.LINE_Y))trySpell(d.i,d);else sel=null;return}
   if(d.moved){const cell=cellFromPoint(d.x,d.y);if(!cell||!tryPlay(d.i,cell))sel=null}
@@ -3693,7 +3703,7 @@ function frame(now){
   render(dt);
   requestAnimationFrame(frame);
 }
-window.__cardDefense={goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update,removeUnit,moveUnit,summonLegend,summonInfo,sealToMana,dismantle,takeExtra},prepSprite,sliceWalk,SND,state:()=>({fx,ad,cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
+window.__cardDefense={charmSlotAt,view:()=>view,goto:s=>{screen=s},logic:{playCard,castSpell,spawn,update,removeUnit,moveUnit,summonLegend,summonInfo,sealToMana,dismantle,takeExtra},prepSprite,sliceWalk,SND,state:()=>({upress,fx,ad,cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
 function start(d){
   loadBest(d||{});loadSave(d||{});loadArt();
   window.claude?.hot?.snapshot?.(()=>({best,save}));
