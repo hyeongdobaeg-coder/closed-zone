@@ -3303,15 +3303,24 @@ function soundSet(){return save&&save.sound||{bgm:0.5,sfx:0.8,voice:0.9}}
 function soundOff(){return!!(save&&save.sound&&save.sound.off)} // 모든 소리 끄기: 게임이 아이폰 소리를 아예 안 잡아서 다른 앱(PIP 방송) 소리가 그대로 나옴
 try{if(typeof navigator!=='undefined'&&navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){} // 아이폰 사파리: 게임 소리를 켜도 다른 앱 소리를 멈추지 않고 섞음
 function setSoundOff(off){const v=save.sound=save.sound||{bgm:0.5,sfx:0.8,voice:0.9};v.off=!!off;storeSave();
-  if(off){try{if(SND.pool)for(const p of SND.pool){p.el.dataset.inUse='';p.el.pause()}}catch(e){}SND.bgm=null;SND.bgmName=null;try{if(SND.ctx&&SND.ctx.state==='running')SND.ctx.suspend()}catch(e){}}
-  else{audioUnlock();sfx('button_tap')}}
+  if(off)killAudio();else{audioUnlock();sfx('button_tap')}}
+// 모든 소리 끄기: 멈추기만 하면 아이폰이 PIP·화면 전환 뒤 배경음을 다시 이어 틀기도 해서(사용자 Dec 22 "아직 배경음악이 나오는데 / Pip상황이야"),
+// 오디오 요소의 소리 파일을 아예 떼고 소리 엔진(AudioContext)도 닫아 버림. 다시 켜면 첫 탭에 새로 만듦
+function killAudio(){
+  for(const el of SND.els||[]){try{el.dataset.inUse='';el.pause();el.loop=false;el.removeAttribute('src');el.load()}catch(e){}}
+  SND.pool=null;SND.bgm=null;SND.bgmName=null; // 요소 목록(SND.els)은 남겨서 나중에 다시 울려도 찾아 끊음
+  if(SND.ctx){const c=SND.ctx;SND.ctx=null;SND.gain={};SND.buf={};SND.loading={};try{c.close()}catch(e){try{c.suspend()}catch(e2){}}}
+  try{if(navigator.mediaSession){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}}catch(e){}
+}
+// 꺼짐인데 무엇이든 소리를 내고 있으면 바로 다시 끊음(화면이 돌아올 때·매 프레임 확인)
+function audioWatch(){if(!soundOff())return;if((SND.els&&SND.els.some(el=>!el.paused||el.getAttribute('src')))||SND.ctx)killAudio()}
 function audioUnlock(){
   if(typeof window==='undefined'||!(window.AudioContext||window.webkitAudioContext)||soundOff())return;
   if(!SND.ctx){try{const A=window.AudioContext||window.webkitAudioContext;SND.ctx=new A();for(const k of ['bgm','sfx','voice']){const g=SND.ctx.createGain();g.connect(SND.ctx.destination);SND.gain[k]=g}applyVolumes()}catch(e){SND.ctx=null;return}}
   if(SND.ctx.state==='suspended'||SND.ctx.state==='interrupted')SND.ctx.resume();
   // 아이폰은 탭할 때 한 번 재생해 둔 오디오만 나중에 다시 틀 수 있음 → 배경음용 두 개를 첫 탭에 미리 열어 두고 계속 다시 씀
-  if(!SND.pool){SND.pool=[0,1].map(()=>{const el=new Audio();el.crossOrigin='anonymous';el.preload='auto';const src=SND.ctx.createMediaElementSource(el),g=SND.ctx.createGain();g.gain.value=0;src.connect(g);g.connect(SND.gain.bgm);
-      el.src='audio/sfx/button_tap.mp3';el.play().then(()=>{if(!el.dataset.inUse)el.pause()}).catch(()=>{});return{el,g}});SND.next=0}
+  if(!SND.pool){SND.els=SND.els||[];SND.pool=[0,1].map(()=>{const el=new Audio();SND.els.push(el);el.crossOrigin='anonymous';el.preload='auto';const src=SND.ctx.createMediaElementSource(el),g=SND.ctx.createGain();g.gain.value=0;src.connect(g);g.connect(SND.gain.bgm);
+      el.src='audio/sfx/button_tap.mp3';el.play().then(()=>{if(!el.dataset.inUse||soundOff())el.pause()}).catch(()=>{});return{el,g}});SND.next=0}
   else if(SND.bgm&&SND.bgm.el.paused&&SND.bgmName){SND.bgm.el.play().catch(()=>{})} // 끊겼으면 다음 탭에 다시 틂
   for(const n of ['button_tap','card_place','card_draw','hit_arrow','hit_melee','enemy_die'])loadBuf('sfx/'+n);
 }
@@ -3340,7 +3349,7 @@ function bgm(name,once){
   SND.bgm=null;if(!name||!SND.pool)return;
   try{const slot=SND.pool[SND.next];SND.next=1-SND.next;const{el,g}=slot;el.dataset.inUse='1';
     el.loop=!once;el.src='audio/bgm/'+name+'.mp3';
-    g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+0.8);el.play().catch(()=>{});SND.bgm={el,g,name}}catch(e){}
+    g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+0.8);el.play().then(()=>{if(soundOff())killAudio()}).catch(()=>{});SND.bgm={el,g,name}}catch(e){}
 }
 // 지금 화면에 맞는 배경음
 function bgmForScreen(){
@@ -3665,7 +3674,7 @@ cv.addEventListener('pointerup',ev=>endPointer(ev,false));
 cv.addEventListener('pointercancel',ev=>endPointer(ev,true));
 cv.addEventListener('lostpointercapture',ev=>{if(activePointer===ev.pointerId)endPointer(ev,true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play'&&G&&G.phase!=='won'&&G.phase!=='lost')paused=true});
-addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));addEventListener('pageshow',resize);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resize()});
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));addEventListener('pageshow',()=>{resize();audioWatch()});addEventListener('focus',audioWatch);document.addEventListener('visibilitychange',audioWatch);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resize()});
 if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 try{new ResizeObserver(()=>resize()).observe(box)}catch(e){}
 
@@ -3673,6 +3682,7 @@ try{new ResizeObserver(()=>resize()).observe(box)}catch(e){}
 let last=0,acc=0,ultSlow=0;const STEP=1/60;
 function frame(now){
   const dt=last?Math.min(0.05,(now-last)/1000):0;last=now;
+  if(soundOff()&&(SND.ctx||SND.pool||(SND.els&&SND.els.length)))audioWatch(); // 꺼짐인데 소리 쪽이 살아 있으면 끊음
   if(screen==='play'&&G&&!paused&&!showRules&&!pickOpen&&G.phase!=='won'&&G.phase!=='lost'){
     if(CONFIG.AUTO_OPEN&&autoArmed&&!drag&&handCount(G)<CONFIG.AUTO_OPEN_BELOW&&!drawBlock(G))tryOpenPick(false);
     if(ultSlow>0)ultSlow=Math.max(0,ultSlow-dt);
