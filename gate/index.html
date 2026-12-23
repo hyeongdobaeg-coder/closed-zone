@@ -271,7 +271,8 @@ const SHOP_GRADES=['C','B','A','S'];
 const STAR_SHOP = {C:5, B:12, A:23, S:45};          // 카드 지정 · 가진 등급과의 차액만 (사용자 "별30개에 s하나 지정하게 해주자" → "50프로 올리자")
 const GEMS = {
   START: 3000,                         // 처음 보석 (랜덤 10회 + 1회)
-  AD_REWARD: 150, AD_PER_DAY: 5, AD_SECONDS: 5, // 광고 보고 받기 (지금은 대기 화면으로 대신함)
+  AD_REWARD: 150, AD_PER_DAY: 5, AD_SECONDS: 5, AD_ENERGY: 10, AD_ENERGY_PER_DAY: 5, // 광고 보고 번개 +10 하루 5번 (Dec 23 사용자 "광고 보고 번개 10개 받기 5번 가능하게 하자")
+  // 광고 보고 받기 (지금은 대기 화면으로 대신함)
   ATTEND: [200,200,300,300,400,400,900], // 출석 1~7일째 보상(한 주 2,700 = 랜덤 10회), 7일 뒤 다시 1일째
   PACKS: [{gems:900,price:'1,200원'},{gems:4950,price:'5,900원'},{gems:10500,price:'12,000원'}], // 준비 중
   AD_PASS: '2,800원',                  // 광고 패스 (준비 중)
@@ -1817,18 +1818,23 @@ function drawShop(){
   }
   y+=resH+10;
   sectionTitle('보석 받기',y,'#67e8f9');y+=14;
-  {const adsLeft=GEMS.AD_PER_DAY-save.day.ads,w=(GEO.W-24-8)/2,e=energyTick(save,Date.now());
+  {const adsLeft=GEMS.AD_PER_DAY-save.day.ads,eLeft=GEMS.AD_ENERGY_PER_DAY-(save.day.eAds||0),w=(GEO.W-24-16)/3,e=energyTick(save,Date.now());
+   const play=(px,py)=>{ctx.beginPath();ctx.arc(px,py,7,0,Math.PI*2);ctx.fillStyle='#dc2626';ctx.fill();ctx.beginPath();ctx.moveTo(px-2.5,py-4);ctx.lineTo(px-2.5,py+4);ctx.lineTo(px+4,py);ctx.closePath();ctx.fillStyle='#fff';ctx.fill()};
    // 광고 보고 보석
    gamePanel(12,y,w,eh,{got:adsLeft<=0,special:adsLeft>0,r:12});hitArea('ad',12,y,w,eh);
-   {const ic=iconAt('icon_gem',38,y+eh/2,Math.min(40,eh-14));ctx.beginPath();ctx.arc(52,y+eh/2+12,8,0,Math.PI*2);ctx.fillStyle='#dc2626';ctx.fill();ctx.beginPath();ctx.moveTo(49.5,y+eh/2+8);ctx.lineTo(49.5,y+eh/2+16);ctx.lineTo(56,y+eh/2+12);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();if(!ic)text('◆',38,y+eh/2,20,'#67e8f9','center',900)}
-   fitText(adsLeft>0?`광고 보고 +${GEMS.AD_REWARD}`:'오늘은 다 받았어요',66,y+eh/2-8,13,w-60,adsLeft>0?'#fef3c7':'#64748b',900,'left');
-   text(`오늘 ${save.day.ads}/${GEMS.AD_PER_DAY}`,66,y+eh/2+10,11,adsLeft>0?'#d6d3d1':'#475569','left',700);
-   // 번개 채우기
-   const x2=20+w;gamePanel(x2,y,w,eh,{r:12});hitArea('buyEnergy',x2,y,w,eh);
-   {const ic=iconAt('icon_energy',x2+26,y+eh/2,Math.min(40,eh-14));if(!ic)drawBolt(x2+18,y+eh/2,22)}
-   fitText(`번개 +${ENERGY.BUY_AMOUNT} (1판)`,x2+50,y+eh/2-10,13,w-56,'#fef3c7',900,'left');
-   priceTag(x2+50+38,y+eh/2+10,ENERGY.BUY_GEMS,save.gems>=ENERGY.BUY_GEMS,19);
-   text(`${e.n}/${ENERGY.MAX}`,x2+w-8,y+eh/2+10.5,10,'#fde047','right',800);
+   {const ic=iconAt('icon_gem',32,y+eh/2,Math.min(32,eh-16));if(!ic)text('◆',32,y+eh/2,18,'#67e8f9');play(42,y+eh/2+10)}
+   fitText(adsLeft>0?`광고 +${GEMS.AD_REWARD}`:'다 받았어요',54,y+eh/2-8,12,w-46,adsLeft>0?'#fef3c7':'#64748b',900,'left');
+   text(`오늘 ${save.day.ads}/${GEMS.AD_PER_DAY}`,54,y+eh/2+10,10,adsLeft>0?'#d6d3d1':'#475569','left',700);
+   // 광고 보고 번개
+   const x1=12+w+8;gamePanel(x1,y,w,eh,{got:eLeft<=0,special:eLeft>0,r:12});hitArea('adEnergy',x1,y,w,eh);
+   {const ic=iconAt('icon_energy',x1+20,y+eh/2,Math.min(32,eh-16));if(!ic)drawBolt(x1+16,y+eh/2,18);play(x1+30,y+eh/2+10)}
+   fitText(eLeft>0?`광고 번개+${GEMS.AD_ENERGY}`:'다 받았어요',x1+42,y+eh/2-8,12,w-46,eLeft>0?'#fef3c7':'#64748b',900,'left');
+   text(`오늘 ${save.day.eAds||0}/${GEMS.AD_ENERGY_PER_DAY}`,x1+42,y+eh/2+10,10,eLeft>0?'#d6d3d1':'#475569','left',700);
+   // 보석으로 번개 채우기
+   const x2=12+2*(w+8);gamePanel(x2,y,w,eh,{r:12});hitArea('buyEnergy',x2,y,w,eh);
+   {const ic=iconAt('icon_energy',x2+18,y+eh/2-8,Math.min(26,eh-20));if(!ic)drawBolt(x2+14,y+eh/2-8,16)}
+   fitText(`번개 +${ENERGY.BUY_AMOUNT}`,x2+34,y+eh/2-9,12,w-40,'#fef3c7',900,'left');text(`${e.n}/${ENERGY.MAX}`,x2+w-8,y+12,9,'#fde047','right',800);
+   priceTag(x2+w/2,y+eh/2+12,ENERGY.BUY_GEMS,save.gems>=ENERGY.BUY_GEMS,18);
    y+=eh+8}
   // 보석 팩
   if(GEMS.DEV_FREE){sectionTitle('보석 받기 · 개발용',y);text('결제 없음',GEO.W-16,y-12,10,'#fde68a','right',700)}
@@ -1958,6 +1964,15 @@ function claim(id){
 // 뽑기에서 남은 카드 1장 더: 고른 뒤, 아직 안 받았고 손패에 빈 칸이 있을 때
 function extraOk(rv){return !!(rv&&G&&rv.extra==null&&rv.cards.length>1&&G.hand.includes(null)&&G.phase!=='won'&&G.phase!=='lost')}
 function giveExtra(i){const rv=pickReveal;if(!rv||!rv.cards[i]||i===rv.chosen)return;const r=takeExtra(G,rv.cards[i].uid);if(!r.ok)return say(r.msg);rv.extra=i;rv.xt=rv.t;sfx('card_draw')}
+function startEnergyAd(){
+  rollDay();const e=energyTick(save,Date.now());
+  if((save.day.eAds||0)>=GEMS.AD_ENERGY_PER_DAY)return say('오늘 광고 번개를 다 받았어요');
+  if(e.n+GEMS.AD_ENERGY>ENERGY.BUY_CAP)return say('번개가 이미 가득해요');
+  if(save.adPass)return gotEnergyAd();
+  ad={t:GEMS.AD_SECONDS,energy:true};
+}
+function gotEnergyAd(){const e=energyTick(save,Date.now());save.day.eAds=(save.day.eAds||0)+1;e.n=Math.min(ENERGY.BUY_CAP,e.n+GEMS.AD_ENERGY);storeSave();say(`번개 +${GEMS.AD_ENERGY} · 광고`);
+  if(energyNeed&&e.n>=ENERGY.PER_GAME){energyNeed=false;newGame()}} // 번개가 모자라서 본 광고면 바로 시작
 function startAd(){
   rollDay();
   if(save.day.ads>=GEMS.AD_PER_DAY)return say('오늘 광고 보상을 다 받았어요');
@@ -1974,7 +1989,7 @@ function drawAd(dt){
   text('시제품이라 진짜 광고 대신 기다리는 화면이에요',GEO.W/2,cy-30,12,C.mute,'center',600);
   text(ad.t>0?`${Math.ceil(ad.t)}초`:'완료',GEO.W/2,cy+16,36,'#67e8f9','center',800);
   bar(60,cy+58,GEO.W-120,8,1-Math.max(0,ad.t)/GEMS.AD_SECONDS,'#67e8f9');
-  if(ad.t<=0){const x=ad.extra;ad=null;if(x!=null){G.extraAds=(G.extraAds||0)+1;giveExtra(x)}else{save.day.ads++;addGems(GEMS.AD_REWARD,'광고')}}
+  if(ad.t<=0){const x=ad.extra,en=ad.energy;ad=null;if(en){gotEnergyAd()}else if(x!=null){G.extraAds=(G.extraAds||0)+1;giveExtra(x)}else{save.day.ads++;addGems(GEMS.AD_REWARD,'광고')}}
 }
 
 // 카드 뒷면(뽑기 전에는 무슨 카드인지 모름)
@@ -3670,8 +3685,8 @@ function render(dt){
   if(screen==='splash'){drawSplash(dt);return}
   if(screen==='title'){drawTitle();if(showRules)drawRules();if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='stages'){drawStages();if(soundOpen)drawSoundSettings();drawToast(dt);return}
-  if(screen==='race'){drawRaceSelect();if(energyNeed)drawEnergyNeed();if(soundOpen)drawSoundSettings();drawToast(dt);return}
-  if(screen==='bag'){drawBag();if(packOpen)drawPack(dt);if(energyNeed)drawEnergyNeed();if(soundOpen)drawSoundSettings();drawToast(dt);return}
+  if(screen==='race'){drawRaceSelect();if(energyNeed)drawEnergyNeed();if(ad){drawAd(dt);drawToast(dt);return}if(soundOpen)drawSoundSettings();drawToast(dt);return}
+  if(screen==='bag'){drawBag();if(packOpen)drawPack(dt);if(energyNeed)drawEnergyNeed();if(ad){drawAd(dt);drawToast(dt);return}if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='shop'){drawShop();if(packOpen)drawPack(dt);if(ad)drawAd(dt);if(devPack!=null)drawOverlay('개발용 보석 받기',[`보석 ◆ ${GEMS.DEV_PACKS[devPack].toLocaleString()}을 바로 넣을까요?`,'개발하는 동안 쓰는 테스트예요. 결제는 전혀 없어요.'],[{id:'devYes',label:'받기',fill:'#854d0e'},{id:'devNo',label:'취소'}]);if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='rewards'){drawRewards();if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(screen==='chief'){drawChiefLobby();if(soundOpen)drawSoundSettings();drawToast(dt);return}
@@ -3709,13 +3724,13 @@ function render(dt){
   }else if(showRules)drawRules();
   else if(paused)drawOverlay('일시정지',G.chief?['게임이 멈춰 있어요.','지금 나가면 여기까지 준 피해만큼 보석을 받고, 이번 판은 끝나요.']:['게임이 멈춰 있어요.'],G.chief?[{id:'resume',label:'계속하기',fill:'#4338ca'},{id:'soundIn',label:'소리 설정'},{id:'home',label:'나가기'}]:[{id:'resume',label:'계속하기',fill:'#4338ca'},{id:'soundIn',label:'소리 설정'},{id:'rulesIn',label:'규칙 보기'},{id:'again',label:'다시하기'},{id:'home',label:'처음으로'}]);
   else if(pickOpen)drawPick(dt);
-  if(ad&&screen==='play')drawAd(dt);
   if(energyNeed)drawEnergyNeed();
+  if(ad&&screen==='play')drawAd(dt); // 번개 창에서 광고를 보면 광고가 위에
   if(soundOpen)drawSoundSettings();
   drawToast(dt);
 }
 function drawEnergyNeed(){
-  buttons=[];const top=-view.oy,H=view.lh,cy=top+H/2,w=GEO.W-40,h=230,x=20,y=cy-h/2;
+  buttons=[];const top=-view.oy,H=view.lh,cy=top+H/2,w=GEO.W-40,h=282,x=20,y=cy-h/2;rollDay();const eLeft=GEMS.AD_ENERGY_PER_DAY-(save.day.eAds||0);
   ctx.fillStyle='rgba(5,8,20,.8)';ctx.fillRect(-view.ox/view.s,top-view.it,view.w/view.s,H+view.it+view.ib);
   rr(x,y,w,h,16);ctx.fillStyle='#161d3b';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#facc15';ctx.stroke();
   drawBolt(GEO.W/2,y+34,30);
@@ -3725,7 +3740,8 @@ function drawEnergyNeed(){
   const need=Math.max(0,ENERGY.PER_GAME-e.n),wait=need?Math.max(0,(need-1)*ENERGY.REGEN_SEC+nx):0;
   text(`기다리면 ${Math.ceil(wait/60)}분 뒤에 할 수 있어요 · 보석 ${save.gems}개`,GEO.W/2,y+116,12,C.mute,'center',600);
   button('buyEnergyPlay',x+16,y+136,w-32,44,`◆ ${ENERGY.BUY_GEMS}로 채우고 바로 시작`,{fill:'#854d0e',sz:15});
-  button('closeEnergy',x+16,y+186,w-32,34,'나중에 할게요',{fill:'#232c5a',sz:13});
+  button('adEnergy',x+16,y+186,w-32,44,eLeft>0?`▶ 광고 보고 번개 +${GEMS.AD_ENERGY} · 오늘 ${save.day.eAds||0}/${GEMS.AD_ENERGY_PER_DAY}`:'광고 번개는 오늘 다 받았어요',{fill:eLeft>0?'#b91c1c':'#2a2f4a',sz:14,color:eLeft>0?C.ink:C.mute});
+  button('closeEnergy',x+16,y+238,w-32,34,'나중에 할게요',{fill:'#232c5a',sz:13});
 }
 // 살 때 한 번 더 묻기(실수로 누르는 것 막기): 무엇을, 얼마에 — 확인/취소
 let buyAsk=null,buyGo=false,payStar=false; // payStar: 카드 지정을 별로 사기
@@ -3852,6 +3868,7 @@ function onButton0(id){
   else if(id==='r1')doGacha(1,true);
   else if(id==='r10')doGacha(10,true);
   else if(id==='ad')startAd();
+  else if(id==='adEnergy')startEnergyAd();
   else if(id.startsWith('pack:')||id==='adpass')say('아직 준비 중이에요 (결제 연결 전)');
   else if(id==='attend'||id==='dayAll'||id==='weekChest'||id.startsWith('mis:')||id.startsWith('wk:')||id.startsWith('ach:'))claim(id);
   else if(id.startsWith('rtab:'))rewardTab=id.slice(5);
