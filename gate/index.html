@@ -364,10 +364,10 @@ const ENEMIES = {
   frostGiant:{name:'서리 거인', tribe:'거인', hp:3000, speed:8, atk:48, atkCd:1.6, r:22, life:5, color:'#7dd3fc', shape:'boss', boss:true, chill:1.5},
   fireDemon:{name:'화염 악마', tribe:'거인', hp:3200, speed:9, atk:48, atkCd:1.4, r:22, life:5, color:'#f97316', shape:'boss', boss:true, burn:{dmg:8,r:70}},
   // 보스전 보스 (사용자 Dec 23): 하루 1번 족장 셋이 싸우는 큰 보스. chiefAff: weak = 이 종족 영웅에게 약함(+), strong = 이 종족 영웅에게 강함(-)
-  chiefBone: {gemRate:41, name:'무덤 거신 바르골', title:'월·화', tribe:'언데드', hp:4000, speed:12, atk:20, atkCd:1.6, r:36, life:5, color:'#a3e635', shape:'boss', boss:true, chief:true, reach:70, chiefAff:{weak:'orc',strong:'dwarf'}, summon:{type:'grunt',n:2,cd:10}, lifesteal:0.2, art:'enemy_skelKnight', tint:'#d9f99d', bg:'bg_chief_bone', bgAlt:'bg_battle_castle', skill:'해골 부르기 · 피 빨기'},
-  chiefBeast:{gemRate:47, name:'가시갈기 맹수왕 카락스', title:'수·목', tribe:'야수', hp:4000, speed:16, atk:13, atkCd:0.9, r:36, life:5, color:'#f59e0b', shape:'boss', boss:true, chief:true, reach:70, chiefAff:{weak:'elf',strong:'orc'}, chill:0.3, burn:{dmg:8,r:90,cd:5,color:'#fbbf24'}, art:'enemy_frostWolf', tint:'#f59e0b', bg:'bg_chief_beast', bgAlt:'bg_battle_swamp', skill:'빠른 발톱 · 할퀴기'},
-  chiefGiant:{gemRate:62, name:'산맥 거인 고르탄', title:'금·토', tribe:'거인', hp:4000, speed:10, atk:30, atkCd:2.2, r:38, life:5, color:'#f97316', shape:'boss', boss:true, chief:true, reach:70, chiefAff:{weak:'dwarf',strong:'elf'}, armor:0.1, burn:{dmg:12,r:110,cd:6,color:'#fb923c'}, shieldPhase:{cd:12,dur:3,red:0.6}, art:'enemy_frostGiant', tint:'#a8a29e', bg:'bg_chief_giant', bgAlt:'bg_battle_volcano', skill:'땅 내려찍기 · 바위 껍질'},
-  chiefChaos:{gemRate:52, name:'혼돈룡 녹스바르', title:'일요일', tribe:'용', hp:4000, speed:12, atk:18, atkCd:1.5, r:38, life:5, color:'#c026d3', shape:'boss', boss:true, chief:true, reach:70, burn:{dmg:9,r:140,cd:5,color:'#d946ef'}, aura:{r:150,slow:0.25}, summon:{type:'bat',n:3,cd:12}, art:'enemy_fireDemon', tint:'#a21caf', bg:'bg_chief_chaos', bgAlt:'bg_battle_castle', skill:'혼돈의 불꽃 · 공허 기운 · 박쥐 떼'},
+  chiefBone: {gemRate:33, name:'무덤 거신 바르골', title:'월·화', tribe:'언데드', hp:4000, speed:12, atk:15, atkCd:1.6, r:36, life:5, color:'#a3e635', shape:'boss', boss:true, chief:true, reach:70, chiefAff:{weak:'orc',strong:'dwarf'}, summon:{type:'grunt',n:2,cd:10}, lifesteal:0.2, art:'enemy_skelKnight', tint:'#d9f99d', bg:'bg_chief_bone', bgAlt:'bg_battle_castle', skill:'해골 부르기 · 피 빨기'},
+  chiefBeast:{gemRate:43, name:'가시갈기 맹수왕 카락스', title:'수·목', tribe:'야수', hp:4000, speed:16, atk:9, atkCd:0.9, r:36, life:5, color:'#f59e0b', shape:'boss', boss:true, chief:true, reach:70, chiefAff:{weak:'elf',strong:'orc'}, chill:0.3, burn:{dmg:4,r:90,cd:5,color:'#fbbf24'}, art:'enemy_frostWolf', tint:'#f59e0b', bg:'bg_chief_beast', bgAlt:'bg_battle_swamp', skill:'빠른 발톱 · 할퀴기'},
+  chiefGiant:{gemRate:61, name:'산맥 거인 고르탄', title:'금·토', tribe:'거인', hp:4000, speed:10, atk:21, atkCd:2.2, r:38, life:5, color:'#f97316', shape:'boss', boss:true, chief:true, reach:70, chiefAff:{weak:'dwarf',strong:'elf'}, armor:0.1, burn:{dmg:6,r:110,cd:6,color:'#fb923c'}, shieldPhase:{cd:12,dur:3,red:0.6}, art:'enemy_frostGiant', tint:'#a8a29e', bg:'bg_chief_giant', bgAlt:'bg_battle_volcano', skill:'땅 내려찍기 · 바위 껍질'},
+  chiefChaos:{gemRate:37, name:'혼돈룡 녹스바르', title:'일요일', tribe:'용', hp:4000, speed:12, atk:13, atkCd:1.5, r:38, life:5, color:'#c026d3', shape:'boss', boss:true, chief:true, reach:70, burn:{dmg:5,r:140,cd:5,color:'#d946ef'}, aura:{r:150,slow:0.25}, summon:{type:'bat',n:3,cd:12}, art:'enemy_fireDemon', tint:'#a21caf', bg:'bg_chief_chaos', bgAlt:'bg_battle_castle', skill:'혼돈의 불꽃 · 공허 기운 · 박쥐 떼'},
   boss:   {name:'망령 왕',   tribe:'언데드',   hp:3450, speed:9,  atk:55, atkCd:1.5, r:22, life:5, color:'#ff2d55', shape:'boss', boss:true},
 };
 // 지역 5곳 × 20단계 = 100스테이지. pool: [적, 그 지역 몇 단계부터 나오는지]. 20단계는 보스
@@ -1150,7 +1150,12 @@ function update(G,dt){
     if(d.charge&&e.y>0){if(e.chT>0)e.chT-=dt;else{e.chcd-=dt;if(e.chcd<=0){e.chcd=d.charge.cd;e.chT=d.charge.dur;G.events.push({k:'echarge',x:e.x,y:e.y,r:e.r})}}}
     if(d.shieldPhase&&e.y>0){if(e.shT>0)e.shT-=dt;else{e.shcd-=dt;if(e.shcd<=0){e.shcd=d.shieldPhase.cd;e.shT=d.shieldPhase.dur;G.events.push({k:'eshield',x:e.x,y:e.y,r:e.r})}}}
     if(d.aura&&e.y>0)for(const u of G.units)if(!u.dead&&Math.hypot(u.x-e.x,u.y-e.y)<=d.aura.r)u.cd+=dt*d.aura.slow; // 주변 캐릭터 공격이 느려짐
-    if(d.burn&&e.y>0){e.bcd-=dt;if(e.bcd<=0){e.bcd=d.burn.cd||1;for(const u of G.units)if(!u.dead&&Math.hypot(u.x-e.x,u.y-e.y)<=d.burn.r+GEO.CELL_W/2)hurtUnit(G,u,d.burn.dmg*(1+(e.sm-1)*0.5)*(G.weakT>0?0.5:1));G.events.push({k:'boom',x:e.x,y:e.y,r:d.burn.r,color:d.burn.color||'#f97316'})}}
+    if(d.burn&&e.y>0){e.bcd-=dt;if(e.bcd<=0){e.bcd=d.burn.cd||1;for(const u of G.units)if(!u.dead&&(e.chief||Math.hypot(u.x-e.x,u.y-e.y)<=d.burn.r+GEO.CELL_W/2)){hurtUnit(G,u,d.burn.dmg*(1+(e.sm-1)*0.5)*(G.weakT>0?0.5:1));if(e.chief)G.events.push({k:'boom',x:u.x,y:u.y,r:34,color:d.burn.color||'#f97316'})}if(!e.chief)G.events.push({k:'boom',x:e.x,y:e.y,r:d.burn.r,color:d.burn.color||'#f97316'});else G.events.push({k:'shake'})}} // 보스전 보스의 광역 공격은 족장 모두에게
+    if(e.chief){e.y=CHIEF.BOSS_Y;e.x=pathX(e);e.cd-=dt; // 보스전: 보스는 제자리에서 족장을 때림 (사용자 Dec 23 "보스 케릭이 내려오지 말고 캐릭을 타격해서 죽이면서 끝내자")
+      if(e.cd<=0){const al=G.units.filter(u=>!u.dead);if(al.length){const fr=al.filter(u=>u.row===0),pool=fr.length?fr:al,tg=pool.reduce((a,u)=>Math.abs(u.x-e.x)<Math.abs(a.x-e.x)?u:a),hit=e.atk*(G.weakT>0?0.5:1);
+        e.cd=e.atkCd;if(d.chill)tg.cd=Math.max(tg.cd,0)+d.chill;hurtUnit(G,tg,hit);if(d.lifesteal)e.hp=Math.min(e.maxHp,e.hp+hit*d.lifesteal);if(tg.thorns)damageEnemy(G,e,hit*tg.thorns);
+        G.events.push({k:'boom',x:tg.x,y:tg.y-6,r:30,color:d.color});G.events.push({k:'eshot',x0:e.x,y0:e.y+e.r,x1:tg.x,y1:tg.y})}else e.cd=0.3}
+      continue}
     const b=blocker(G,e);
     const stopY=b?cellTop(b.row)+4-e.r-(d.range||0)-(d.reach||0):Infinity; // reach: 보스전 보스는 덩치가 커서 조금 위에 서서 때림
     if(b&&e.y>=stopY-0.01){
@@ -1194,7 +1199,7 @@ function update(G,dt){
 }
 // 보스전 (사용자 Dec 23 "보스전 만들고 공개 시간 말고 하루에 1번 들어가는데 족장들만 셋 딱 들어가고 큰 보스 바로 만나고 공격한 만큼 보석을 주자",
 //  "2일씩 하고 상성없는 일요일 하루따로 만들자 보스4개 가자"). 요일은 폰 시각(한국 시간) 기준
-const CHIEF={DUR:60,AFF:0.3,TRIES:2,PER_DMG:100,MAX_GEMS:1000,KILL_GEMS:1000,BOSS_Y:110}; // 사용자 Dec 23 "하루에 두번 들어가고 자동으로 돌아가게 하고 D등급기준 하루에 보석 1000개 주자 한판에 500개 정도": 하루 2번, 보스마다 gemRate(피해 100 = 보이는 10,000마다 보석)를 D등급 족장 한 판 평균 약 500이 되게 맞춤. 한 판 최대 1000, 쓰러뜨리면 1000
+const CHIEF={DUR:60,AFF:0.3,TRIES:2,PER_DMG:100,MAX_GEMS:1000,KILL_GEMS:1000,BOSS_Y:140}; // BOSS_Y: 보스가 서 있는 자리(내려오지 않음). 세릴 사거리 안, 족장 머리와 안 겹침 // 사용자 Dec 23 "하루에 두번 들어가고 자동으로 돌아가게 하고 D등급기준 하루에 보석 1000개 주자 한판에 500개 정도": 하루 2번, 보스마다 gemRate(피해 100 = 보이는 10,000마다 보석)를 D등급 족장 한 판 평균 약 500이 되게 맞춤. 한 판 최대 1000, 쓰러뜨리면 1000
 const CHIEF_DAYS=['chiefChaos','chiefBone','chiefBone','chiefBeast','chiefBeast','chiefGiant','chiefGiant']; // 일 월 화 수 목 금 토
 const CHIEF_ORDER=['chiefBone','chiefBeast','chiefGiant','chiefChaos'];
 const HERO_RACE={};for(const k of RACE_ORDER)for(const x of Object.keys(RACES[k].deck))if(UNITS[x]&&UNITS[x].hero)HERO_RACE[x]=k;
