@@ -393,10 +393,13 @@ const STARS={GATE:40,GEM_PER_STAR:30};
 const GATE_DMG={grunt:25,runner:20,bat:20,archer:25,shield:35,bomber:40,necro:35,brute:45,golem:50};
 function gateDmg(type){const d=ENEMIES[type];if(!d)return 25;if(d.boss)return d.mid?200:400;return GATE_DMG[type]||(20+10*Math.min(3,(d.life||1)))}
 function starsFor(lives){const k=lives/CONFIG.LIVES;return k>=0.9?3:k>=0.6?2:1}
+// 판마다 배경 섞기 (Dec 23 사용자 "다섯판 연속 하지 말고 좀더 썩자"): 지역 안 20판의 배경 순서. a=지역 기본(길 1) b=길 1 c=두 갈래 d=세 갈래
+// 같은 배경이 두 판 이어지지 않고, 세 갈래는 9판부터 뒤로 갈수록 자주, 지역 보스(20판)는 지역 기본 배경
+const STAGE_BG_PAT='ababcacbdcbdacdbdcda';
 function stageInfo(n){
   n=Math.max(1,Math.min(STAGE_COUNT,n||1));const r=Math.floor((n-1)/20),i=(n-1)%20+1,R=REGIONS[r],boss=i===20,mid=!boss&&i%5===0,midKey=mid?R.mids[i/5-1]:null;
   const first=Math.round((100+n*5)/5)*5*(boss?3:mid?2:1); // 1단계 105, 10단계 150, 지역 보스 3배, 중간 보스 2배 · 다시 깨면 약 1/5
-  const set=Math.floor((i-1)/5),roads=[1,1,2,3][set],bg=set?`bg_battle_${R.key}_${'bcd'[set-1]}`:R.bg; // 5판마다 배경 바뀜, 11~15판 두 곳·16~20판 세 곳에서 적이 나옴 (Dec 23 사용자 "5판 정도 하면 배경을 바꾸게", "여러군데에서 나와도되")
+  const set=STAGE_BG_PAT.charCodeAt(i-1)-97,roads=[1,1,2,3][set],bg=set?`bg_battle_${R.key}_${'bcd'[set-1]}`:R.bg; // 5판마다 배경 바뀜, 11~15판 두 곳·16~20판 세 곳에서 적이 나옴 (Dec 23 사용자 "5판 정도 하면 배경을 바꾸게", "여러군데에서 나와도되")
   return{n,r,i,R,boss,mid,midKey,set,roads,bg,name:`${r+1}-${i}`,full:`${R.name} ${r+1}-${i}`,mul:Math.round(0.8*Math.pow(CONFIG.STAGE_GROWTH,n-1)*100)/100,firstGems:first,repeatGems:Math.max(5,Math.round(first/25)*5)};
 }
 // 웨이브 만들기: 같은 스테이지는 늘 같은 구성. 형식 [적 종류, 무리 수, 무리 간격(초), 시작(초), 한 무리 마릿수]
