@@ -363,7 +363,7 @@ const ENEMIES = {
   hydra:  {name:'독늪 히드라', tribe:'야수', hp:2600, speed:8,  atk:42, atkCd:1.3, r:22, life:5, color:'#65a30d', shape:'boss', boss:true, regen:0.012},
   frostGiant:{name:'서리 거인', tribe:'거인', hp:3000, speed:8, atk:48, atkCd:1.6, r:22, life:5, color:'#7dd3fc', shape:'boss', boss:true, chill:1.5},
   fireDemon:{name:'화염 악마', tribe:'거인', hp:3200, speed:9, atk:48, atkCd:1.4, r:22, life:5, color:'#f97316', shape:'boss', boss:true, burn:{dmg:8,r:70}},
-  // 족장전 보스 (사용자 Dec 23): 하루 1번 족장 셋이 싸우는 큰 보스. chiefAff: weak = 이 종족 영웅에게 약함(+), strong = 이 종족 영웅에게 강함(-)
+  // 보스전 보스 (사용자 Dec 23): 하루 1번 족장 셋이 싸우는 큰 보스. chiefAff: weak = 이 종족 영웅에게 약함(+), strong = 이 종족 영웅에게 강함(-)
   chiefBone: {gemRate:41, name:'무덤 거신 바르골', title:'월·화', tribe:'언데드', hp:4000, speed:12, atk:20, atkCd:1.6, r:36, life:5, color:'#a3e635', shape:'boss', boss:true, chief:true, reach:70, chiefAff:{weak:'orc',strong:'dwarf'}, summon:{type:'grunt',n:2,cd:10}, lifesteal:0.2, art:'enemy_skelKnight', tint:'#d9f99d', bg:'bg_chief_bone', bgAlt:'bg_battle_castle', skill:'해골 부르기 · 피 빨기'},
   chiefBeast:{gemRate:47, name:'가시갈기 맹수왕 카락스', title:'수·목', tribe:'야수', hp:4000, speed:16, atk:13, atkCd:0.9, r:36, life:5, color:'#f59e0b', shape:'boss', boss:true, chief:true, reach:70, chiefAff:{weak:'elf',strong:'orc'}, chill:0.3, burn:{dmg:8,r:90,cd:5,color:'#fbbf24'}, art:'enemy_frostWolf', tint:'#f59e0b', bg:'bg_chief_beast', bgAlt:'bg_battle_swamp', skill:'빠른 발톱 · 할퀴기'},
   chiefGiant:{gemRate:62, name:'산맥 거인 고르탄', title:'금·토', tribe:'거인', hp:4000, speed:10, atk:30, atkCd:2.2, r:38, life:5, color:'#f97316', shape:'boss', boss:true, chief:true, reach:70, chiefAff:{weak:'dwarf',strong:'elf'}, armor:0.1, burn:{dmg:12,r:110,cd:6,color:'#fb923c'}, shieldPhase:{cd:12,dur:3,red:0.6}, art:'enemy_frostGiant', tint:'#a8a29e', bg:'bg_chief_giant', bgAlt:'bg_battle_volcano', skill:'땅 내려찍기 · 바위 껍질'},
@@ -931,7 +931,7 @@ function playCard(G,hi,col,row){
 // 놓은 캐릭터 빼기: 이 캐릭터에 쓴 마나(탑승 포함)의 절반을 돌려받음(내림). 캐릭터 카드는 버림 더미로, 탑승 카드는 같이 사라짐
 const removeRefund=u=>Math.floor((u.spent!=null?u.spent:cardDef(u.card).cost)/2);
 function removeUnit(G,uid){
-  const u=G.units.find(x=>x.id===uid&&!x.dead);if(!u||G.phase==='won'||G.phase==='lost'||G.chief)return{ok:false,msg:G.chief?'족장전에서는 족장을 뺄 수 없어요':undefined};
+  const u=G.units.find(x=>x.id===uid&&!x.dead);if(!u||G.phase==='won'||G.phase==='lost'||G.chief)return{ok:false,msg:G.chief?'보스전에서는 족장을 뺄 수 없어요':undefined};
   const back=removeRefund(u);u.dead=true;u.removed=true;if(!UNITS[u.key].legend&&!UNITS[u.key].token)G.discard.push(u.card);
   G.mana=Math.min(CONFIG.MANA_MAX,G.mana+back);G.stats.removed=(G.stats.removed||0)+1;
   G.events.push({k:'unitRemove',x:u.x,y:u.y,back,color:UNITS[u.key].color});
@@ -993,7 +993,7 @@ function recompute(G,u,healFull){
   const P=G.perm||{atkMul:1,rateMul:1,splashAdd:0,poisonAdd:0};
   if(P.splashAdd)sp.splash+=P.splashAdd;if(P.poisonAdd)sp.poison+=P.poisonAdd;
   const gm=u.giantT>0?(u.giantMul||2):1,chp=(G.charm&&G.charm.hp)||1; // 거대화 주문, 해골 왕관(손에 든 효과 카드)
-  const RC=(u.raceKey&&RACES[u.raceKey])||G.race; // 족장전: 영웅마다 제 종족 능력
+  const RC=(u.raceKey&&RACES[u.raceKey])||G.race; // 보스전: 영웅마다 제 종족 능력
   u.atk=Math.round(atk*am*P.atkMul*gm*10)/10;u.rate=rate*rm*P.rateMul*(RC.rateMul||1);u.range=range+ra;
   u.maxHp=Math.round((hp+ha)*(RC.hpMul||1)*gm*chp);
   Object.assign(u,sp);u.takenMul=tm;u.pierce=!!b.pierce;u.push=b.push||0;u.weakest=!!b.weakest;
@@ -1062,7 +1062,7 @@ function damageEnemy(G,e,dmg,src){
   if(e.dead)return;
   const d=ENEMIES[e.type];
   const dealt=dmg*(G.vulnT>0?1.5:(1-(d.armor||0)))*affMul(G,e,src)*(e.shT>0?1-d.shieldPhase.red:1);
-  if(G.chief&&d.chief&&dealt>0){const real=Math.min(dealt,Math.max(0,e.hp)),C=G.chief;C.dmg+=real;const k=src&&HERO_RACE[src]?src:'etc';C.by[k]=(C.by[k]||0)+real} // 족장전: 보스에게 준 피해만 셈
+  if(G.chief&&d.chief&&dealt>0){const real=Math.min(dealt,Math.max(0,e.hp)),C=G.chief;C.dmg+=real;const k=src&&HERO_RACE[src]?src:'etc';C.by[k]=(C.by[k]||0)+real} // 보스전: 보스에게 준 피해만 셈
   e.hp-=dealt;e.hitT=0.12;if(dealt>0)G.events.push({k:'dmg',id:e.id,x:e.x,y:e.y-e.r*0.6,n:dealt,boss:!!d.boss}); // 피해 숫자용(실제로 깎인 양) // 방어력 반감 주문이 걸리면 갑옷 무시 + 1.5배, 보호막 중엔 피해가 크게 줆
   if(e.hp<=0&&d.revive&&!e.revived){e.revived=true;e.hp=e.maxHp*d.revive.hp;e.freezeT=0;G.events.push({k:'erevive',x:e.x,y:e.y,r:e.r});return}
   if(e.hp<=0&&d.split&&!e.child){for(let k=0;k<d.split.n;k++){const c=spawnAt(G,e.type,e.x+(k?1:-1)*18,e.y-6);c.child=true;c.hp=c.maxHp=Math.round(e.maxHp*d.split.hp);c.r=Math.round(e.r*0.72);c.life=Math.max(1,Math.round(e.life/2))}G.events.push({k:'esplit',x:e.x,y:e.y})}
@@ -1152,7 +1152,7 @@ function update(G,dt){
     if(d.aura&&e.y>0)for(const u of G.units)if(!u.dead&&Math.hypot(u.x-e.x,u.y-e.y)<=d.aura.r)u.cd+=dt*d.aura.slow; // 주변 캐릭터 공격이 느려짐
     if(d.burn&&e.y>0){e.bcd-=dt;if(e.bcd<=0){e.bcd=d.burn.cd||1;for(const u of G.units)if(!u.dead&&Math.hypot(u.x-e.x,u.y-e.y)<=d.burn.r+GEO.CELL_W/2)hurtUnit(G,u,d.burn.dmg*(1+(e.sm-1)*0.5)*(G.weakT>0?0.5:1));G.events.push({k:'boom',x:e.x,y:e.y,r:d.burn.r,color:d.burn.color||'#f97316'})}}
     const b=blocker(G,e);
-    const stopY=b?cellTop(b.row)+4-e.r-(d.range||0)-(d.reach||0):Infinity; // reach: 족장전 보스는 덩치가 커서 조금 위에 서서 때림
+    const stopY=b?cellTop(b.row)+4-e.r-(d.range||0)-(d.reach||0):Infinity; // reach: 보스전 보스는 덩치가 커서 조금 위에 서서 때림
     if(b&&e.y>=stopY-0.01){
       e.y=stopY;
       if(d.bomb){ // 자폭: 닿으면 주변 캐릭터에게 큰 피해를 주고 사라짐
@@ -1183,7 +1183,7 @@ function update(G,dt){
   if(G.units.some(u=>u.dead))G.units=G.units.filter(u=>!u.dead);
   G.enemies=G.enemies.filter(e=>!e.dead);
 
-  if(G.chief){const C=G.chief;C.t+=dt;G.lives=CONFIG.LIVES; // 족장전: 성문은 안 깎임. 시간이 다 되거나, 족장이 다 쓰러지거나, 보스를 쓰러뜨리면 끝
+  if(G.chief){const C=G.chief;C.t+=dt;G.lives=CONFIG.LIVES; // 보스전: 성문은 안 깎임. 시간이 다 되거나, 족장이 다 쓰러지거나, 보스를 쓰러뜨리면 끝
     const alive=G.units.some(u=>!u.dead),boss=G.enemies.some(e=>ENEMIES[e.type].chief);if(!boss)C.kill=true;
     if(C.t>=C.dur||!alive||!boss){C.t=Math.min(C.t,C.dur);G.phase='won';G.events.push({k:'end',win:true,chief:true})}return}
   if(G.lives<=0){G.phase='lost';G.events.push({k:'end',win:false});return}
@@ -1192,7 +1192,7 @@ function update(G,dt){
     else{G.phase='break';G.phaseT=CONFIG.WAVE_BREAK;G.mana=Math.min(CONFIG.MANA_MAX,G.mana+CONFIG.WAVE_CLEAR_MANA);G.events.push({k:'clear',n:G.wave})}
   }
 }
-// 족장전 (사용자 Dec 23 "보스전 만들고 공개 시간 말고 하루에 1번 들어가는데 족장들만 셋 딱 들어가고 큰 보스 바로 만나고 공격한 만큼 보석을 주자",
+// 보스전 (사용자 Dec 23 "보스전 만들고 공개 시간 말고 하루에 1번 들어가는데 족장들만 셋 딱 들어가고 큰 보스 바로 만나고 공격한 만큼 보석을 주자",
 //  "2일씩 하고 상성없는 일요일 하루따로 만들자 보스4개 가자"). 요일은 폰 시각(한국 시간) 기준
 const CHIEF={DUR:60,AFF:0.3,TRIES:2,PER_DMG:100,MAX_GEMS:1000,KILL_GEMS:1000,BOSS_Y:110}; // 사용자 Dec 23 "하루에 두번 들어가고 자동으로 돌아가게 하고 D등급기준 하루에 보석 1000개 주자 한판에 500개 정도": 하루 2번, 보스마다 gemRate(피해 100 = 보이는 10,000마다 보석)를 D등급 족장 한 판 평균 약 500이 되게 맞춤. 한 판 최대 1000, 쓰러뜨리면 1000
 const CHIEF_DAYS=['chiefChaos','chiefBone','chiefBone','chiefBeast','chiefBeast','chiefGiant','chiefGiant']; // 일 월 화 수 목 금 토
@@ -2110,7 +2110,7 @@ function tryOpenPick(manual){
 function drawBackground(){
   ctx.fillStyle=C.bg;ctx.fillRect(-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib);
   const top=-view.oy+HUD_H;
-  const TTL=screen==='title'||screen==='splash',RG=G&&!TTL?stageInfo(G.stage).R:null,CB=G&&G.chief&&!TTL?ENEMIES[G.chief.boss]:null,bg=art(TTL?'bg_title':CB?(art(CB.bg)?CB.bg:CB.bgAlt):RG&&art(RG.bg)?RG.bg:'bg_battle')||art('bg_battle'); // 족장전은 보스마다 결투장
+  const TTL=screen==='title'||screen==='splash',RG=G&&!TTL?stageInfo(G.stage).R:null,CB=G&&G.chief&&!TTL?ENEMIES[G.chief.boss]:null,bg=art(TTL?'bg_title':CB?(art(CB.bg)?CB.bg:CB.bgAlt):RG&&art(RG.bg)?RG.bg:'bg_battle')||art('bg_battle'); // 보스전은 보스마다 결투장
   if(bg&&TTL){const X=-view.ox/view.s,Y=-view.oy-view.it,W=view.w/view.s,H=(screen==='splash'?view.lh+view.ib:FY(GEO.LINE_Y)+view.oy+40)+view.it;ctx.save();ctx.beginPath();ctx.rect(X,Y,W,H);ctx.clip();drawCover(bg,X,Y,W,H,screen!=='splash');ctx.restore()} // 그림을 화면 위부터 꽉 채움: 첫 화면은 전체, 시작 화면은 버튼 마당 위까지
   else if(bg){ // 전투: 성문이 맨 위에 보이게 논리 좌표에 고정(성벽이 캐릭터 칸 위쪽), 맨 위 HUD 뒤까지 그림
     const vw=view.w/view.s,dw=Math.max(GEO.W,vw),dh=BG_DH*dw/GEO.W,y0=FY(bgY(0))-(dh-BG_DH)*BG_F_WALL,y1=-view.oy-view.it;
@@ -2327,7 +2327,7 @@ function drawEnemy(e){
     else if(heavy){oy=-ab*4;rot=sn*0.06;syk=1-0.05*(1-ab)}                                    // 무거운 적은 쿵쿵
     else{oy=-ab*3.2;rot=sn*0.12}}
   if(codeWalk&&!moved&&!fly){const br=Math.sin((G.t||0)*2.2+e.id);syk*=1+0.025*br;sxk*=1-0.012*br;rot+=Math.sin((G.t||0)*1.3+e.id)*0.02} // 서 있을 때는 숨 쉬듯 들썩
-  if(d.chief&&!fly){const br=Math.sin((G.t||0)*2+e.id);if(moved){oy-=Math.abs(Math.sin(e.wp))*3;rot+=Math.sin(e.wp)*0.035}else{syk*=1+0.03*br;sxk*=1-0.015*br;rot+=Math.sin((G.t||0)*1.2)*0.025}} // 족장전 보스: 걸을 때 더 들썩, 서 있을 때 숨 쉬듯
+  if(d.chief&&!fly){const br=Math.sin((G.t||0)*2+e.id);if(moved){oy-=Math.abs(Math.sin(e.wp))*3;rot+=Math.sin(e.wp)*0.035}else{syk*=1+0.03*br;sxk*=1-0.015*br;rot+=Math.sin((G.t||0)*1.2)*0.025}} // 보스전 보스: 걸을 때 더 들썩, 서 있을 때 숨 쉬듯
   oy+=atk*(heavy?9:6);
   oy-=(e.hitT/0.12)*4; // 맞으면 살짝 밀려남
   // 바닥 그림자
@@ -2410,7 +2410,7 @@ function drawHUD(){
    if(leakFlash>0){rr(gx-3,gy-1,bx+bw-gx+6,22,8);ctx.fillStyle=`rgba(255,77,109,${Math.min(0.5,leakFlash)})`;ctx.fill()}}
   text(G.race.name,92,y0+21,12,G.race.color,'left',800);
   text(`${stageInfo(G.stage).name} · 웨이브 ${Math.max(1,G.wave)}/${G.waves.length}`,GEO.W/2+8,y0+21,14,C.ink,'center',700);
-  button('speed',GEO.W-104,y0+6,46,28,speed===1?'1배':'2배',{r:8,sz:13,fill:speed===2?'#4338ca':'#232c5a'});
+  speedBtn(GEO.W-104,y0+6);
   button('pause',GEO.W-52,y0+6,44,28,'II',{r:8,sz:14,fill:'#232c5a'});
 }
 
@@ -2984,7 +2984,7 @@ function rulesSections(){
     {icon:'map',title:'스테이지',items:[
       `지역 ${REGIONS.length}곳 × 20단계 = ${STAGE_COUNT}개예요(${REGIONS.map(r=>r.name).join(' → ')}).`,
       `앞 단계를 깨면 다음이 열리고, 20단계마다 지역 보스가 나와요. 성문 체력을 90% 넘게 지키면 별 3개예요.`]},
-    {icon:'skull',title:'족장전',items:[
+    {icon:'skull',title:'보스전',items:[
       `하루 ${CHIEF.TRIES}번, 족장 셋(우르가·세릴·보르단)이 큰 보스와 ${CHIEF.DUR}초 동안 알아서 싸워요. 카드도 번개도 안 써요.`,
       `월·화 ${ENEMIES.chiefBone.name}, 수·목 ${ENEMIES.chiefBeast.name}, 금·토 ${ENEMIES.chiefGiant.name}, 일요일 ${ENEMIES.chiefChaos.name}(상성 없음).`,
       `준 피해만큼 보석을 받아요(한 판 최대 ${CHIEF.MAX_GEMS}개, D등급 족장이면 한 판 약 500개). 약점 족장은 피해 +${Math.round(CHIEF.AFF*100)}%, 상성이 나쁜 족장은 -${Math.round(CHIEF.AFF*100)}%예요.`]},
@@ -3148,11 +3148,11 @@ function drawTitle(){
   {const im=art('bg_title_bottom');if(im){const X=-view.ox/view.s,W=view.w/view.s,y0=top+6,H=(-view.oy+view.lh+view.ib)-y0;ctx.save();ctx.beginPath();ctx.rect(X,y0,W,H);ctx.clip();drawCover(im,X,y0,W,H);
     ctx.fillStyle='rgba(8,10,24,.3)';ctx.fillRect(X,y0,W,H);ctx.restore();
     const g=ctx.createLinearGradient(0,y0-24,0,y0+44);g.addColorStop(0,'rgba(13,18,38,0)');g.addColorStop(.35,'rgba(13,18,38,.9)');g.addColorStop(1,'rgba(13,18,38,0)');ctx.fillStyle=g;ctx.fillRect(X,y0-24,W,68)}} // 위 그림과 이음새를 부드럽게
-  {const bk=chiefToday(),d=ENEMIES[bk],dn=chiefDoneToday(),by=top-56,k=0.5+0.5*Math.sin(performance.now()/300); // 족장전 들어가는 띠
+  {const bk=chiefToday(),d=ENEMIES[bk],dn=chiefDoneToday(),by=top-56,k=0.5+0.5*Math.sin(performance.now()/300); // 보스전 들어가는 띠
     if(!dn){ctx.save();ctx.shadowColor=d.color;ctx.shadowBlur=10+8*k;rr(10,by,GEO.W-20,46,14);ctx.fillStyle='#000';ctx.fill();ctx.restore()}
     button('chief',10,by,GEO.W-20,46,'',{r:14,fill:dn?'rgba(30,27,45,.88)':'#7c2d12',stroke:dn?'rgba(255,255,255,.25)':'#fdba74'});
     const im=chiefBossArt(bk);if(im){ctx.save();rr(10,by,GEO.W-20,46,14);ctx.clip();drawFit(im,GEO.W-58,by+30,78);ctx.restore()}
-    textOutline=3;text('족장전',24,by+15,16,dn?C.mute:'#fde047','left',900);fitText(`${chiefDay()}요일 · ${d.name}`,24,by+33,12,GEO.W-130,dn?C.mute:'#fff7ed',700,'left');textOutline=0;
+    textOutline=3;text('보스전',24,by+15,16,dn?C.mute:'#fde047','left',900);fitText(`${chiefDay()}요일 · ${d.name}`,24,by+33,12,GEO.W-130,dn?C.mute:'#fff7ed',700,'left');textOutline=0;
     text(dn?'내일 다시':`오늘 ${chiefLeft()}번`,GEO.W-108,by+23,12,dn?C.mute:'#fde68a','right',900)}
   button('start',10,top+12,GEO.W-20,60,'게임 시작',{fill:'#4338ca',sz:skinOk('main')?21:19,skin:'main'});
   const bw=(GEO.W-32-18)/4,lab=[['bag','카드덱'],['shop','상점'],['rewards','보상'],['rules','규칙']];
@@ -3254,7 +3254,7 @@ function drawChiefLobby(){
   const bk=chiefToday(),d=ENEMIES[bk],dn=chiefDoneToday(),tt=performance.now()/1000;
   if(!drawScreenBg(art(d.bg)?d.bg:d.bgAlt,0.55)){drawBackground();ctx.fillStyle='rgba(13,18,38,.85)';ctx.fillRect(-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib)}
   const y0=-view.oy+22,bottom=-view.oy+view.lh-10;
-  textOutline=3;text('족장전',16,y0+8,24,'#fde047','left',900);textOutline=0;gemText(GEO.W-16,y0+8);
+  textOutline=3;text('보스전',16,y0+8,24,'#fde047','left',900);textOutline=0;gemText(GEO.W-16,y0+8);
   text(`하루 ${CHIEF.TRIES}번 · ${CHIEF.DUR}초 · 족장 셋이 알아서 싸워요`,16,y0+34,12,'#e2e8f0','left',700);
   const ph=Math.max(170,Math.min(250,bottom-y0-380)),py=y0+48;
   ctx.save();rr(12,py,GEO.W-24,ph,16);ctx.clip();ctx.fillStyle='rgba(10,8,24,.75)';ctx.fillRect(12,py,GEO.W-24,ph);
@@ -3295,11 +3295,11 @@ function drawRaceSelect(){
     text(save.stages.first[S.n]?`깨면 ◆${S.repeatGems}`:`처음 깨면 ◆${S.firstGems}`,28,y0+46,13,'#67e8f9','left',800);
     const pw=118,ph=36,px=GEO.W-24-pw,py=y0+(SB-ph)/2;rr(px,py,pw,ph,ph/2);ctx.fillStyle='#facc15';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#111827';ctx.stroke();
     text('스테이지 고르기 ›',px+pw/2,py+ph/2+0.5,13,'#111827','center',900)}
-  {const bk=chiefToday(),d=ENEMIES[bk],dn=chiefDoneToday(),by=y0+SB+8,bh=44,k=0.5+0.5*Math.sin(tt*3); // 족장전 들어가는 띠 (사용자 Dec 23 "이쯤에 보스전 넣으면 될듯")
+  {const bk=chiefToday(),d=ENEMIES[bk],dn=chiefDoneToday(),by=y0+SB+8,bh=44,k=0.5+0.5*Math.sin(tt*3); // 보스전 들어가는 띠 (사용자 Dec 23 "이쯤에 보스전 넣으면 될듯")
     if(!dn){ctx.save();ctx.shadowColor=d.color;ctx.shadowBlur=8+8*k;rr(12,by,GEO.W-24,bh,12);ctx.fillStyle='#000';ctx.fill();ctx.restore()}
     button('chief',12,by,GEO.W-24,bh,'',{r:12,fill:dn?'rgba(30,27,45,.9)':'#7c2d12',stroke:dn?'rgba(255,255,255,.25)':'#fdba74'});
     const im=chiefBossArt(bk);if(im){ctx.save();rr(12,by,GEO.W-24,bh,12);ctx.clip();drawFit(im,64,by+bh*0.62,82);ctx.restore()}
-    textOutline=3;text('족장전',106,by+15,15,dn?C.mute:'#fde047','left',900);fitText(`${chiefDay()}요일 · ${d.name}`,106,by+32,11,GEO.W-106-110,dn?C.mute:'#fff7ed',700,'left');textOutline=0;
+    textOutline=3;text('보스전',106,by+15,15,dn?C.mute:'#fde047','left',900);fitText(`${chiefDay()}요일 · ${d.name}`,106,by+32,11,GEO.W-106-110,dn?C.mute:'#fff7ed',700,'left');textOutline=0;
     const pw=86,ph=30,px=GEO.W-24-pw,py=by+(bh-ph)/2;rr(px,py,pw,ph,ph/2);ctx.fillStyle=dn?'rgba(255,255,255,.12)':'#fde047';ctx.fill();
     text(dn?'내일 다시':`${chiefLeft()}/${CHIEF.TRIES}번 ›`,px+pw/2,py+ph/2+0.5,13,dn?C.mute:'#111827','center',900)}
   const y1=y0+SB+8+44;
@@ -3384,7 +3384,7 @@ function drawPlay(dt){
   if(G.chief){drawChiefHUD();drawChiefPanel()}else{drawHUD();drawHand()}
   drawDrag();
 }
-// ===== 족장전 화면 =====
+// ===== 보스전 화면 =====
 function chiefDay(){return['일','월','화','수','목','금','토'][new Date().getDay()]}
 function chiefUsed(){rollDay();const c=save.chief;return c&&c.date===today()?(c.used!=null?c.used:c.done?CHIEF.TRIES:0):0}
 function chiefLeft(){return Math.max(0,CHIEF.TRIES-chiefUsed())}
@@ -3393,12 +3393,12 @@ function chiefGrades(){const o={};for(const rk of RACE_ORDER)o[rk]=ownedGrade(sa
 function chiefAffTag(bk,rk){const a=ENEMIES[bk].chiefAff;if(!a)return null;const P=Math.round(CHIEF.AFF*100);return a.weak===rk?{t:`약점 +${P}%`,c:'#4ade80'}:a.strong===rk?{t:`강함 -${P}%`,c:'#f87171'}:{t:'보통',c:C.mute}}
 function chiefBossArt(bk){const d=ENEMIES[bk];return art('enemy_'+bk)||(d.art&&tintedArt(d.art,d.tint))}
 function newChiefGame(){
-  if(chiefDoneToday())return say(`족장전은 하루 ${CHIEF.TRIES}번이에요. 내일 다시 와 주세요`);
+  if(chiefDoneToday())return say(`보스전은 하루 ${CHIEF.TRIES}번이에요. 내일 다시 와 주세요`);
   const bk=chiefToday();
   G=createChiefGame((Date.now()^Math.floor(Math.random()*1e9))>>>0,bk,chiefGrades());
   {const used=chiefUsed(),old=save.chief&&save.chief.date===today()?save.chief:{};save.chief={date:today(),used:used+1,runs:old.runs||[],last:old.last||null}}storeSave(); // 들어가는 순간 오늘 1번을 씀(중간에 나가도 그때까지 피해만큼 보석)
   pickOpen=false;autoArmed=false;sel=null;drag=null;info=null;moveFrom=null;upress=null;toast=null;fx=[];
-  banner={t:0,dur:2.4,big:'족장전',small:`${ENEMIES[bk].name} · ${CHIEF.DUR}초 동안 족장들이 알아서 싸워요`};
+  banner={t:0,dur:2.4,big:'보스전',small:`${ENEMIES[bk].name} · ${CHIEF.DUR}초 동안 족장들이 알아서 싸워요`};
   paused=false;showRules=false;resultShown=null;slotSel=null;screen='play';
 }
 function finishChief(){
@@ -3411,14 +3411,16 @@ function finishChief(){
 function drawChiefHUD(){
   const y0=-view.oy,K=G.chief,d=ENEMIES[K.boss],e=G.enemies.find(o=>ENEMIES[o.type].chief);
   {const g=ctx.createLinearGradient(0,y0,0,y0+HUD_H+14);g.addColorStop(0,'rgba(13,18,38,.92)');g.addColorStop(1,'rgba(13,18,38,.4)');ctx.fillStyle=g;ctx.fillRect(-view.ox/view.s,y0,view.w/view.s,HUD_H+14)}
-  textOutline=3;fitText(d.name,10,y0+12,14,GEO.W-150,d.color,900,'left');textOutline=0;
-  const left=Math.max(0,Math.ceil(K.dur-K.t));text(`${left}초`,GEO.W-62,y0+12,15,left<=10?'#f87171':'#fde047','right',900);
-  const bx=10,bw=GEO.W-72,by=y0+24,k=e?Math.max(0,e.hp/e.maxHp):0;
+  textOutline=3;fitText(d.name,10,y0+12,14,GEO.W-170,d.color,900,'left');textOutline=0;
+  const left=Math.max(0,Math.ceil(K.dur-K.t));text(`${left}초`,GEO.W-112,y0+12,15,left<=10?'#f87171':'#fde047','right',900);
+  const bx=10,bw=GEO.W-122,by=y0+24,k=e?Math.max(0,e.hp/e.maxHp):0;
   rr(bx,by,bw,14,7);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fill();if(k>0){rr(bx+2,by+2,Math.max(6,(bw-4)*k),10,5);ctx.fillStyle=d.color;ctx.fill()}
   ctx.lineWidth=1;rr(bx,by,bw,14,7);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke();
   text(e?`${sv(e.hp).toLocaleString()} / ${sv(e.maxHp).toLocaleString()}`:'쓰러뜨림!',bx+bw/2,by+7.5,10,'#fff','center',800);
+  speedBtn(GEO.W-104,y0+6);
   button('pause',GEO.W-52,y0+6,44,28,'II',{r:8,sz:14,fill:'#232c5a'});
 }
+function speedBtn(x,y){button('speed',x,y,46,28,speed+'배',{r:8,sz:13,fill:speed===3?'#b45309':speed===2?'#4338ca':'#232c5a'})}
 function drawChiefPanel(){
   const top=handTop(),K=G.chief;
   ctx.fillStyle=C.bg;ctx.fillRect(-view.ox/view.s,top+6,view.w/view.s,view.lh);
@@ -3585,13 +3587,13 @@ function render(dt){
   if(screen==='chief'){drawChiefLobby();if(soundOpen)drawSoundSettings();drawToast(dt);return}
   drawPlay(dt);
   if(G.chief&&G.phase==='won'){finishChief();const K=G.chief,d=ENEMIES[K.boss],by=RACE_ORDER.map(rk=>`${UNITS[RACE_HERO[rk]].name} ${sv(K.by[RACE_HERO[rk]]||0).toLocaleString()}`).join(' · ');
-    drawOverlay('족장전 끝',[
+    drawOverlay('보스전 끝',[
       {t:K.kill?`${d.name}을(를) 쓰러뜨렸어요!`:`${d.name}과 ${Math.round(K.t)}초 싸웠어요`,sz:15,w:800,color:K.kill?C.gold:'#fde68a'},
       {t:`준 피해 ${sv(K.dmg).toLocaleString()}`,sz:18,w:900,color:'#fde047'},
       {t:by,sz:12},
       {t:`보석 ◆ ${resultShown.gems}${K.kill?' (쓰러뜨림 보상)':` · 한 판 최대 ${CHIEF.MAX_GEMS}`}`,color:'#67e8f9',w:800,sz:15},
       ...(chiefLeft()?[{t:`오늘 ${chiefLeft()}번 더 할 수 있어요`,color:'#fde68a',sz:12,w:700}]:[{t:'내일 다시 도전할 수 있어요',color:C.mute,sz:12},{t:`내일 보스: ${ENEMIES[CHIEF_DAYS[(new Date().getDay()+1)%7]].name}`,color:C.mute,sz:12}]),
-    ],[...(chiefLeft()?[{id:'chiefGo',label:`한 번 더 (오늘 ${chiefLeft()}번 남음)`,fill:'#b45309'}]:[]),{id:'chief',label:'족장전 화면',fill:'#7c2d12'},{id:'home',label:'처음으로',fill:'#4338ca'}]);
+    ],[...(chiefLeft()?[{id:'chiefGo',label:`한 번 더 (오늘 ${chiefLeft()}번 남음)`,fill:'#b45309'}]:[]),{id:'chief',label:'보스전 화면',fill:'#7c2d12'},{id:'home',label:'처음으로',fill:'#4338ca'}]);
     if(soundOpen)drawSoundSettings();drawToast(dt);return}
   if(G.phase==='won'||G.phase==='lost'){
     finish();
@@ -3715,13 +3717,13 @@ function onButton0(id){
   else if(id==='rules'||id==='rulesIn'){showRules=true;listScroll=0}
   else if(id==='closeRules')showRules=false;
   else if(id==='splashGo'){screen='title';if(SND.ctx&&!SND.titleVoiced){SND.titleVoiced=true;setTimeout(()=>voice('vo_title'),400)}}
-  else if(id==='home'){if(screen==='play'&&G&&G.chief&&!resultShown){finishChief();say(`족장전 보석 +${resultShown.gems}`)}screen='title';paused=false;showRules=false}
+  else if(id==='home'){if(screen==='play'&&G&&G.chief&&!resultShown){finishChief();say(`보스전 보석 +${resultShown.gems}`)}screen='title';paused=false;showRules=false}
   else if(id==='chief'){if(screen==='race'||screen==='title')chiefFrom=screen;screen='chief';paused=false;showRules=false}
   else if(id==='chiefBack'){screen=chiefFrom||'title'}
   else if(id==='chiefGo')newChiefGame();
   else if(id==='pause')paused=true;
   else if(id==='resume')paused=false;
-  else if(id==='speed')speed=speed===1?2:1;
+  else if(id==='speed')speed=speed>=3?1:speed+1; // 1배 → 2배 → 3배 → 1배 (사용자 Dec 23 "2배속 3배속 있게 하자")
   else if(id==='skip')skipBreak(G);
   else if(id==='bag'||id==='shop'||id==='rewards'){screen=id;listScroll=0;cardView=null;if(id==='bag')bagView='cards'}
   else if(id.startsWith('stage:')){const n=+id.slice(6),why=stageLock(n);if(why)say(why);else{curStage=n;screen='race'}}
