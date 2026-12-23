@@ -1169,7 +1169,7 @@ function update(G,dt){
     if(e.chief){e.y=CHIEF.BOSS_Y;e.x=pathX(e);e.cd-=dt; // 보스전: 보스는 제자리에서 족장을 때림 (사용자 Dec 23 "보스 케릭이 내려오지 말고 캐릭을 타격해서 죽이면서 끝내자")
       if(e.cd<=0){const al=G.units.filter(u=>!u.dead);if(al.length){const fr=al.filter(u=>u.row===0),pool=fr.length?fr:al,tg=pool.reduce((a,u)=>Math.abs(u.x-e.x)<Math.abs(a.x-e.x)?u:a),hit=e.atk*(G.weakT>0?0.5:1);
         e.cd=e.atkCd;if(d.chill)tg.cd=Math.max(tg.cd,0)+d.chill;hurtUnit(G,tg,hit);if(d.lifesteal)e.hp=Math.min(e.maxHp,e.hp+hit*d.lifesteal);if(tg.thorns)damageEnemy(G,e,hit*tg.thorns);
-        G.events.push({k:'boom',x:tg.x,y:tg.y-6,r:30,color:d.color});G.events.push({k:'eshot',x0:e.x,y0:e.y+e.r,x1:tg.x,y1:tg.y})}else e.cd=0.3}
+        G.events.push({k:'boom',x:tg.x,y:tg.y-6,r:30,color:d.color});G.events.push({k:'eshot',x0:e.x,y0:e.y+e.r,x1:tg.x,y1:tg.y,chief:true})}else e.cd=0.3}
       continue}
     const b=blocker(G,e);
     const stopY=b?cellTop(b.row)+4-e.r-(d.range||0)-(d.reach||0):Infinity; // reach: 보스전 보스는 덩치가 커서 조금 위에 서서 때림
@@ -1196,7 +1196,7 @@ function update(G,dt){
         if(d.bomb){const n=e.life;e.dead=true;G.lives=Math.max(0,G.lives-n);G.stats.leaked+=n;G.events.push({k:'leak',x:e.x,y:GEO.LINE_Y,n});G.events.push({k:'boom',x:e.x,y:GEO.LINE_Y,r:d.bomb.r,color:'#ef4444'});continue} // 자폭병은 성벽에서 터짐
         e.wcd-=dt;e.cd=Math.max(0,(e.cd||0)-dt); // cd는 그리기용(두드리는 동작)
         if(e.wcd<=0){e.wcd=CONFIG.WALL_CD;e.cd=e.atkCd;const n=Math.max(1,Math.round(e.life*(d.boss?CONFIG.WALL_HIT_BOSS:CONFIG.WALL_HIT)*(G.weakT>0?0.5:1))); // life = 이 적의 성문 피해
-          G.lives=Math.max(0,G.lives-n);G.stats.leaked+=n;G.events.push({k:'leak',x:e.x,y:GEO.LINE_Y,n,wall:true})}
+          G.lives=Math.max(0,G.lives-n);G.stats.leaked+=n;G.events.push({k:'leak',x:e.x,y:GEO.LINE_Y,n,wall:true,boss:!!d.boss})}
       }
     }
   }
@@ -1526,9 +1526,9 @@ function drawBag(){
   fitText(GRADE_ORDER.filter(g=>gc[g]).map(g=>`${g}${gc[g]}`).join(' '),GEO.W-16,top+104,12,150,C.mute,600,'right');
   const own=Object.keys(save.bags[metaRace]).length,kinds=Object.keys(RACES[metaRace].deck).length;
   {const tw=(GEO.W-40)/2;[['view:cards','cards',`카드 ${own}/${kinds}종`,null],['view:shards','shards',`조각·별 상점`,'icon_shard']].forEach(([id,v,l,ic],i)=>{const x=16+i*(tw+8),on=bagView===v;
-    gamePanel(x,top+126,tw,30,{special:on,got:!on,glow:on?8:0,r:10});buttons.push({id,x,y:top+126,w:tw,h:30});ctx.font=F(13,800);const lw=ctx.measureText(l).width,has=ic&&art(ic);if(has){ctx.save();if(!on)ctx.globalAlpha=0.6;drawFit(art(ic),x+tw/2-lw/2-4,top+141,18);ctx.restore()}
-    textOutline=on?2:0;text(l,x+tw/2+(has?8:0),top+141.5,13,on?'#fef3c7':'#94a3b8','center',800);textOutline=0})}
-  const L0=top+164,L1=bottom-58;listArea={x:0,y:L0,w:GEO.W,h:L1-L0};
+    gamePanel(x,top+122,tw,44,{special:on,got:!on,glow:on?8:0,r:12});buttons.push({id,x,y:top+122,w:tw,h:44});ctx.font=F(15,800);/* Dec 23 사용자 '조각상점 클릭하기가 좀 작네': 30→44 */const lw=ctx.measureText(l).width,has=ic&&art(ic);if(has){ctx.save();if(!on)ctx.globalAlpha=0.6;drawFit(art(ic),x+tw/2-lw/2-6,top+144,22);ctx.restore()}
+    textOutline=on?2:0;text(l,x+tw/2+(has?10:0),top+144.5,15,on?'#fef3c7':'#94a3b8','center',800);textOutline=0})}
+  const L0=top+174,L1=bottom-58;listArea={x:0,y:L0,w:GEO.W,h:L1-L0};
   if(bagView==='shards'){drawShardList(L0,L1);backBtn(bottom-46,16,110);button('start',128,bottom-48,GEO.W-138,48,'게임 시작',{fill:ok?'#4338ca':'#2a2f4a',sz:16,color:ok?C.ink:C.mute,skin:ok?'main':null});if(cardView)drawCardView();return}
   const rows=bagRows(),cols=4,gap=8,cw=(GEO.W-24-gap*(cols-1))/cols,ch=Math.round(cw*1.36),rh=ch+gap,nr=Math.ceil(rows.length/cols);
   listMax=Math.max(0,nr*rh+8-(L1-L0));listScroll=Math.max(0,Math.min(listMax,listScroll));
@@ -1607,8 +1607,8 @@ function shardTag(cx,cy,n,ok=true,h=20){const im=art('icon_shard');ctx.font=F(12
   if(im){ctx.save();if(!ok)ctx.globalAlpha=0.5;drawFit(im,cx-w/2+12,cy,17);ctx.restore()}else text('◇',cx-w/2+10,cy+1,11,'#67e8f9','center',900);
   text(l,cx-w/2+(im?22:18),cy+1,12,ok?'#fff':'#64748b','left',900)}
 function drawShardList(L0,L1){
-  const race=RACES[metaRace],keys=Object.keys(race.deck),rh=58,tileH=74;
-  const head=84+(shardResult?22:0)+2*(30+tileH+10)+50;
+  const race=RACES[metaRace],keys=Object.keys(race.deck),rh=64,tileH=74;
+  const head=84+(shardResult?22:0)+2*(30+tileH+10)+58;
   listMax=Math.max(0,head+keys.length*rh+10-(L1-L0));listScroll=Math.max(0,Math.min(listMax,listScroll));
   ctx.save();ctx.beginPath();ctx.rect(0,L0,GEO.W,L1-L0);ctx.clip();
   let y=L0+4-listScroll;
@@ -1639,25 +1639,25 @@ function drawShardList(L0,L1){
   y+=section(`${race.name} 종족 지정`,'카드는 무작위','race',[metaRace],y)+20;
   {textOutline=3;text('카드 지정',16,y,15,'#fde68a','left',900);textOutline=0;
    // 무엇으로 낼지: 조각 / 별 (별은 스테이지에서 모은 별)
-   const sw=starWallet(save),pw=86,ph=24,px=GEO.W-14-pw*2-4,py=y-12;
+   const sw=starWallet(save),pw=96,ph=36,px=GEO.W-14-pw*2-4,py=y-18;
    [['pay:shard',false,`조각 ${save.shards}`],['pay:star',true,`별 ${sw}`]].forEach(([id,on0,l],i)=>{const x=px+i*(pw+4),on=payStar===on0;
      gamePanel(x,py,pw,ph,{special:on,got:!on,glow:on?6:0,r:12});if(py+ph>L0&&py<L1)buttons.push({id,x,y:Math.max(py,L0),w:pw,h:ph});
-     if(on0)drawStar(x+15,py+ph/2,7,on?'#facc15':'#78716c','#422006');else{const im=art('icon_shard');if(im){ctx.save();if(!on)ctx.globalAlpha=0.55;drawFit(im,x+15,py+ph/2,15);ctx.restore()}}
-     fitText(l,x+pw/2+8,py+ph/2+0.5,12,pw-30,on?'#fef3c7':'#94a3b8',800)});
-   text(payStar?'스테이지에서 모은 별로 사요 · 가진 등급보다 높은 것만 · 차액만 내요':'가진 등급보다 높은 것만 · 차액만 내요',16,y+22,10,'#d6d3d1','left',600)}
-  y+=30;
+     if(on0)drawStar(x+17,py+ph/2,9,on?'#facc15':'#78716c','#422006');else{const im=art('icon_shard');if(im){ctx.save();if(!on)ctx.globalAlpha=0.55;drawFit(im,x+17,py+ph/2,19);ctx.restore()}}
+     fitText(l,x+pw/2+9,py+ph/2+0.5,14,pw-34,on?'#fef3c7':'#94a3b8',800)});
+   text(payStar?'스테이지에서 모은 별로 사요 · 가진 등급보다 높은 것만 · 차액만 내요':'가진 등급보다 높은 것만 · 차액만 내요',16,y+28,10,'#d6d3d1','left',600)}
+  y+=38;
   keys.forEach((key,i)=>{
     const yy=y+i*rh;if(yy+rh<L0||yy>L1)return;
     const d=defOf(key),o=ownedGrade(save,metaRace,key),card={key,grade:o||'D',kind:kindOf(key)};
     gamePanel(12,yy+2,GEO.W-24,rh-4,{r:10});
-    {const y1=Math.max(yy+2,L0),y2=Math.min(yy+rh-2,L1);if(y2-y1>8)buttons.push({id:'cv:'+key+':'+(o||'-'),x:12,y:y1,w:GEO.W-24-4*47-6,h:y2-y1})} // 그림·이름 쪽을 누르면 카드 크게 보기
+    {const y1=Math.max(yy+2,L0),y2=Math.min(yy+rh-2,L1);if(y2-y1>8)buttons.push({id:'cv:'+key+':'+(o||'-'),x:12,y:y1,w:GEO.W-24-4*51-6,h:y2-y1})} // 그림·이름 쪽을 누르면 카드 크게 보기
     // 카드 그림 작은 칸
     {const tx=18,ty=yy+6,tw=34,th=rh-12;ctx.save();rr(tx,ty,tw,th,5);ctx.clip();ctx.fillStyle=o?GRADES[o].bg:'#11162e';ctx.fillRect(tx,ty,tw,th);const an=cardArtName(card),im=art(an);
      if(im){if(an.startsWith('unit_'))drawFit(im,tx+tw/2,ty+th/2,th);else drawCover(im,tx,ty,tw,th)}else{ctx.fillStyle=d.color;ctx.globalAlpha=.5;ctx.fillRect(tx,ty,tw,th)}ctx.restore();
      rr(tx,ty,tw,th,5);ctx.lineWidth=1.6;ctx.strokeStyle=o?GRADES[o].color:'#475569';ctx.stroke()}
-    fitText(d.name,60,yy+20,13,96,'#fef3c7',800,'left');
-    if(o){gradeBadge(67,yy+38,7,o);text('가진 등급',78,yy+38.5,10,'#d6d3d1','left',600)}else text('없음',60,yy+38,10,'#fda4af','left',700);
-    if(yy>=L0-2&&yy+rh<=L1+2)SHOP_GRADES.forEach((g,j)=>{const x=GEO.W-18-(4-j)*47,cw=43,price=payStar?starPrice(save,metaRace,key,g):shardPrice(save,'card',metaRace,key,g),can=price!=null&&(payStar?starWallet(save):save.shards)>=price,GC=GRADES[g].color;
+    fitText(d.name,60,yy+22,13,80,'#fef3c7',800,'left');
+    if(o){gradeBadge(67,yy+42,7,o);text('가진 등급',78,yy+42.5,10,'#d6d3d1','left',600)}else text('없음',60,yy+42,10,'#fda4af','left',700);
+    if(yy>=L0-2&&yy+rh<=L1+2)SHOP_GRADES.forEach((g,j)=>{const x=GEO.W-16-(4-j)*51,cw=48,price=payStar?starPrice(save,metaRace,key,g):shardPrice(save,'card',metaRace,key,g),can=price!=null&&(payStar?starWallet(save):save.shards)>=price,GC=GRADES[g].color;
       if(price==null){ctx.beginPath();ctx.arc(x+cw/2,yy+rh/2,2,0,Math.PI*2);ctx.fillStyle='#57534e';ctx.fill();return}
       const cy=yy+8,ch=rh-16;rr(x,cy,cw,ch,8);ctx.fillStyle=can?'rgba(8,10,24,.75)':'rgba(8,10,24,.45)';ctx.fill();ctx.lineWidth=can?1.8:1;ctx.strokeStyle=can?GC:'rgba(100,116,139,.5)';ctx.stroke();
       buttons.push({id:`${payStar?'ss':'sc'}:${key}:${g}`,x,y:cy,w:cw,h:ch});
@@ -1725,13 +1725,19 @@ function drawShop(){
   raceTabs(top+44);
   const T=save.tickets,tks=Object.keys(TICKETS).filter(k=>T[k]>0),hasRes=!!(gachaResult&&(gachaResult.any||gachaResult.race===metaRace)),resN=hasRes?gachaResult.out.length:0;
   // 높이 나누기: 고정 + 늘어나는 칸(뽑기 타일·보석 받기·보석 팩)
-  const resH=hasRes?(resN>5?104:60):58,avail=bottom-top;let fixed=96+12+16+(tks.length?44:0)+50+resH+10+14+8+14+6+8+46+2*54+46+46;
+  const resH=hasRes?(resN>5?104:60):58,avail=bottom-top;let fixed=96+30+16+(tks.length?44:0)+50+resH+10+14+8+14+6+8+46+2*54+46+46;
   const showPass=avail>=fixed+42;if(showPass)fixed+=42;
   const free=Math.max(0,avail-fixed),gh=Math.min(110,54+free*0.3),eh=Math.min(84,46+free*0.18),ph=Math.min(96,46+free*0.2);
   let y=top+96;
   sectionTitle('카드 뽑기',y);
-  {const x=GEO.W-138,w=122,h=26;gamePanel(x,y-13,w,h,{r:13});hitArea('toShards',x,y-13,w,h);const ic=iconAt('icon_shard',x+15,y,22);fitText(`조각 상점 · ${save.shards}`,x+(ic?28:10),y+1,12,w-(ic?34:16),'#a5f3fc',800,'left')}
-  y+=12;
+  // Dec 23 사용자 "조각상점 클릭하기가 좀 작네": 26→42 높이, 이름에 별도
+  {const w=186,h=42,x=GEO.W-12-w,y0=y-14;gamePanel(x,y0,w,h,{special:true,glow:8,glowColor:'#67e8f9',r:14});hitArea('toShards',x-4,y0-2,w+8,h+4);
+   const ic=iconAt('icon_shard',x+20,y0+h/2,28);const tx=x+(ic?38:12);
+   textOutline=2;fitText('조각·별 상점',tx,y0+14,14,w-(ic?60:36),'#fef3c7',900,'left');textOutline=0;
+   ctx.font=F(11,800);const a=`조각 ${save.shards}`,aw=ctx.measureText(a).width;text(a,tx,y0+30,11,'#a5f3fc','left',800);
+   drawStar(tx+aw+12,y0+30,5.5,'#facc15','#422006');text(`별 ${starWallet(save)}`,tx+aw+20,y0+30,11,'#fde68a','left',800);
+   {const cx=x+w-15,cy=y0+h/2;ctx.beginPath();ctx.moveTo(cx-3,cy-6);ctx.lineTo(cx+3,cy);ctx.lineTo(cx-3,cy+6);ctx.lineWidth=2.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fde68a';ctx.stroke();ctx.lineCap='butt'}}
+  y+=30;
   const tw=(GEO.W-24-8)/2,rn=RACES[metaRace].name;
   gachaTile('g1',12,y,tw,gh,`${rn} 카드 1장`,`${rn} 카드만 나와요`,GACHA.ONE,1,metaRace,false);
   gachaTile('g10',20+tw,y,tw,gh,`${rn} 카드 10장`,'S·A 나올 기회 10번',GACHA.TEN,10,metaRace,true);
@@ -2368,6 +2374,7 @@ function drawEnemy(e){
   if(d.chief&&!fly){const br=Math.sin((G.t||0)*2+e.id);if(moved){oy-=Math.abs(Math.sin(e.wp))*3;rot+=Math.sin(e.wp)*0.035}else{syk*=1+0.03*br;sxk*=1-0.015*br;rot+=Math.sin((G.t||0)*1.2)*0.025}} // 보스전 보스: 걸을 때 더 들썩, 서 있을 때 숨 쉬듯
   oy+=atk*(heavy?9:6);
   oy-=(e.hitT/0.12)*4; // 맞으면 살짝 밀려남
+  if(e.hitT>0){const p=e.hitT/0.12,q=Math.sin((1-p)*Math.PI);syk*=1-0.16*p+0.05*q;sxk*=1+0.12*p-0.04*q} // 맞은 적만 찌그러졌다 돌아옴(화면은 안 멈춤)
   // 바닥 그림자
   if(im){ctx.globalAlpha=(fly?0.22:0.35)*fade;ctx.beginPath();ctx.ellipse(x,foot+(fly?10:0),size*(fly?0.22:0.3),size*0.08,0,0,Math.PI*2);ctx.fillStyle='#000';ctx.fill();ctx.globalAlpha=fade}
   const anim=oy||rot||swx||sxk!==1||syk!==1;
@@ -2842,7 +2849,9 @@ function eatEvents(){
   let zapN=0;
   for(const e of G.events){
     eventSounds(e);
-    if(e.k==='hit')hitFx(e);
+    if(e.k==='hit'){hitFx(e);if(UNITS[e.src]&&UNITS[e.src].legend)hitStopReq(0.07)}
+    if(e.k==='ultHit')hitStopReq(0.1);
+    if((e.k==='eshot'&&e.chief)||(e.k==='leak'&&e.wall&&e.boss))hitStopReq(0.06);
     if(e.k==='dmg')dmgNum(e);
     if(e.k==='spell')spellFx(e);
     if(e.k==='skill'&&e.hero)heroFx(e);
@@ -3895,13 +3904,17 @@ if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 try{new ResizeObserver(()=>resize()).observe(box)}catch(e){}
 
 // ---------- 반복 ----------
-let last=0,acc=0,ultSlow=0;const STEP=1/60;
+let last=0,acc=0,ultSlow=0,hitStop=0,hitStopCd=0,hitStopN=0;const STEP=1/60;
+// 히트스톱 (Dec 23 사용자 "그렇게 넣어"): 큰 한 방(궁극기·전설 공격·보스 타격)에만 0.05~0.1초 멈춤. 일반 타격엔 없음. 너무 자주 멈추지 않게 0.4초에 한 번까지
+function hitStopReq(t){if(hitStopCd>0||window.__noHitStop)return;/* __noHitStop: 시험용(배속 재기) */hitStop=Math.max(hitStop,t);hitStopCd=0.4;hitStopN++}
 function frame(now){
   const dt=last?Math.min(0.05,(now-last)/1000):0;last=now;
   if(soundOff()&&(SND.ctx||SND.pool||(SND.els&&SND.els.length)))audioWatch(); // 꺼짐인데 소리 쪽이 살아 있으면 끊음
   if(screen==='play'&&G&&!paused&&!showRules&&!pickOpen&&G.phase!=='won'&&G.phase!=='lost'){
     if(CONFIG.AUTO_OPEN&&autoArmed&&!drag&&handCount(G)<CONFIG.AUTO_OPEN_BELOW&&!drawBlock(G))tryOpenPick(false);
     if(ultSlow>0)ultSlow=Math.max(0,ultSlow-dt);
+    if(hitStopCd>0)hitStopCd=Math.max(0,hitStopCd-dt);
+    if(hitStop>0){hitStop=Math.max(0,hitStop-dt)}else
     acc+=dt*speed*(ultSlow>0?0.3:1);let n=0;/* 궁극기 맞는 순간 잠깐 느리게 */while(acc>=STEP&&n<8){update(G,STEP);acc-=STEP;n++}
     if(n>=8)acc=0;
   }else acc=0;
@@ -3909,7 +3922,7 @@ function frame(now){
   render(dt);
   requestAnimationFrame(frame);
 }
-window.__cardDefense={charmSlotAt,view:()=>view,goto:s=>{screen=s},logic:{starWallet,starBuy,starPrice,createChiefGame,playCard,castSpell,spawn,update,removeUnit,moveUnit,summonLegend,summonInfo,sealToMana,dismantle,takeExtra},prepSprite,sliceWalk,SND,state:()=>({payStar,upress,fx,ad,cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
+window.__cardDefense={charmSlotAt,view:()=>view,goto:s=>{screen=s},logic:{starWallet,starBuy,starPrice,createChiefGame,playCard,castSpell,spawn,update,removeUnit,moveUnit,summonLegend,summonInfo,sealToMana,dismantle,takeExtra},prepSprite,sliceWalk,SND,state:()=>({hitStop,hitStopN,payStar,upress,fx,ad,cardView,screen,G,paused,sel,info,save,pickOpen,packOpen,energyNeed,ad,bagView,listScroll,listMax}),buttons:()=>buttons,art:ART,keyMagenta};
 function start(d){
   loadBest(d||{});loadSave(d||{});loadArt();
   window.claude?.hot?.snapshot?.(()=>({best,save}));
