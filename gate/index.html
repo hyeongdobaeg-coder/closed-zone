@@ -3208,14 +3208,15 @@ function raceHero(k){return Object.keys(RACES[k].deck).find(isHero)}
 function drawRaceSelect(){
   if(!drawScreenBg('bg_race',0.62)){drawBackground();
   ctx.fillStyle='rgba(13,18,38,.82)';ctx.fillRect(-view.ox/view.s,-view.oy-view.it,view.w/view.s,view.lh+view.it+view.ib);}
-  const y0=-view.oy+8,bottom=-view.oy+view.lh-8,tt=performance.now()/1000;
-  {const S=stageInfo(curStage);button('openStages',14,y0,GEO.W-28,40,'',{r:10,fill:'#4338ca',stroke:'#a5b4fc'});
-    text(`${S.full}${S.boss?' · 보스':S.mid?' · '+ENEMIES[S.midKey].name:''}`,28,y0+14,15,S.boss||S.mid?'#fca5a5':C.ink,'left',800);
-    text(save.stages.first[S.n]?`깨면 ◆${S.repeatGems}`:`처음 깨면 ◆${S.firstGems}`,28,y0+31,11,'#67e8f9','left',700);
-    text('스테이지 고르기 ›',GEO.W-28,y0+21,13,'#c7d2fe','right',700)}
-  text(`종족을 눌러 시작 · 한 판에 번개 ${ENERGY.PER_GAME}`,16,y0+58,12,C.mute,'left',600);
-  energyText(GEO.W-16,y0+58,true);
-  const top=y0+72,h=Math.max(120,Math.min(200,(bottom-56-top-20)/3));
+  const y0=-view.oy+22,bottom=-view.oy+view.lh-8,tt=performance.now()/1000,SB=64; // 화면을 조금 내리고 스테이지 칸을 크게
+  {const S=stageInfo(curStage);button('openStages',12,y0,GEO.W-24,SB,'',{r:14,fill:'#4338ca',stroke:'#a5b4fc'});
+    text(`${S.full}${S.boss?' · 보스':S.mid?' · '+ENEMIES[S.midKey].name:''}`,28,y0+23,19,S.boss||S.mid?'#fca5a5':C.ink,'left',900);
+    text(save.stages.first[S.n]?`깨면 ◆${S.repeatGems}`:`처음 깨면 ◆${S.firstGems}`,28,y0+46,13,'#67e8f9','left',800);
+    const pw=118,ph=36,px=GEO.W-24-pw,py=y0+(SB-ph)/2;rr(px,py,pw,ph,ph/2);ctx.fillStyle='#facc15';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#111827';ctx.stroke();
+    text('스테이지 고르기 ›',px+pw/2,py+ph/2+0.5,13,'#111827','center',900)}
+  text(`종족을 눌러 시작 · 한 판에 번개 ${ENERGY.PER_GAME}`,16,y0+SB+18,12,C.mute,'left',600);
+  energyText(GEO.W-16,y0+SB+18,true);
+  const top=y0+SB+32,h=Math.max(120,Math.min(200,(bottom-56-top-20)/3));
   RACE_ORDER.forEach((k,i)=>{
     const r=RACES[k],x=12,w=GEO.W-24,y=top+i*(h+10),hk=raceHero(k),hd=UNITS[hk],sk=hd&&hd.skill;
     buttons.push({id:'race:'+k,x,y,w,h});
