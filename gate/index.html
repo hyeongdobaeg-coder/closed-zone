@@ -300,7 +300,8 @@ const WEEKLY = [
 ];
 const WEEK_CHEST={gems:1500,energy:20,ticket:1};
 // 월간 출석: 들어온 날 수로 28일(날짜와 상관없이). 28일을 다 받으면 1일째부터 다시
-const MONTH=[];for(let d=1;d<=28;d++){const c=[{gems:200},{energy:10},{gems:300},{shards:3},{gems:200},{energy:10}];MONTH.push(d===7?{ticket:1}:d===14?{raceTicket:1}:d===21?{shards:30}:d===28?{aTicket:1}:c[(d-1)%7%6])}
+// Dec 24 사용자 "받는량 늘리자": 보석·번개·조각 모두 2배 (뽑기권 3장은 그대로)
+const MONTH=[];for(let d=1;d<=28;d++){const c=[{gems:400},{energy:20},{gems:600},{shards:6},{gems:400},{energy:20}];MONTH.push(d===7?{ticket:1}:d===14?{raceTicket:1}:d===21?{shards:60}:d===28?{aTicket:1}:c[(d-1)%7%6])}
 // 업적 (한 번만)
 const ACHIEVEMENTS = [
   {id:'firstWin', text:'첫 승리',                rw:{gems:1500}},
@@ -1904,7 +1905,7 @@ function drawRewards(){
     y+=14;const gap=6,cw=(GEO.W-24-gap*6)/7,availH=bottom-46-12-56-26-y,ch=Math.max(56,Math.min(96,(availH-gap*3)/4)),pulse=0.5+0.5*Math.sin(performance.now()/300);
     MONTH.forEach((rw,i)=>{const x=12+(i%7)*(cw+gap),yy=y+Math.floor(i/7)*(ch+gap),got=i<n||full,cur=i===n&&can,big=!!(rw.ticket||rw.raceTicket||rw.aTicket||rw.shards>=30);
       gamePanel(x,yy,cw,ch,{got,special:big&&!got,r:9,glow:cur?14+10*pulse:big&&!got?8:0,glowColor:cur?'#67e8f9':'#facc15'});
-      if(cur){rr(x,yy,cw,ch,9);ctx.lineWidth=2.6;ctx.strokeStyle=`rgba(103,232,249,${0.6+0.4*pulse})`;ctx.stroke()}
+      if(cur){rr(x,yy,cw,ch,9);ctx.lineWidth=2.6;ctx.strokeStyle=`rgba(103,232,249,${0.6+0.4*pulse})`;ctx.stroke();hitArea('attend:tile',x-3,yy-3,cw+6,ch+6)} // 오늘 칸을 눌러도 받음 (Dec 24 사용자 "눌러도 받을수 있게")
       // 날짜 띠
       ctx.save();rr(x,yy,cw,15,9);ctx.clip();ctx.fillStyle=got?'rgba(255,255,255,.04)':big?'rgba(250,204,21,.85)':'rgba(161,98,7,.85)';ctx.fillRect(x,yy,cw,15);ctx.restore();
       text(`${i+1}일`,x+cw/2,yy+8,10,got?'#64748b':big?'#3b2706':'#fef3c7','center',900);
@@ -1912,6 +1913,7 @@ function drawRewards(){
       if(im){ctx.save();if(got)ctx.globalAlpha=0.35;drawFit(im,x+cw/2,yy+15+(ch-15)/2-3,isz);ctx.restore()}
       else fitText(rwText(rw,true),x+cw/2,yy+ch/2+4,11,cw-4,got?'#475569':big?'#fde047':'#a5f3fc',800);
       if(k==='gems'||k==='energy'||k==='shards'){ctx.font=F(10,900);const l=String(rw[k]),w=ctx.measureText(l).width+8;rr(x+cw/2-w/2,yy+ch-15,w,13,6);ctx.fillStyle=got?'rgba(0,0,0,.4)':'rgba(8,10,24,.8)';ctx.fill();text(l,x+cw/2,yy+ch-8.5,10,got?'#64748b':'#fff','center',900)}
+      if(cur){const by=yy+15+(ch-15)/2-3-Math.abs(Math.sin(performance.now()/260))*4,bw=Math.min(cw-4,34);ctx.save();ctx.shadowColor='#67e8f9';ctx.shadowBlur=10;rr(x+cw/2-bw/2,by-9,bw,18,9);ctx.fillStyle='#0891b2';ctx.fill();ctx.restore();rr(x+cw/2-bw/2,by-9,bw,18,9);ctx.lineWidth=1.5;ctx.strokeStyle='#cffafe';ctx.stroke();text('받기',x+cw/2,by+0.5,11,'#fff','center',900)}
       if(got){ctx.save();ctx.translate(x+cw/2,yy+15+(ch-15)/2);ctx.rotate(-0.25);ctx.lineWidth=2.2;ctx.strokeStyle='rgba(34,197,94,.9)';ctx.beginPath();ctx.arc(0,0,Math.min(cw,ch)*0.3,0,Math.PI*2);ctx.stroke();text('받음',0,1,11,'#4ade80','center',900);ctx.restore()}
     });
     y+=4*(ch+gap)+6;
@@ -1919,7 +1921,7 @@ function drawRewards(){
      if(can){const k=0.5+0.5*Math.sin(performance.now()/280);ctx.save();ctx.shadowColor='#fde047';ctx.shadowBlur=12+10*k;rr(16,y,GEO.W-32,48,12);ctx.fillStyle='#b45309';ctx.fill();ctx.restore()}
      button('attend',16,y,GEO.W-32,48,can?'':lab,{fill:can?'#d97706':'#1a2040',sz:15,color:can?C.ink:C.mute,skin:can?'main':null});
      if(can){textOutline=3;text(lab,GEO.W/2-(art(RW_ICON[Object.keys(RW_ICON).find(q=>MONTH[n][q])])?16:0),y+24,16,'#fff','center',900);textOutline=0;drawRw(MONTH[n],GEO.W-70,y+24,26,false)}}
-    y+=56;fitText('7일 뽑기권 · 14일 종족 뽑기권 · 21일 조각 30 · 28일 A등급 이상 확정권',GEO.W/2,y+6,11,GEO.W-24,'#fde68a',600);
+    y+=56;fitText(can?'오늘 칸이나 아래 버튼을 누르면 받아요 · 7일 뽑기권 · 14일 종족 뽑기권 · 21일 조각 60 · 28일 A확정권':'7일 뽑기권 · 14일 종족 뽑기권 · 21일 조각 60 · 28일 A등급 이상 확정권',GEO.W/2,y+6,11,GEO.W-24,'#fde68a',600);
     {const T=save.tickets,c=T.ticket+T.raceTicket+T.aTicket;if(c)text(`가진 뽑기권 ${c}장 · 상점에서 보석 대신 써요`,GEO.W/2,y+24,12,'#fde047','center',700)}
   }else if(rewardTab==='day'){
     text('오늘의 임무 · 매일 새로',16,y,14,C.ink,'left',800);y+=12;
@@ -1954,7 +1956,7 @@ function drawRewards(){
 }
 function claim(id){
   rollDay();
-  if(id==='attend'){if(!canAttend())return say('오늘은 이미 받았어요');const i=save.month.n%28;save.month.n=i+1;save.month.last=today();return giveReward(MONTH[i],`출석 ${i+1}일째`)}
+  if(id==='attend'||id==='attend:tile'){if(!canAttend())return say('오늘은 이미 받았어요');const i=save.month.n%28;save.month.n=i+1;save.month.last=today();return giveReward(MONTH[i],`출석 ${i+1}일째`)}
   if(id==='dayAll'){if(save.day.claimed._all)return;if(!dayAllDone())return say('오늘 임무를 다 받아야 해요');save.day.claimed._all=true;return giveReward(DAILY_ALL,'오늘 임무 완료')}
   if(id==='weekChest'){if(save.week.claimed._chest)return;if(!weekAllDone())return say('주간 임무를 다 받아야 해요');save.week.claimed._chest=true;return giveReward(WEEK_CHEST,'주간 상자')}
   if(id.startsWith('mis:')){const m=MISSIONS.find(x=>x.id===id.slice(4));if(!m||save.day.claimed[m.id])return;if(missionProgress(m)<m.need)return say('아직 임무를 마치지 않았어요');save.day.claimed[m.id]=true;return giveReward(m.rw,'오늘의 임무')}
@@ -3870,7 +3872,7 @@ function onButton0(id){
   else if(id==='ad')startAd();
   else if(id==='adEnergy')startEnergyAd();
   else if(id.startsWith('pack:')||id==='adpass')say('아직 준비 중이에요 (결제 연결 전)');
-  else if(id==='attend'||id==='dayAll'||id==='weekChest'||id.startsWith('mis:')||id.startsWith('wk:')||id.startsWith('ach:'))claim(id);
+  else if(id==='attend'||id==='attend:tile'||id==='dayAll'||id==='weekChest'||id.startsWith('mis:')||id.startsWith('wk:')||id.startsWith('ach:'))claim(id);
   else if(id.startsWith('rtab:'))rewardTab=id.slice(5);
   else if(id.startsWith('tk:'))useTicket(id.slice(3));
   else if(id==='draw'){if(G)tryOpenPick(true)}
