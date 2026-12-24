@@ -1561,7 +1561,8 @@ try{const v=JSON.parse(localStorage.getItem('ygp_story')||'null');if(v&&v.st){if
 const stSave=()=>{try{localStorage.setItem('ygp_story',JSON.stringify(stp))}catch(e){}};
 const stClr=i=>!!(STG[i]&&stp.st[STG[i].id]);
 const stOpen=i=>i==0||stClr(i)||stClr(i-1)||i<=(stp.mx||0);
-const stNext=()=>{for(let i=0;i<STG.length;i++)if(!stClr(i))return i;return STG.length-1};
+// where the player is: the first unclear stage after the furthest one they cleared (stages left behind by a reorder stay playable but don't pull the map back)
+const stNext=()=>{let last=-1;for(let i=0;i<STG.length;i++)if(stClr(i))last=i;for(let i=last+1;i<STG.length;i++)if(!stClr(i))return i;for(let i=0;i<STG.length;i++)if(!stClr(i))return i;return STG.length-1};
 const stStars=()=>Object.values(stp.st).reduce((a,v)=>a+v.s,0);
 const stCond=s=>'끝까지 버티기 (무당 생명 지키기)'+(s.m?' · '+s.m+' 등급 이상':'');
 function stProgText(){const n=Object.keys(stp.st).length;return n>=STG.length?'굿 여정을 모두 마쳤어요! 별 '+stStars()+' / '+STG.length*3:STG.length+'판 중 '+n+'판 깸 · 별 '+stStars()+' / '+STG.length*3}
