@@ -59,8 +59,8 @@ const CONFIG = {
   START_HAND: 4,        // 시작 손패 장수
   START_UNITS: 3,       // 첫 손패에 들어갈 최소 유닛 카드 수 (Dec 21: 덱이 27장 전부 D가 되면서 2→3, 봇 승률 예전만큼)
   DRAW_COST: 2,         // 카드 뽑기에 드는 마나 (덱 위 3장 중 1장 고르기)
-  EXTRA_PICK_GEMS: 100, // 고르고 남은 2장 중 1장 더 받기: 보석 값 (사용자 Dec 21 "광고 보거나 보석으로 하나 더")
-  EXTRA_PICK_ADS: 3,    // 한 판에 광고로 더 받는 횟수
+  EXTRA_PICK_GEMS: 50,  // 고르고 남은 2장 중 1장 더 받기: 보석 값 (사용자 Dec 21 "광고 보거나 보석으로 하나 더", Dec 25 "보석은 50으로")
+  EXTRA_PICK_ADS: 999,  // 광고로 더 받기: 횟수 제한 없이 늘 보임 (Dec 25 사용자 "광고 다 띄우고")
   OFFER_SIZE: 3,        // 뽑기 때 보여 주는 카드 수
   AUTO_OPEN: false,     // 뽑기 창이 저절로 뜨는지 (사용자 요청으로 끔: 뽑기 버튼을 눌러야만 뜸)
   AUTO_OPEN_BELOW: 2,   // AUTO_OPEN이 켜져 있을 때: 손패가 이 장수보다 적고 마나가 차 있으면 뽑기 창이 저절로 뜸
@@ -2197,7 +2197,7 @@ function drawPick(dt){
     if(got)drawFlip(card,i===rv.extra?{...r,y:r.y-10}:r,i===rv.chosen?rv.t/0.45:1,{noCost:true,selected:true});
     else{ctx.save();ctx.globalAlpha=canX?.85:.45;drawFlip(card,r,(rv.t-0.55)/0.45,{noCost:true});ctx.restore()}
     if(canX&&!got&&rv.t>0.6){const left=CONFIG.EXTRA_PICK_ADS-(G.extraAds||0),by=r.y+r.h+8;
-      button('xad:'+i,r.x,by,r.w,30,left>0?`광고 보고 받기 ${left}`:'광고 다 씀',{r:8,sz:11,fill:left>0?'#0e7490':'#1a2040',color:left>0?C.ink:'#475569'});
+      button('xad:'+i,r.x,by,r.w,30,left>0?'광고 보고 받기':'광고 다 씀',{r:8,sz:11,fill:left>0?'#0e7490':'#1a2040',color:left>0?C.ink:'#475569'});
       button('xgem:'+i,r.x,by+34,r.w,30,`◆ ${CONFIG.EXTRA_PICK_GEMS} 받기`,{r:8,sz:12,fill:save.gems>=CONFIG.EXTRA_PICK_GEMS?'#4338ca':'#1a2040',color:save.gems>=CONFIG.EXTRA_PICK_GEMS?C.ink:'#475569'})}
   });
   if(canX){if(rv.t>0.6)button('pickDone2',GEO.W/2-60,y+ch+86,120,38,'그냥 계속',{fill:'#232c5a',sz:14});text(`보석 ◆ ${save.gems.toLocaleString()}`,GEO.W/2,y+ch+140,12,C.mute,'center',600)}
