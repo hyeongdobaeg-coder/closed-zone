@@ -80,9 +80,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 .tb{position:fixed;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(14,16,20,.55);color:var(--ink);
   font-family:var(--display);display:grid;place-items:center;touch-action:none;-webkit-tap-highlight-color:transparent}
 .tb:active,.tb.on{background:rgba(200,50,42,.45)}
-#btnFire{width:74px;height:74px;font-size:18px;right:max(26px,env(safe-area-inset-right,0px));bottom:max(26px,env(safe-area-inset-bottom,0px))}
-#btnReload{width:50px;height:50px;font-size:12px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 64px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 64px)}
-#btnRoll{width:52px;height:52px;font-size:12px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 85px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 11px)}
+#btnFire{width:85px;height:85px;font-size:21px;right:max(26px,env(safe-area-inset-right,0px));bottom:max(26px,env(safe-area-inset-bottom,0px))}
+#btnReload{width:57px;height:57px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 74px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 74px)}
+#btnRoll{width:60px;height:60px;font-size:14px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 98px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 13px)}
 #btnPause{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 37px);right:calc(max(14px,env(safe-area-inset-right,0px)) + 128px);display:grid;place-items:center;width:44px;height:44px;padding:0;pointer-events:auto;font:14px/1 var(--body);letter-spacing:-1px;color:var(--ink);background:var(--panel);border:1px solid rgba(255,255,255,.3);border-radius:50%;cursor:pointer;touch-action:none}
 #pauseOv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,6,10,.72);backdrop-filter:blur(3px)}
 #pauseOv[hidden]{display:none}
@@ -101,10 +101,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:#07090c;color:var(--in
 #pauseOv .sens input{width:150px;accent-color:#d83a2e}
 #pauseOv p{font-size:12px;opacity:.65;margin:4px 0 0;max-width:360px}
 #btnMusic{position:absolute;top:calc(max(10px,env(safe-area-inset-top,0px)) + 124px);right:max(14px,env(safe-area-inset-right,0px));width:118px;pointer-events:auto;font:12px var(--body);color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.15);padding:4px 0;cursor:pointer}
-#btnTurn{width:46px;height:46px;font-size:11px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 127px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 79px)}
-#btnLight{width:58px;height:58px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 280px);bottom:max(26px,env(safe-area-inset-bottom,0px));border-color:#ffd040;color:#ffd040}
-#btnSwap{width:48px;height:48px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 13px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 87px)}
-#btnCar{width:56px;height:56px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 200px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 150px);border-color:var(--amber);color:var(--amber)}
+#btnTurn{width:53px;height:53px;font-size:13px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 146px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 91px)}
+#btnLight{width:67px;height:67px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 322px);bottom:max(26px,env(safe-area-inset-bottom,0px));border-color:#ffd040;color:#ffd040}
+#btnSwap{width:55px;height:55px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 15px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 100px)}
+#btnCar{width:64px;height:64px;font-size:15px;right:calc(max(26px,env(safe-area-inset-right,0px)) + 230px);bottom:calc(max(26px,env(safe-area-inset-bottom,0px)) + 172px);border-color:var(--amber);color:var(--amber)}
 .screen{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;
   background:radial-gradient(ellipse at 50% 120%,rgba(120,20,16,.45),transparent 60%),linear-gradient(#07090c,#0d1116);
   padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
