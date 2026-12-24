@@ -406,7 +406,7 @@ button:active{transform:scale(.97)}
     <h2>설정</h2>
     <div class="row"><button class="alt" id="bsnd">소리: 켜짐</button><button class="alt" id="bsync">박자 맞추기</button></div>
     <div class="row"><button class="alt" id="bhs">타격음: 보통</button><button class="alt" id="bbgm">홈 음악: 켜짐</button></div>
-    <div class="row"><button class="alt" id="bcred">만든 재료</button><button class="alt" id="bhow" style="display:none">하는 법</button></div>
+    <div class="row"><button class="alt" id="bhk">타격음 종류: 전자음</button><button class="alt" id="bcred">만든 재료</button><button class="alt" id="bhow" style="display:none">하는 법</button></div>
     <p class="small" id="hsnote"></p>
     <div class="row"><button id="setback">뒤로 가기</button></div>
   </div>
@@ -722,14 +722,20 @@ function wood(t,dst){tone('sine',1050,950,t,.001,.05,.35,dst);tone('sine',2100,0
 function lowtom(t,dst){tone('sine',140,90,t,.002,.18,.6,dst)}
 function pop(t,dst){tone('sine',600,1400,t,.002,.06,.3,dst)}
 function boop(t,dst){tone('triangle',330,220,t,.002,.1,.35,dst)}
+// electronic taps: one short, dry click per lane (only the pitch moves a little), so taps never play a drum pattern of their own over the song
+function eTick(f){return(t,dst)=>{noise(t,.02,.2,'highpass',9000,.7,dst);tone('triangle',f,f*.97,t,.001,.022,.17,dst);tone('sine',f/2,f/2,t,.001,.03,.08,dst)}}
+function eSoft(f){return(t,dst)=>{noise(t,.03,.1,'highpass',6500,.7,dst);tone('sine',f,f*.98,t,.002,.04,.16,dst)}}
 const KITS={
+ elec:[eTick(1760),eTick(1975),eTick(2217),eTick(2489)],
+ esoft:[eSoft(1175),eSoft(1319),eSoft(1480),eSoft(1661)],
  trad:[softBell,fan,janggu,jingTap],
  dance:[hat,clap,snare,kick],
  xmas:[sleigh,wood,clap,lowtom],
  comic:[pop,wood,boop,kick]
 };
-const KITN={trad:'굿판 소리',dance:'댄스 드럼',xmas:'크리스마스 방울',comic:'통통 튀는 소리'};
-function kitOf(so){return so.kit||'trad'}
+const KITN={elec:'전자음 딸깍',esoft:'부드러운 전자음',trad:'굿판 소리',dance:'댄스 드럼',xmas:'크리스마스 방울',comic:'통통 튀는 소리'};
+let hk='elec';
+function kitOf(so){if(hk=='old')return so.kit||'trad';const d=so&&SD[so.id];return d&&d.bpm<=118?'esoft':'elec'}
 function laneSound(l){if(!snd||!ac||!hsVol)return;const t=ac.currentTime;KITS[kitOf(SONGS[si])][l](t,hsBus())}
 function aigo(t){tone('sawtooth',440,160,t,.02,.9,.1,master);tone('sine',220,90,t,.02,1,.2,master)}
 
@@ -795,8 +801,8 @@ function stopSrc(){if(G&&G.src){try{G.src.stop()}catch(e){}G.src=null}}
 /* ---------- state ---------- */
 let W,H,DPR,ST,SB,PW,PX,LW,GH,HY,BY,BR,bg;
 let snd=true,autoOff=0,state='title',G=null,diff=1,offset=0,best={},seenHow=false,sched=null,si=0,mode=0,pm=0,story=null,dlgT=0;
-try{const s=JSON.parse(localStorage.getItem('ygp_set')||'{}');if(s.diff!=null)diff=s.diff;if(s.offset!=null)offset=s.offset;if(s.snd===false)snd=false;if(s.sid){const k=SONGS.findIndex(x=>x.id==s.sid);if(k>=0)si=k}else if(s.si!=null&&s.si>0&&SONGS[s.si-1])si=s.si-1;if(s.mode==1)mode=1;if(s.pm==1)pm=1;if(s.hs!=null)hsVol=s.hs;if(s.bgm===false)bgmOn=false;seenHow=!!s.seen;const b=JSON.parse(localStorage.getItem('ygp_best')||'{}');for(const k in b)if(isNaN(+k))best[k]=b[k];if(b[0]&&!best.gut_0)best.gut_0=b[0];if(b[1]&&!best.gut_1)best.gut_1=b[1]}catch(e){}
-const save=()=>{try{const slot=story?{diff:story.prev.diff,si:story.prev.si,sid:SONGS[story.prev.si].id,mode:story.prev.mode}:{diff,si,sid:SONGS[si].id,mode};localStorage.setItem('ygp_set',JSON.stringify(Object.assign({offset,seen:seenHow,pm,hs:hsVol,bgm:bgmOn,snd},slot)));localStorage.setItem('ygp_best',JSON.stringify(best))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('ygp_set')||'{}');if(s.diff!=null)diff=s.diff;if(s.offset!=null)offset=s.offset;if(s.snd===false)snd=false;if(s.sid){const k=SONGS.findIndex(x=>x.id==s.sid);if(k>=0)si=k}else if(s.si!=null&&s.si>0&&SONGS[s.si-1])si=s.si-1;if(s.mode==1)mode=1;if(s.pm==1)pm=1;if(s.hs!=null)hsVol=s.hs;if(s.hk=='old')hk='old';if(s.bgm===false)bgmOn=false;seenHow=!!s.seen;const b=JSON.parse(localStorage.getItem('ygp_best')||'{}');for(const k in b)if(isNaN(+k))best[k]=b[k];if(b[0]&&!best.gut_0)best.gut_0=b[0];if(b[1]&&!best.gut_1)best.gut_1=b[1]}catch(e){}
+const save=()=>{try{const slot=story?{diff:story.prev.diff,si:story.prev.si,sid:SONGS[story.prev.si].id,mode:story.prev.mode}:{diff,si,sid:SONGS[si].id,mode};localStorage.setItem('ygp_set',JSON.stringify(Object.assign({offset,seen:seenHow,pm,hs:hsVol,hk,bgm:bgmOn,snd},slot)));localStorage.setItem('ygp_best',JSON.stringify(best))}catch(e){}};
 const GHOSTS=[
  {n:'달걀귀신',say:'얼굴이 없어도 박자는 들린다!'},
  {n:'물귀신',say:'발목 잡히기 전에 쫓아내!'},
@@ -1007,7 +1013,7 @@ const MILE={10:'신내림!',25:'흥이 올랐다!',50:'굿이 무르익는다!',
 const CRGB=['255,231,160','255,176,58','255,90,138','215,166,255','154,246,255','255,246,200'];
 const CTIER=c=>c>=200?5:c>=100?4:c>=50?3:c>=25?2:c>=10?1:0;
 function cSpawn(x,y,vx,vy,k,s){const p=CFP[cfi];cfi=(cfi+1)%CFN;p.life=1;p.x=x;p.y=y;p.vx=vx;p.vy=vy;p.k=k;p.rot=0;p.vr=k?3.2:-2.4;p.s=s}
-function comboGong(){if(REDUCE||!snd||!ac||!hsVol)return;try{if(!ac.cg){ac.cg=ac.createGain();ac.cg.gain.value=.18;ac.cg.connect(master)}jingTap(ac.currentTime,ac.cg)}catch(e){}}
+function comboGong(){if(REDUCE||!snd||!ac||!hsVol)return;try{if(!ac.cg){ac.cg=ac.createGain();ac.cg.gain.value=.18;ac.cg.connect(master)}if(hk=='old')jingTap(ac.currentTime,ac.cg);else{const t=ac.currentTime;tone('sine',1320,1760,t,.002,.07,.35,ac.cg);tone('sine',1760,2637,t+.06,.002,.09,.3,ac.cg)}}catch(e){}}
 function comboMark(now){if(!G)return;G.popT=now;const m=MILE[G.combo];if(!m)return;G.mileT=now;G.mileTxt=m;G.edgeT=now;if(REDUCE)return;const n=G.combo>=100?8:5;for(let i=0;i<n;i++){const left=i%2==0;cSpawn(left?12:W-12,ST+28+(i%4)*18,left?26:-26,12+i*5,i%3==0?1:0,6+(i%3))}comboGong()}
 function clipOutsideLanes(){cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.rect(PX-6,GH-2,PW+12,Math.max(0,HY-GH+10));cx.clip('evenodd')}
 function drawComboAura(now){if(!G)return;const burst=G.edgeT?Math.max(0,1-(now-G.edgeT)/560):0,brk=G.brkT?Math.max(0,1-(now-G.brkT)/480):0,hi=G.combo>=25;if(!hi&&burst<=0&&brk<=0)return;const a=Math.min(.34,(hi?.08+CTIER(G.combo)*.025:0)*(REDUCE?.7:.62+.38*Math.sin(now/460))+burst*.3+brk*.26);if(a<.02)return;const col=brk>burst?'255,64,84':CTIER(G.combo)>=3?'186,150,255':CTIER(G.combo)>=2?'255,96,150':'255,198,84';clipOutsideLanes();cx.fillStyle=`rgba(${col},${a})`;const side=Math.min(16,Math.max(8,PX>20?14:10));cx.fillRect(0,0,W,Math.min(22,Math.max(10,ST+18)));cx.fillRect(0,ST,side,H);cx.fillRect(W-side,ST,side,H);if(HY+18<H)cx.fillRect(0,HY+18,W,Math.min(36,H-(HY+18)));if(burst>0&&!REDUCE){cx.globalAlpha=burst*.8;cx.strokeStyle='#fff3c0';cx.lineWidth=3;cx.beginPath();cx.arc(W/2,HY,28+(1-burst)*Math.max(W,H)*.62,0,7);cx.stroke();cx.globalAlpha=1}cx.restore()}
@@ -1049,7 +1055,7 @@ function holdEnd(h,ok){h.hs=ok?2:3;const x=PX+LW*(h.l+.5);
   else{G.nm++;if(G.combo>=5)G.brkT=performance.now();G.combo=0;if(mode==0){G.hp-=[2,3,4][diff];if(G.hp<=0){G.hp=0;finish(true)}}pop(x,HY-46,'놓쳤다','#ff9a9a')}}
 function banish(i){const g=G.gh[i];g.st=1;g.bt=songT();G.ban++;G.score+=1000;
   pop(W/2,GH*.5,'훠이! 퇴마 성공','#f2c14e',true);burst(W/2,GH*.55,'#c9b6ff',40,1.6);
-  if(snd&&ac){jing(ac.currentTime,.8,master);bell(ac.currentTime+.05,master)}dogSay('멍!',GHOSTS[i].n+' 보냈다!')}
+  if(snd&&ac){if(hk=='old')jing(ac.currentTime,.8,master);else{const t=ac.currentTime,s=ac.createBufferSource();s.buffer=nb;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(600,t);f.frequency.exponentialRampToValueAtTime(6000,t+.3);const g=ac.createGain();env(g,t,.05,.16,.3);s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random()*.5);s.stop(t+.4)}bell(ac.currentTime+.05,master)}dogSay('멍!',GHOSTS[i].n+' 보냈다!')}
 function update(){
   const t=songT();
   for(let l=0;l<4;l++){const a=G.lanes[l];while(G.ptr[l]<a.length&&(a[G.ptr[l]].done||a[G.ptr[l]].t<t-WIN)){const n=a[G.ptr[l]];G.ptr[l]++;if(!n.done){miss(n);if(state!='play')return}}}
@@ -1622,7 +1628,7 @@ $('#om').onclick=()=>setOff(offset-10);$('#op').onclick=()=>setOff(offset+10);
 $('#o0').onclick=()=>setOff(0);$('#o180').onclick=()=>setOff(120);
 $('#sback').onclick=()=>{if(cal){clearTimeout(cal.to);cal=null;$('#opad').style.display='none';$('#ocal').style.display='block'}home()};
 
-function updHs(){$('#bhs').textContent='타격음: '+['끄기','작게','보통','크게'][hsVol];$('#hsnote').textContent='타격음은 곡마다 달라요. 지금 곡 '+SONGS[si].n+'은 '+KITN[kitOf(SONGS[si])]+'예요.'}
+function updHs(){$('#bhs').textContent='타격음: '+['끄기','작게','보통','크게'][hsVol];const b=$('#bhk');if(b)b.textContent='타격음 종류: '+(hk=='old'?'곡별 옛 소리':'전자음');$('#hsnote').textContent=hk=='old'?'타격음은 곡마다 달라요. 지금 곡 '+SONGS[si].n+'은 '+KITN[kitOf(SONGS[si])]+'예요.':'누를 때 짧은 전자음 딸깍 소리가 나요. 느린 곡은 더 부드러운 소리예요.'}
 /* home-screen music: 네온 무협 (songs/home.mp3) on loop while on the start screen; starts after the first tap (browsers block sound before that) */
 const BGM_SONG={id:'home',file:'songs/home.mp3'};let bgmSrc=null,bgmGain=null,bgmUnlock=0,bgmBusy=false;
 function bgmWant(){if(!snd||!bgmOn||!bgmUnlock||state!='title'||cal||document.hidden)return false;const mo=$('#modes');if(mo&&mo.classList&&mo.classList.contains&&mo.classList.contains('on'))return false;const sd=$('#sdlg');if(sd&&sd.classList&&sd.classList.contains&&sd.classList.contains('on'))return false;const sy=$('#sync');if(sy&&sy.classList&&sy.classList.contains&&sy.classList.contains('on'))return false;return performance.now()-bgmUnlock>400}
@@ -1642,6 +1648,7 @@ function updBgm(){$('#bbgm').textContent='홈 음악: '+(bgmOn?'켜짐':'꺼짐'
 $('#bbgm').onclick=()=>{bgmOn=!bgmOn;save();updBgm();bgmTick()};
 function updSnd(){$('#bsnd').textContent='소리: '+(snd?'켜짐':'꺼짐')}
 $('#bsnd').onclick=()=>{snd=!snd;save();updSnd();if(!snd){bgmStop&&bgmStop();prevStop();if(ac&&ac.state=='running')ac.suspend()}else{aOn();if(ac)wood(ac.currentTime,master)}};
+$('#bhk').onclick=()=>{const on=aOn();hk=hk=='old'?'elec':'old';save();updHs();if(hsVol&&on){const k=KITS[kitOf(SONGS[si])],b=hsBus();k.forEach((f,i)=>f(ac.currentTime+.05+i*.18,b))}};
 $('#bhs').onclick=()=>{const on=aOn();hsVol=[2,0,3,1][hsVol];save();updHs();if(hsVol&&on){const k=KITS[kitOf(SONGS[si])],b=hsBus();k.forEach((f,i)=>f(ac.currentTime+.05+i*.18,b))}};
 $('#bcred').onclick=()=>show('credits');$('#cback').onclick=()=>home();
 $('#pbtn').onclick=pause;$('#resume').onclick=resume;
