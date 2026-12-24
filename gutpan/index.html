@@ -422,7 +422,7 @@ button:active{transform:scale(.97)}
       <li><b>꾹</b><span>꼬리가 달린 혼불은 금줄에 닿을 때 누르고, 꼬리가 다 내려올 때까지 손을 떼지 말고 <strong>꾹</strong> 누르고 있어요.</span></li>
       <li><b>⌨</b><span>컴퓨터에서는 키보드로도 할 수 있어요. <strong>D F J K</strong>가 방울·부채·장구·징이에요(숫자 1~4, 방향키도 돼요). 꾹 노트는 키를 누르고 있으면 되고, <strong>스페이스</strong>나 <strong>Esc</strong>는 잠깐 멈추기예요.</span></li>
       <li><b>3</b><span>잘 맞히면 귀신 기운이 깎여서 쫓겨나요. 무당 생명은 시간이 지나면 계속 줄어요. 맞히면 조금 차고, 콤보가 길수록 더 많이 차요. 놓치면 확 줄고, 다 줄면 그 자리에서 굿이 끝나요.</span></li>
-      <li><b>4</b><span>게임 소리는 다른 앱 소리(작은 화면 영상 등)와 같이 나요. 그래서 아이폰이 무음 모드면 게임 소리도 안 나요. 소리 없이 하려면 설정에서 <strong>소리</strong>를 꺼요. 이어폰, 특히 블루투스 이어폰은 소리가 늦게 들려요. 한 곡을 끝내면 두드린 박자에 맞춰 자동으로 맞춰 주고, 설정의 <strong>박자 맞추기</strong>에서 직접 맞출 수도 있어요.</span></li>
+      <li><b>4</b><span>게임 소리는 다른 앱 소리(작은 화면 영상 등)와 같이 나요. 그래서 아이폰이 무음 모드면 게임 소리도 안 나요. 소리 없이 하려면 설정에서 <strong>소리</strong>를 꺼요. 이어폰, 특히 블루투스 이어폰은 소리가 늦게 들려요. 그럴 땐 설정의 <strong>박자 맞추기</strong>에서 한 번 맞춰 두면 돼요.</span></li>
       <li><b>5</b><span>굿 한 판에 <strong>하트</strong> 하나를 써요. 하트는 최대 다섯 개이고, 30분마다 하나씩 다시 차요. 하트 옆 <strong>+</strong> 버튼을 누르면 광고를 보거나(하루 세 개까지) 보석 10개로 하트를 더 받을 수 있어요.</span></li>
     </ul>
     <button id="hgo">알겠어요, 시작!</button>
@@ -538,7 +538,6 @@ button:active{transform:scale(.97)}
     <p id="rname"></p>
     <div class="big" id="rscore">0</div>
     <p id="rnew"></p>
-    <p class="small" id="rsync"></p>
     <div class="stats">
       <div><small>용하다</small><strong id="sp">0</strong></div>
       <div><small>좋다</small><strong id="sg">0</strong></div>
@@ -800,7 +799,7 @@ function stopSrc(){if(G&&G.src){try{G.src.stop()}catch(e){}G.src=null}}
 
 /* ---------- state ---------- */
 let W,H,DPR,ST,SB,PW,PX,LW,GH,HY,BY,BR,bg;
-let snd=true,autoOff=0,state='title',G=null,diff=1,offset=0,best={},seenHow=false,sched=null,si=0,mode=0,pm=0,story=null,dlgT=0;
+let snd=true,state='title',G=null,diff=1,offset=0,best={},seenHow=false,sched=null,si=0,mode=0,pm=0,story=null,dlgT=0;
 try{const s=JSON.parse(localStorage.getItem('ygp_set')||'{}');if(s.diff!=null)diff=s.diff;if(s.offset!=null)offset=s.offset;if(s.snd===false)snd=false;if(s.sid){const k=SONGS.findIndex(x=>x.id==s.sid);if(k>=0)si=k}else if(s.si!=null&&s.si>0&&SONGS[s.si-1])si=s.si-1;if(s.mode==1)mode=1;if(s.pm==1)pm=1;if(s.hs!=null)hsVol=s.hs;if(s.hk=='old')hk='old';if(s.bgm===false)bgmOn=false;seenHow=!!s.seen;const b=JSON.parse(localStorage.getItem('ygp_best')||'{}');for(const k in b)if(isNaN(+k))best[k]=b[k];if(b[0]&&!best.gut_0)best.gut_0=b[0];if(b[1]&&!best.gut_1)best.gut_1=b[1]}catch(e){}
 const save=()=>{try{const slot=story?{diff:story.prev.diff,si:story.prev.si,sid:SONGS[story.prev.si].id,mode:story.prev.mode}:{diff,si,sid:SONGS[si].id,mode};localStorage.setItem('ygp_set',JSON.stringify(Object.assign({offset,seen:seenHow,pm,hs:hsVol,hk,bgm:bgmOn,snd},slot)));localStorage.setItem('ygp_best',JSON.stringify(best))}catch(e){}};
 const GHOSTS=[
@@ -1069,13 +1068,10 @@ function update(){
     if(G.ni<G.nt.length&&G.nt[G.ni]<t+2){G.hp-=dd*([1.32,1.87,2.2][diff]);if(G.hp<=0){G.hp=0;finish(true);return}}}
   if(t>G.end+1.2)finish(false);
 }
-/* auto sync: when the taps in a song are steadily early or late (usually earphone or Bluetooth delay), move the 박자 offset toward them */
-function autoSync(){autoOff=0;if(!G||!G.er||G.er.length<24)return;const e=G.er.slice().sort((a,b)=>a-b),m=e[e.length>>1],mad=e.map(x=>Math.abs(x-m)).sort((a,b)=>a-b)[e.length>>1];if(Math.abs(m)<.025||mad>.06)return;const old=offset;setOff(offset+Math.round(m*1000*.8/5)*5);autoOff=offset-old}
 function finish(failed){
   if(state!='play')return;state='result';clearInterval(sched);$('#pbtn').style.display='none';
   if(snd&&ac){bus.gain.setTargetAtTime(.0001,ac.currentTime,.15);
   if(failed)aigo(ac.currentTime+.05);else{jing(ac.currentTime+.1,1,master);bell(ac.currentTime+.1,master)}}
-  autoSync();
   const tot=G.notes.length+(G.nh||0),acc=(G.np+G.ng*.5)/tot;
   let rk,nm;
   if(failed){rk='F';nm='생명이 바닥났어요. 굿이 중단됐어요'}
@@ -1088,7 +1084,6 @@ function finish(failed){
   $('#rdiff').textContent=(story?'스토리 '+STG[story.i].no+' · ':mode?'편한 굿 · ':'')+SONGS[si].n+' · '+DN[diff]+' · '+(failed?'굿 중단':'굿 완료');
   $('#rank').textContent=rk;$('#rname').textContent=nm;$('#rscore').textContent=G.score.toLocaleString('ko-KR');
   $('#rnew').innerHTML=nb?'<span class="newb">최고 기록!</span>':'';
-  $('#rsync').textContent=autoOff?`두드린 박자가 소리보다 평균 ${autoOff>0?'늦어서':'빨라서'} 박자를 ${offset>0?'+':''}${offset}ms로 자동으로 맞췄어요. 설정 > 박자 맞추기에서 바꿀 수 있어요.`:'';
   $('#sp').textContent=G.np;$('#sg').textContent=G.ng;$('#sm').textContent=G.nm;$('#sc').textContent=G.maxc;
   $('#sgh').textContent='쫓아낸 귀신 '+G.ban+' / 4'+(G.ban==4?' · 굿판이 맑아졌어요':'');record(failed,rk);storyEnd(failed,rk,acc);
   setTimeout(()=>{if(state=='result')show('result')},failed?900:1600);
