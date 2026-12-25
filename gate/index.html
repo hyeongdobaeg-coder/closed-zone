@@ -3227,7 +3227,7 @@ function drawSplash(dt){
   {const g=ctx.createLinearGradient(0,B-230,0,B);g.addColorStop(0,'rgba(8,10,24,0)');g.addColorStop(0.45,'rgba(8,10,24,.6)');g.addColorStop(1,'rgba(8,10,24,.88)');ctx.fillStyle=g;ctx.fillRect(X,B-230,W,230+view.ib)} // 아래쪽 어둡게: 글이 잘 보이게
   {const ty=Math.max(HUD_H+88,Y+view.lh*0.2);const g=ctx.createLinearGradient(0,ty-60,0,ty+80);g.addColorStop(0,'rgba(13,18,38,0)');g.addColorStop(.5,'rgba(13,18,38,.35)');g.addColorStop(1,'rgba(13,18,38,0)');ctx.fillStyle=g;ctx.fillRect(X,ty-60,W,140);
    drawLogo(GEO.W/2,ty);text('세 종족 카드 디펜스',GEO.W/2,ty+42,14,'#fde68a','center',700)}
-  const a=0.35+0.65*(0.5+0.5*Math.sin(splashT*3.2)),cy=B-78;
+  const a=0.35+0.65*(0.5+0.5*Math.sin(splashT*3.2)),cy=B-(52+view.ib)-46; // 아래 소개·문의·개인정보·이용약관 버튼 위로 (Dec 25 사용자 "겹치네 … 터치 안내를 올리자")
   drawTapHand(GEO.W/2,art('ui_hand_tap')?cy-38:cy-74,splashT);
   ctx.globalAlpha=a;textOutline=3;text('화면을 터치해 주세요',GEO.W/2,cy,20,'#fef9c3','center',800);textOutline=0;ctx.globalAlpha=1;
   text('소리가 함께 나와요',GEO.W/2,cy+28,12,C.mute,'center',600);
@@ -3267,7 +3267,7 @@ function drawTitle(){
   lab.forEach(([id,l],i)=>{const x=16+i*(bw+6),ic=art('icon_'+(id==='rules'?'':id)),sk=skinOk('menu');button(id,x,top+76,bw,sk?52:46,ic?'':l,{fill:'#232c5a',sz:14,skin:'menu'});
     if(ic){drawFit(ic,x+bw/2,top+(sk?93:92),22);if(sk)textOutline=3;text(l,x+bw/2,top+(sk?114:112),11,C.ink,'center',800);textOutline=0}});
   const nc=claimableCount();if(nc){const x=16+2*(bw+6)+bw-8,y=top+82;ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#ef4444';ctx.fill();text(String(nc),x,y+0.5,11,'#fff','center',800)}
-  {const infoY=-view.oy+view.lh-(54+view.ib),iw=(GEO.W-32)/2,ih=23;button('linkAbout',16,infoY,iw,ih,'소개',{fill:'rgba(18,24,52,.82)',sz:11});button('linkContact',16+iw+8,infoY,iw,ih,'문의',{fill:'rgba(18,24,52,.82)',sz:11});button('linkPrivacy',16,infoY+ih+4,iw,ih,'개인정보',{fill:'rgba(18,24,52,.82)',sz:11});button('linkTerms',16+iw+8,infoY+ih+4,iw,ih,'이용약관',{fill:'rgba(18,24,52,.82)',sz:11})}
+  // 소개·문의·개인정보·이용약관은 첫 화면(터치해 주세요)에만 (Dec 25 사용자 '안내 문의는 첫 화면에만 보이게 하자')
 }
 
 function deckSummary(race,kind){
