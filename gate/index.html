@@ -1259,13 +1259,13 @@ function update(G,dt){
 }
 // 보스전 (사용자 Dec 23 "보스전 만들고 공개 시간 말고 하루에 1번 들어가는데 족장들만 셋 딱 들어가고 큰 보스 바로 만나고 공격한 만큼 보석을 주자",
 //  "2일씩 하고 상성없는 일요일 하루따로 만들자 보스4개 가자"). 요일은 폰 시각(한국 시간) 기준
-const CHIEF={DUR:60,AFF:0.3,TRIES:2,PER_DMG:100,MAX_GEMS:1000,KILL_GEMS:1000,BOSS_Y:140,ENERGY:50,ENERGY_CAP:999}; // ENERGY: 한 판마다 번개 (Dec 23 사용자 "보스전 한판하면 번개도50개 줘"), 가득(50) 넘어도 쌓임 // BOSS_Y: 보스가 서 있는 자리(내려오지 않음). 세릴 사거리 안, 족장 머리와 안 겹침 // 사용자 Dec 23 "하루에 두번 들어가고 자동으로 돌아가게 하고 D등급기준 하루에 보석 1000개 주자 한판에 500개 정도": 하루 2번, 보스마다 gemRate(피해 100 = 보이는 10,000마다 보석)를 D등급 족장 한 판 평균 약 500이 되게 맞춤. 한 판 최대 1000, 쓰러뜨리면 1000
+const CHIEF={DUR:60,AFF:0.3,TRIES:2,PER_DMG:100,MAX_GEMS:Infinity,KILL_GEMS:1000,BOSS_Y:140,ENERGY:50,ENERGY_CAP:999}; // ENERGY: 한 판마다 번개 (Dec 23 사용자 "보스전 한판하면 번개도50개 줘"), 가득(50) 넘어도 쌓임 // BOSS_Y: 보스가 서 있는 자리(내려오지 않음). 세릴 사거리 안, 족장 머리와 안 겹침 // 사용자 Dec 23 "하루에 두번 들어가고 자동으로 돌아가게 하고 D등급기준 하루에 보석 1000개 주자 한판에 500개 정도": 하루 2번, 보스마다 gemRate(피해 100 = 보이는 10,000마다 보석)를 D등급 족장 한 판 평균 약 500이 되게 맞춤. 한 판 최대 1000, 쓰러뜨리면 1000
 const CHIEF_DAYS=['chiefChaos','chiefBone','chiefBone','chiefBeast','chiefBeast','chiefGiant','chiefGiant']; // 일 월 화 수 목 금 토
 const CHIEF_ORDER=['chiefBone','chiefBeast','chiefGiant','chiefChaos'];
 const HERO_RACE={};for(const k of RACE_ORDER)for(const x of Object.keys(RACES[k].deck))if(UNITS[x]&&UNITS[x].hero)HERO_RACE[x]=k;
 const RACE_HERO={};for(const [h,r] of Object.entries(HERO_RACE))RACE_HERO[r]=h;
 function chiefToday(d){return CHIEF_DAYS[(d||new Date()).getDay()]}
-function chiefGems(C){if(!C)return 0;if(C.kill)return CHIEF.KILL_GEMS;const r=(ENEMIES[C.boss]&&ENEMIES[C.boss].gemRate)||50;return Math.min(CHIEF.MAX_GEMS,Math.floor(C.dmg/CHIEF.PER_DMG*r))}
+function chiefGems(C){if(!C)return 0;const r=(ENEMIES[C.boss]&&ENEMIES[C.boss].gemRate)||50,g=Math.min(CHIEF.MAX_GEMS,Math.floor(C.dmg/CHIEF.PER_DMG*r));return C.kill?Math.max(CHIEF.KILL_GEMS,g):g} // Dec 25 사용자 "다주자 상한 없이": 한 판 상한 없음(MAX_GEMS Infinity), 쓰러뜨리면 피해만큼과 1000 중 큰 것
 // 족장 셋 자리: 보르단 앞줄 가운데(보스를 막음), 우르가 앞줄 옆, 세릴 뒷줄 가운데. grades = {orc:'D',...}
 function createChiefGame(seed,bossKey,grades){
   const G=createGame(seed,RACE_ORDER[0],[{key:RACE_HERO[RACE_ORDER[0]],grade:'D'}],1);
@@ -3094,7 +3094,7 @@ function rulesSections(){
     {icon:'skull',title:'보스전',items:[
       `하루 ${CHIEF.TRIES}번, 족장 셋(우르가·세릴·보르단)이 큰 보스와 ${CHIEF.DUR}초 동안 알아서 싸워요. 카드도 번개도 안 써요.`,
       `월·화 ${ENEMIES.chiefBone.name}, 수·목 ${ENEMIES.chiefBeast.name}, 금·토 ${ENEMIES.chiefGiant.name}, 일요일 ${ENEMIES.chiefChaos.name}(상성 없음).`,
-      `준 피해만큼 보석을 받아요(한 판 최대 ${CHIEF.MAX_GEMS}개, D등급 족장이면 한 판 약 500개). 한 판마다 번개도 ${CHIEF.ENERGY}개 받고, 가득 차도 넘겨서 쌓여요. 약점 족장은 피해 +${Math.round(CHIEF.AFF*100)}%, 상성이 나쁜 족장은 -${Math.round(CHIEF.AFF*100)}%예요.`]},
+      `준 피해만큼 보석을 받아요(상한 없음, D등급 족장이면 한 판 약 500개, S등급이면 약 1,100~1,600개). 한 판마다 번개도 ${CHIEF.ENERGY}개 받고, 가득 차도 넘겨서 쌓여요. 약점 족장은 피해 +${Math.round(CHIEF.AFF*100)}%, 상성이 나쁜 족장은 -${Math.round(CHIEF.AFF*100)}%예요.`]},
   ];
 }
 function ruleIcon(k,cx,cy,s){
@@ -3381,7 +3381,7 @@ function drawChiefLobby(){
     text(hd.name,x+52,y+18,13,RACES[rk].color,'left',900);text(RACES[rk].name,x+52,y+33,10,C.mute,'left',600);
     text(tag?tag.t:'상성 없음',x+52,y+47,10,tag?tag.c:C.mute,'left',800)});
   y+=70;
-  const lines=[`준 피해 ${(CHIEF.PER_DMG*SHOW).toLocaleString()}마다 보석 ${d.gemRate}개 · 한 판 최대 ◆${CHIEF.MAX_GEMS}`,`보스를 쓰러뜨리면 바로 ◆${CHIEF.KILL_GEMS} · 카드 없이 자동`,`번개는 안 쓰고, 한 판마다 번개 +${CHIEF.ENERGY} (가득 차도 쌓여요)`,d.chiefAff?`약점 족장은 피해 +${Math.round(CHIEF.AFF*100)}%, 상성이 나쁜 족장은 -${Math.round(CHIEF.AFF*100)}%`:'일요일 보스는 상성이 없어요',`족장 등급은 카드덱에서 가진 영웅 등급 그대로예요`];
+  const lines=[`준 피해 ${(CHIEF.PER_DMG*SHOW).toLocaleString()}마다 보석 ${d.gemRate}개 · 한 판 상한 없음`,`보스를 쓰러뜨리면 최소 ◆${CHIEF.KILL_GEMS} · 카드 없이 자동`,`번개는 안 쓰고, 한 판마다 번개 +${CHIEF.ENERGY} (가득 차도 쌓여요)`,d.chiefAff?`약점 족장은 피해 +${Math.round(CHIEF.AFF*100)}%, 상성이 나쁜 족장은 -${Math.round(CHIEF.AFF*100)}%`:'일요일 보스는 상성이 없어요',`족장 등급은 카드덱에서 가진 영웅 등급 그대로예요`];
   lines.forEach((l,i)=>text(l,16,y+i*17,11,i===0?'#67e8f9':'#cbd5e1','left',700));y+=lines.length*17+6;
   // 요일표
   const sw=(GEO.W-24-9)/4;CHIEF_ORDER.forEach((k,i)=>{const x=12+i*(sw+3),on=k===bk,dk=ENEMIES[k];rr(x,y,sw,40,10);ctx.fillStyle=on?'rgba(124,45,18,.9)':'rgba(15,18,40,.8)';ctx.fill();ctx.lineWidth=on?2:1;ctx.strokeStyle=on?'#fdba74':'rgba(255,255,255,.2)';ctx.stroke();
@@ -3535,7 +3535,7 @@ function drawChiefPanel(){
   ctx.fillStyle=C.bg;ctx.fillRect(-view.ox/view.s,top+6,view.w/view.s,view.lh);
   text('준 피해',14,top+22,12,C.mute,'left',700);
   textOutline=3;text(sv(K.dmg).toLocaleString(),14,top+44,24,'#fde047','left',900);textOutline=0;
-  const gm=chiefGems(K);priceTag(GEO.W-58,top+30,gm,true,26);text(`한 판 최대 ${CHIEF.MAX_GEMS}`,GEO.W-14,top+52,10,C.mute,'right',600);
+  const gm=chiefGems(K);priceTag(GEO.W-58,top+30,gm,true,26);text('준 피해만큼 · 상한 없음',GEO.W-14,top+52,10,C.mute,'right',600);
   const mx=Math.max(1,...RACE_ORDER.map(rk=>K.by[RACE_HERO[rk]]||0));
   RACE_ORDER.forEach((rk,i)=>{const hk=RACE_HERO[rk],hd=UNITS[hk],y=top+68+i*24,v=K.by[hk]||0,u=G.units.find(o=>o.key===hk&&!o.dead),tag=chiefAffTag(K.boss,rk);
     text(hd.name,14,y+8,12,u?RACES[rk].color:'#64748b','left',800);
