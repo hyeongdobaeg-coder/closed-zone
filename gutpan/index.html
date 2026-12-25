@@ -391,7 +391,7 @@ button:active{transform:scale(.97)}
     <p class="small">보석으로 하트를 사고, 금화로 한 판짜리 부적을 살 수 있어요. 산 뒤에는 연습 준비나 스토리 시작에서 이번 판에 쓸지 고릅니다.</p>
     <ul class="achs">
       <li><span><b>하트 1개</b><small id="shheartn">하트는 최대 다섯 개까지 채워져요</small></span><em>보석 10</em><button id="shheart">사기</button></li>
-      <li><span><b>수호 부적</b><small id="buylifen">보유 0 · 다음 판 생명 최대 150, 시작 105</small></span><em>금화 500</em><button id="buylife">사기</button></li>
+      <li><span><b>수호 부적</b><small id="buylifen">보유 0 · 다음 판 생명 최대 195, 시작 135</small></span><em>금화 500</em><button id="buylife">사기</button></li>
       <li><span><b>연속 방울</b><small id="buyshn">보유 0 · 다음 판 첫 실수에 콤보 유지</small></span><em>금화 800</em><button id="buyshield">사기</button></li>
       <li><span><b>몽이 새 무당 옷</b><small>몽이 옷 색을 바꿔요</small></span><em>금화 800</em><button disabled>곧 열려요</button></li>
       <li><span><b>푸른 혼불</b><small>혼불 색을 파랗게 바꿔요</small></span><em>금화 500</em><button disabled>곧 열려요</button></li>
@@ -1044,14 +1044,14 @@ function miss(n){
   n.done=1;G.nm++;if(n.len){n.hs=3;G.nm++}
   if(G.shield){G.shield=0;G.shT=performance.now();if(mode==0)G.hp-=[3,4,5][diff];if(G.hp<=0){G.hp=0;finish(true)}return}
   if(G.combo>=10)dogSay('끼잉…','괜찮아, 다음 박자!');if(G.combo>=5)G.brkT=performance.now();G.combo=0;
-  if(mode==0)G.hp-=[3,4,5][diff];pop(PX+LW*(n.l+.5),HY-46,'아이고','#ff9a9a');
+  if(mode==0)G.hp-=(n.len?[2,2.5,3]:[3,4,5])[diff];pop(PX+LW*(n.l+.5),HY-46,'아이고','#ff9a9a');
   if(G.hp<=0){G.hp=0;finish(true)}
 }
 function holdEnd(h,ok){h.hs=ok?2:3;const x=PX+LW*(h.l+.5);
   if(ok){G.np++;G.combo++;if(G.combo>G.maxc)G.maxc=G.combo;G.score+=Math.round(300*(1+Math.min(10,Math.floor(G.combo/10))*.1));
     G.hp=Math.min(G.hpMax||100,G.hp+[[1.6,1],[1.2,.6],[.8,.4]][diff][0]);pop(x,HY-46,'꾹!','#ffe08a');burst(x,HY,LC[h.l],16,1.1);G.rings.push({x,c:'#ffe08a',t:performance.now()});
     const g=G.gh[h.s];if(g&&g.st==0){g.hp-=1;g.fl=1;g.sh=1;if(g.hp<=0)banish(h.s)}comboMark(performance.now())}
-  else{G.nm++;if(G.combo>=5)G.brkT=performance.now();G.combo=0;if(mode==0){G.hp-=[2,3,4][diff];if(G.hp<=0){G.hp=0;finish(true)}}pop(x,HY-46,'놓쳤다','#ff9a9a')}}
+  else{G.nm++;if(G.combo>=5)G.brkT=performance.now();G.combo=0;if(mode==0){G.hp-=[1,1.5,2][diff];if(G.hp<=0){G.hp=0;finish(true)}}pop(x,HY-46,'놓쳤다','#ff9a9a')}}
 function banish(i){const g=G.gh[i];g.st=1;g.bt=songT();G.ban++;G.score+=1000;
   pop(W/2,GH*.5,'훠이! 퇴마 성공','#f2c14e',true);burst(W/2,GH*.55,'#c9b6ff',40,1.6);
   if(snd&&ac){if(hk=='old')jing(ac.currentTime,.8,master);else{const t=ac.currentTime,s=ac.createBufferSource();s.buffer=nb;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(600,t);f.frequency.exponentialRampToValueAtTime(6000,t+.3);const g=ac.createGain();env(g,t,.05,.16,.3);s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random()*.5);s.stop(t+.4)}bell(ac.currentTime+.05,master)}dogSay('멍!',GHOSTS[i].n+' 보냈다!')}
@@ -1310,10 +1310,10 @@ let wal=newWal();
 try{const w=JSON.parse(localStorage.getItem('ygp_wal')||'null');if(w&&w.st){wal=Object.assign(newWal(),w);wal.st=Object.assign(newWal().st,w.st);wal.daily=Object.assign(newWal().daily,w.daily||{});wal.items=Object.assign({life:0,shield:0},w.items||{});wal.use=Object.assign({life:false,shield:false},w.use||{});if(!wal.items.life)wal.use.life=false;if(!wal.items.shield)wal.use.shield=false}}catch(e){}
 const walSave=()=>{try{localStorage.setItem('ygp_wal',JSON.stringify(wal))}catch(e){}};
 const CHARM_PRICE={life:500,shield:800};
-function updCharms(){const paint=(id,k)=>{const b=$('#'+id);if(!b)return;const n=wal.items[k]|0,on=!!wal.use[k]&&n>0;b.disabled=!n;b.setAttribute('aria-pressed',on?'true':'false');const s=b.querySelector('small');if(s)s.textContent=n?(on?'이번 판에 사용 · ':'')+'보유 '+n:'보유 0 · 상점에서 사요'};paint('plife','life');paint('slife','life');paint('pshield','shield');paint('sshield','shield');const any=(wal.items.life|0)+(wal.items.shield|0)>0;if($('#pcharms'))$('#pcharms').style.display=any&&pm==1?'grid':'none';if($('#scharms'))$('#scharms').style.display=any?'grid':'none';const bl=$('#buylife'),bs=$('#buyshield');if(bl)bl.disabled=wal.gold<CHARM_PRICE.life;if(bs)bs.disabled=wal.gold<CHARM_PRICE.shield;const ln=$('#buylifen'),sn=$('#buyshn');if(ln)ln.textContent=`보유 ${wal.items.life|0} · 다음 판 생명 최대 150, 시작 105`;if(sn)sn.textContent=`보유 ${wal.items.shield|0} · 다음 판 첫 실수에 콤보 유지`}
+function updCharms(){const paint=(id,k)=>{const b=$('#'+id);if(!b)return;const n=wal.items[k]|0,on=!!wal.use[k]&&n>0;b.disabled=!n;b.setAttribute('aria-pressed',on?'true':'false');const s=b.querySelector('small');if(s)s.textContent=n?(on?'이번 판에 사용 · ':'')+'보유 '+n:'보유 0 · 상점에서 사요'};paint('plife','life');paint('slife','life');paint('pshield','shield');paint('sshield','shield');const any=(wal.items.life|0)+(wal.items.shield|0)>0;if($('#pcharms'))$('#pcharms').style.display=any&&pm==1?'grid':'none';if($('#scharms'))$('#scharms').style.display=any?'grid':'none';const bl=$('#buylife'),bs=$('#buyshield');if(bl)bl.disabled=wal.gold<CHARM_PRICE.life;if(bs)bs.disabled=wal.gold<CHARM_PRICE.shield;const ln=$('#buylifen'),sn=$('#buyshn');if(ln)ln.textContent=`보유 ${wal.items.life|0} · 다음 판 생명 최대 195, 시작 135`;if(sn)sn.textContent=`보유 ${wal.items.shield|0} · 다음 판 첫 실수에 콤보 유지`}
 function toggleCharm(k){if(!(wal.items[k]|0))return;wal.use[k]=!wal.use[k];walSave();updCharms()}
 function buyCharm(k){if(wal.gold<CHARM_PRICE[k])return;wal.gold-=CHARM_PRICE[k];wal.items[k]=(wal.items[k]|0)+1;walSave();updWallet();updCharms()}
-function takeCharms(){let hp=70,hpMax=100,shield=0,life=0;if(wal.use.life&&wal.items.life>0){wal.items.life--;wal.use.life=false;hp=105;hpMax=150;life=1}if(wal.use.shield&&wal.items.shield>0){wal.items.shield--;wal.use.shield=false;shield=1}if(life||shield){walSave();updCharms()}return{hp,hpMax,shield,life}}
+function takeCharms(){let hp=90,hpMax=130,shield=0,life=0;if(wal.use.life&&wal.items.life>0){wal.items.life--;wal.use.life=false;hp=135;hpMax=195;life=1}if(wal.use.shield&&wal.items.shield>0){wal.items.shield--;wal.use.shield=false;shield=1}if(life||shield){walSave();updCharms()}return{hp,hpMax,shield,life}}
 const nClr=st=>Object.keys(st.clears).filter(k=>SONGS.some(x=>x.id==k&&!x.storyOnly)).length;
 const ACH=[
  {id:'p1',n:'첫 굿판',d:'굿을 한 번 해 보기',ok:st=>st.plays>=1,g:100,j:0},
