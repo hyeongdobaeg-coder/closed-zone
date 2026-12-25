@@ -3231,7 +3231,7 @@ function drawSplash(dt){
   drawTapHand(GEO.W/2,art('ui_hand_tap')?cy-38:cy-74,splashT);
   ctx.globalAlpha=a;textOutline=3;text('화면을 터치해 주세요',GEO.W/2,cy,20,'#fef9c3','center',800);textOutline=0;ctx.globalAlpha=1;
   text('소리가 함께 나와요',GEO.W/2,cy+28,12,C.mute,'center',600);
-  {const infoY=B-(28+view.ib),iw=(GEO.W-32)/2;button('linkAbout',16,infoY,iw,24,'소개',{fill:'rgba(18,24,52,.78)',sz:11});button('linkContact',16+iw+8,infoY,iw,24,'문의',{fill:'rgba(18,24,52,.78)',sz:11})}
+  {const infoY=B-(52+view.ib),iw=(GEO.W-32)/2,ih=22;button('linkAbout',16,infoY,iw,ih,'소개',{fill:'rgba(18,24,52,.78)',sz:10});button('linkContact',16+iw+8,infoY,iw,ih,'문의',{fill:'rgba(18,24,52,.78)',sz:10});button('linkPrivacy',16,infoY+ih+3,iw,ih,'개인정보',{fill:'rgba(18,24,52,.78)',sz:10});button('linkTerms',16+iw+8,infoY+ih+3,iw,ih,'이용약관',{fill:'rgba(18,24,52,.78)',sz:10})}
   buttons.push({id:'splashGo',x:X,y:Y,w:W,h:view.lh});
 }
 function drawTitle(){
@@ -3267,7 +3267,7 @@ function drawTitle(){
   lab.forEach(([id,l],i)=>{const x=16+i*(bw+6),ic=art('icon_'+(id==='rules'?'':id)),sk=skinOk('menu');button(id,x,top+76,bw,sk?52:46,ic?'':l,{fill:'#232c5a',sz:14,skin:'menu'});
     if(ic){drawFit(ic,x+bw/2,top+(sk?93:92),22);if(sk)textOutline=3;text(l,x+bw/2,top+(sk?114:112),11,C.ink,'center',800);textOutline=0}});
   const nc=claimableCount();if(nc){const x=16+2*(bw+6)+bw-8,y=top+82;ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#ef4444';ctx.fill();text(String(nc),x,y+0.5,11,'#fff','center',800)}
-  {const infoY=-view.oy+view.lh-(28+view.ib),iw=(GEO.W-32)/2;button('linkAbout',16,infoY,iw,26,'소개',{fill:'rgba(18,24,52,.82)',sz:12});button('linkContact',16+iw+8,infoY,iw,26,'문의',{fill:'rgba(18,24,52,.82)',sz:12})}
+  {const infoY=-view.oy+view.lh-(54+view.ib),iw=(GEO.W-32)/2,ih=23;button('linkAbout',16,infoY,iw,ih,'소개',{fill:'rgba(18,24,52,.82)',sz:11});button('linkContact',16+iw+8,infoY,iw,ih,'문의',{fill:'rgba(18,24,52,.82)',sz:11});button('linkPrivacy',16,infoY+ih+4,iw,ih,'개인정보',{fill:'rgba(18,24,52,.82)',sz:11});button('linkTerms',16+iw+8,infoY+ih+4,iw,ih,'이용약관',{fill:'rgba(18,24,52,.82)',sz:11})}
 }
 
 function deckSummary(race,kind){
@@ -3830,6 +3830,8 @@ function onButton0(id){
   else if(id==='closeRules')showRules=false;
   else if(id==='linkAbout'){location.href='about/'}
   else if(id==='linkContact'){location.href='contact/'}
+  else if(id==='linkPrivacy'){location.href='/privacy/'}
+  else if(id==='linkTerms'){location.href='/terms/'}
   else if(id==='splashGo'){screen='title';if(SND.ctx&&!SND.titleVoiced){SND.titleVoiced=true;setTimeout(()=>voice('vo_title'),400)}}
   else if(id==='home'){if(screen==='play'&&G&&G.chief&&!resultShown){finishChief();say(`보스전 보석 +${resultShown.gems} · 번개 +${resultShown.energy}`)}screen='title';paused=false;showRules=false}
   else if(id==='chief'){if(screen==='race'||screen==='title')chiefFrom=screen;screen='chief';paused=false;showRules=false}
