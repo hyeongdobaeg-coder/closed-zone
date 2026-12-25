@@ -3252,7 +3252,7 @@ function drawTitle(){
   gemText(GEO.W-14,-view.oy+22);
   button('soundIn',GEO.W-(soundOff()?74:62),-view.oy+44,soundOff()?60:48,30,soundOff()?'소리 끔':'소리',{r:8,sz:12,fill:soundOff()?'rgba(90,30,50,.85)':'rgba(35,44,90,.85)'});
   {ctx.font=F(14,800);const e=energyTick(save,Date.now()),nx=energyNext(save,Date.now());drawBolt(22,-view.oy+22,18);text(`${e.n}/${ENERGY.MAX}`,34,-view.oy+22,15,'#fde047','left',800);if(nx)text(`다음 번개 ${mmss(nx)}`,34+ctx.measureText(`${e.n}/${ENERGY.MAX}`).width+10,-view.oy+22,11,C.mute,'left',600)}
-  const top=handTop();
+  const top=Math.min(handTop(),-view.oy+view.lh-view.ib-160); // 짧은 화면이면 메뉴를 조금 올려 맨 밑 소개·문의 줄이 들어가게
   ctx.fillStyle=C.bg;ctx.fillRect(0,top+6,GEO.W,view.lh);
   {const im=art('bg_title_bottom');if(im){const X=-view.ox/view.s,W=view.w/view.s,y0=top+6,H=(-view.oy+view.lh+view.ib)-y0;ctx.save();ctx.beginPath();ctx.rect(X,y0,W,H);ctx.clip();drawCover(im,X,y0,W,H);
     ctx.fillStyle='rgba(8,10,24,.3)';ctx.fillRect(X,y0,W,H);ctx.restore();
@@ -3268,7 +3268,8 @@ function drawTitle(){
   lab.forEach(([id,l],i)=>{const x=16+i*(bw+6),ic=art('icon_'+(id==='rules'?'':id)),sk=skinOk('menu');button(id,x,top+76,bw,sk?52:46,ic?'':l,{fill:'#232c5a',sz:14,skin:'menu'});
     if(ic){drawFit(ic,x+bw/2,top+(sk?93:92),22);if(sk)textOutline=3;text(l,x+bw/2,top+(sk?114:112),11,C.ink,'center',800);textOutline=0}});
   const nc=claimableCount();if(nc){const x=16+2*(bw+6)+bw-8,y=top+82;ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#ef4444';ctx.fill();text(String(nc),x,y+0.5,11,'#fff','center',800)}
-  // 소개·문의·개인정보·이용약관은 첫 화면(터치해 주세요)에만 (Dec 25 사용자 '안내 문의는 첫 화면에만 보이게 하자')
+  {const sk=skinOk('menu'),y0=top+76+(sk?52:46)+6,lim=-view.oy+view.lh-view.ib-20,y=Math.max(y0,Math.min(y0+4,lim)),n=4,gap=6,w=(GEO.W-32-gap*(n-1))/n; // 소개·문의·개인정보·이용약관: 메뉴 버튼 아래 맨 밑에 한 줄로 작게 (Dec 25 사용자 '터치 후 밑에 있게 하자 … 맨 밑에')
+   [['linkAbout','소개'],['linkContact','문의'],['linkPrivacy','개인정보'],['linkTerms','이용약관']].forEach(([id,l],i)=>button(id,16+i*(w+gap),y,w,18,l,{fill:'rgba(18,24,52,.7)',sz:10}))}
 }
 
 function deckSummary(race,kind){
