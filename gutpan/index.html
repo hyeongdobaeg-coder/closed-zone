@@ -116,8 +116,6 @@ button:active{transform:scale(.97)}
 .h2song span{overflow:hidden;text-overflow:ellipsis}
 .h2badge{position:absolute;right:6%;top:4%;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e0412f;color:#fff;font:900 11px/18px 'Noto Sans KR',sans-serif;font-style:normal;display:none}
 .h2badge.on{display:block}
-.site-foot{position:absolute;left:0;right:0;bottom:max(2px,env(safe-area-inset-bottom));z-index:5;display:flex;justify-content:center;gap:10px;padding:4px 10px;pointer-events:auto}
-.site-foot a{font-size:12px;font-weight:700;color:#ffe9b0;text-decoration:none;background:rgba(14,6,24,.82);border:1px solid #f2c14e55;border-radius:999px;padding:5px 14px}
 #hearts button:disabled{opacity:.45;filter:grayscale(.6);cursor:default}
 .hpill{min-height:0;padding:0 10px 0 8px;gap:4px;font:900 17px 'Noto Sans KR',sans-serif;color:#fff;background:#12091ed9}
 .hico{color:#ff5a7a;font-size:20px;line-height:1}
@@ -283,7 +281,6 @@ button:active{transform:scale(.97)}
    <button class="hot rd" data-to="bshop" aria-label="상점" style="left:60.9%;top:79.4%;width:16.7%;height:9.3%"></button>
    <button class="hot rd" data-to="bset" aria-label="설정" style="left:78.2%;top:79.4%;width:16.7%;height:9.3%"></button>
   </div>
-  <nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav>
  </div>
  <div class="home" id="home">
   <div class="topbar">
@@ -693,6 +690,9 @@ function env(g,t,a,p,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToV
 function tone(type,f0,f1,t,a,d,p,dst){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+d*.8);const g=ac.createGain();env(g,t,a,p,d);o.connect(g);g.connect(dst||bus);o.start(t);o.stop(t+a+d+.05)}
 function noise(t,d,p,type,f,q,dst){const s=ac.createBufferSource();s.buffer=nb;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q||1;const g=ac.createGain();env(g,t,.002,p,d);s.connect(fl);fl.connect(g);g.connect(dst||bus);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
 const kung=t=>tone('sine',115,48,t,.004,.38,.9);
+/* menu buttons: a short water-drop blip (only when sound is on) */
+function drop(){if(!aOn())return;const t=ac.currentTime+.005;tone('sine',620,1500,t,.002,.07,.2,master);tone('sine',1300,2100,t+.035,.002,.05,.07,master)}
+function coin(){if(!aOn())return;const t=ac.currentTime+.06;tone('square',988,0,t,.002,.06,.05,master);tone('square',1319,0,t+.07,.002,.16,.05,master)}
 const deok=(t,v)=>{noise(t,.06,.55*v,'bandpass',2900,1.4);tone('triangle',540,380,t,.001,.05,.3*v)};
 const deong=t=>{kung(t);deok(t,.8)};
 const kkwae=(t,v)=>{[1630,2230,3170].forEach(f=>tone('square',f,0,t,.001,.07,.018*v));noise(t,.05,.12*v,'highpass',5000,1)};
@@ -1315,7 +1315,7 @@ const walSave=()=>{try{localStorage.setItem('ygp_wal',JSON.stringify(wal))}catch
 const CHARM_PRICE={life:500,shield:800};
 function updCharms(){const paint=(id,k)=>{const b=$('#'+id);if(!b)return;const n=wal.items[k]|0,on=!!wal.use[k]&&n>0;b.disabled=!n;b.setAttribute('aria-pressed',on?'true':'false');const s=b.querySelector('small');if(s)s.textContent=n?(on?'이번 판에 사용 · ':'')+'보유 '+n:'보유 0 · 상점에서 사요'};paint('plife','life');paint('slife','life');paint('pshield','shield');paint('sshield','shield');const any=(wal.items.life|0)+(wal.items.shield|0)>0;if($('#pcharms'))$('#pcharms').style.display=any&&pm==1?'grid':'none';if($('#scharms'))$('#scharms').style.display=any?'grid':'none';const bl=$('#buylife'),bs=$('#buyshield');if(bl)bl.disabled=wal.gold<CHARM_PRICE.life;if(bs)bs.disabled=wal.gold<CHARM_PRICE.shield;const ln=$('#buylifen'),sn=$('#buyshn');if(ln)ln.textContent=`보유 ${wal.items.life|0} · 다음 판 생명 최대 195, 시작 135`;if(sn)sn.textContent=`보유 ${wal.items.shield|0} · 다음 판 첫 실수에 콤보 유지`}
 function toggleCharm(k){if(!(wal.items[k]|0))return;wal.use[k]=!wal.use[k];walSave();updCharms()}
-function buyCharm(k){if(wal.gold<CHARM_PRICE[k])return;wal.gold-=CHARM_PRICE[k];wal.items[k]=(wal.items[k]|0)+1;walSave();updWallet();updCharms()}
+function buyCharm(k){if(wal.gold<CHARM_PRICE[k])return;wal.gold-=CHARM_PRICE[k];wal.items[k]=(wal.items[k]|0)+1;walSave();updWallet();updCharms();coin()}
 function takeCharms(){let hp=90,hpMax=130,shield=0,life=0;if(wal.use.life&&wal.items.life>0){wal.items.life--;wal.use.life=false;hp=135;hpMax=195;life=1}if(wal.use.shield&&wal.items.shield>0){wal.items.shield--;wal.use.shield=false;shield=1}if(life||shield){walSave();updCharms()}return{hp,hpMax,shield,life}}
 const nClr=st=>Object.keys(st.clears).filter(k=>SONGS.some(x=>x.id==k&&!x.storyOnly)).length;
 const ACH=[
@@ -1587,8 +1587,11 @@ function storyEnd(failed,rk,acc){
     if(!old||st>old.s||RK.indexOf(rk)<RK.indexOf(old.r))stp.st[s.id]={s:Math.max(st,old?old.s:0),r:old&&RK.indexOf(old.r)<RK.indexOf(rk)?old.r:rk,sc:Math.max(G.score,old?old.sc:0)};
     else if(G.score>old.sc)old.sc=G.score;
     stSave();
-    let gold=0;if(first){gold=50*(s.c+1);wal.gold+=gold;walSave();updWallet()}
-    msg=s.no+'판 깸! '+'★'.repeat(st)+'☆'.repeat(3-st)+(gold?' · 첫 클리어 금화 +'+gold:'');
+    let gold=0,gem=0;const last=i+1>=STG.length||STG[i+1].c!=s.c,star3=st==3&&(!old||old.s<3);
+    if(first){gold=50*(s.c+1);gem+=last?15:5}
+    if(star3)gem+=5;
+    if(gold||gem){wal.gold+=gold;wal.gems+=gem;walSave();updWallet()}
+    msg=s.no+'판 깸! '+'★'.repeat(st)+'☆'.repeat(3-st)+(gold?' · 첫 클리어 금화 +'+gold:'')+(gem?' · 보석 +'+gem:'');
     bub=s.a+(i+1<STG.length&&first?' 다음 판이 열렸어!':'')}
   else{msg=failed?s.no+'판 실패 · 생명이 바닥났어요':s.no+'판 실패 · '+s.m+' 등급 이상이 필요해요';
     bub=failed?'끼잉… 괜찮아, 숨 한 번 고르고 다시 해 보자!':'조금만 더 정확하게! 금줄에 닿는 순간을 노려 봐, 멍!'}
@@ -1641,7 +1644,8 @@ setInterval(bgmTick,300);
 function tapGo(e){const t=$('#tap');if(!t||t.classList.contains('off'))return;if(e){e.preventDefault();e.stopPropagation()}
   try{if(!aOn())throw 0;const b=ac.createBuffer(1,1,22050),q=ac.createBufferSource();q.buffer=b;q.connect(ac.destination);q.start(0)}catch(x){}
   bgmUnlock=performance.now()-500;t.classList.add('off');bgmTick()}
-$('#tap').addEventListener('click',tapGo);$('#tap').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' ')tapGo(e)});
+$('#tap').addEventListener('click',tapGo);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||b.disabled||b.id=='opad'||state=='play')return;drop()},true);$('#tap').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' ')tapGo(e)});
 addEventListener('keydown',e=>{const t=$('#tap');if(t&&!t.classList.contains('off'))tapGo()},true);
 function updBgm(){$('#bbgm').textContent='홈 음악: '+(bgmOn?'켜짐':'꺼짐')}
 $('#bbgm').onclick=()=>{bgmOn=!bgmOn;save();updBgm();bgmTick()};
