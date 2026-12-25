@@ -116,6 +116,8 @@ button:active{transform:scale(.97)}
 .h2song span{overflow:hidden;text-overflow:ellipsis}
 .h2badge{position:absolute;right:6%;top:4%;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e0412f;color:#fff;font:900 11px/18px 'Noto Sans KR',sans-serif;font-style:normal;display:none}
 .h2badge.on{display:block}
+.site-foot{position:absolute;left:0;right:0;bottom:max(2px,env(safe-area-inset-bottom));z-index:5;display:flex;justify-content:center;gap:10px;padding:4px 10px;pointer-events:auto}
+.site-foot a{font-size:12px;font-weight:700;color:#ffe9b0;text-decoration:none;background:rgba(14,6,24,.82);border:1px solid #f2c14e55;border-radius:999px;padding:5px 14px}
 #hearts button:disabled{opacity:.45;filter:grayscale(.6);cursor:default}
 .hpill{min-height:0;padding:0 10px 0 8px;gap:4px;font:900 17px 'Noto Sans KR',sans-serif;color:#fff;background:#12091ed9}
 .hico{color:#ff5a7a;font-size:20px;line-height:1}
@@ -281,6 +283,7 @@ button:active{transform:scale(.97)}
    <button class="hot rd" data-to="bshop" aria-label="상점" style="left:60.9%;top:79.4%;width:16.7%;height:9.3%"></button>
    <button class="hot rd" data-to="bset" aria-label="설정" style="left:78.2%;top:79.4%;width:16.7%;height:9.3%"></button>
   </div>
+  <nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav>
  </div>
  <div class="home" id="home">
   <div class="topbar">
