@@ -4003,7 +4003,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <a id="mailLine" href="mailto:muse-iw9x@muse.ai" hidden style="position:fixed;left:0;right:0;z-index:5;text-align:center;font-family:system-ui,sans-serif;font-weight:600;line-height:1;white-space:nowrap;color:rgba(203,213,225,.6);text-decoration:none;transform:translateY(-50%)">문의: muse-iw9x@muse.ai</a>
-<script>(function(){const a=document.getElementById('mailLine');let k='';function u(){let s='';try{if(screen==='splash'&&view&&view.s){const y=-view.oy+view.lh-(52+view.ib)-6;s=(view.pt+(y+view.oy)*view.s).toFixed(1)+'|'+(9*view.s).toFixed(1)}}catch(e){}if(s!==k){k=s;if(s){const p=s.split('|');a.style.top=p[0]+'px';a.style.fontSize=p[1]+'px';a.hidden=false}else a.hidden=true}requestAnimationFrame(u)}u()})()</script>
+<script>(function(){const a=document.getElementById('mailLine');let k='';function u(){let s='';try{const d=window.__cardDefense,view=d&&d.view();if(d&&d.state().screen==='splash'&&view&&view.s){const y=-view.oy+view.lh-(52+view.ib)-6;s=(view.pt+(y+view.oy)*view.s).toFixed(1)+'|'+(9*view.s).toFixed(1)}}catch(e){}if(s!==k){k=s;if(s){const p=s.split('|');a.style.top=p[0]+'px';a.style.fontSize=p[1]+'px';a.hidden=false}else a.hidden=true}}setInterval(u,150);u()})()</script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))</script>
 </body>
 </html>
