@@ -20,6 +20,8 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;color:#fff;font-family:"Jua",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 body{background:#07080f}
+#vp{position:fixed;left:0;top:0;right:0;bottom:0;visibility:hidden;pointer-events:none}
+#ver{position:absolute;right:calc(var(--u)*2);bottom:calc(var(--u)*2);font-size:calc(var(--u)*2.6);color:#8fa3c8;opacity:.6;font-family:system-ui,sans-serif}
 #sa{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #app{position:fixed;left:0;top:0;width:100vw;height:100vh;transform-origin:0 0;overflow:hidden;background:radial-gradient(circle at 30% 20%,#2a0f3a,transparent 60%),radial-gradient(circle at 80% 90%,#0a2c3a,transparent 60%),#07080f}
 #cv,#hud{position:absolute;border-radius:6px}
@@ -146,7 +148,7 @@ body{background:#07080f}
     <div class="top" id="bM"><svg id="icM" viewBox="0 0 24 24"></svg></div>
     <div class="top" id="bP"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff"/></svg></div>
   </div>
-  <div class="scr on" id="tap"><div class="logo">네온 러너 누리</div><div class="sub">언더시티 깊은 곳으로</div><div class="tapmsg">화면을 터치해 주세요</div><div class="tapsnd">🔊 소리가 켜져요</div></div>
+  <div class="scr on" id="tap"><div class="logo">네온 러너 누리</div><div class="sub">언더시티 깊은 곳으로</div><div class="tapmsg">화면을 터치해 주세요</div><div class="tapsnd">🔊 소리가 켜져요</div><div id="ver">v3</div></div>
   <div class="scr" id="title">
     <div class="logo">네온 러너 누리</div>
     <div class="sub">언더시티 깊은 곳으로</div>
@@ -252,7 +254,8 @@ const ART_NAMES=['ground_grass','ground_floor','hero','slime','shroom','moth','f
 /* ===== 화면 맞추기 (세로면 90도 돌림) ===== */
 function safeIns(){let e=document.getElementById('sa');if(!e){e=document.createElement('div');e.id='sa';document.body.appendChild(e)}const c=getComputedStyle(e),f=k=>parseFloat(c[k])||0;return{t:f('paddingTop'),r:f('paddingRight'),b:f('paddingBottom'),l:f('paddingLeft')}}
 function layout(){
-  const I=SAI=safeIns(),vw=innerWidth,vh=innerHeight,iw=Math.max(100,vw-I.l-I.r),ih=Math.max(100,vh-I.t-I.b);ROT=ih>iw*1.05;
+  let vpE=document.getElementById('vp');if(!vpE){vpE=document.createElement('div');vpE.id='vp';document.body.appendChild(vpE)}
+  const I=SAI=safeIns(),vw=VPW=vpE.clientWidth||innerWidth,vh=VPH=vpE.clientHeight||innerHeight,iw=Math.max(100,vw-I.l-I.r),ih=Math.max(100,vh-I.t-I.b);ROT=ih>iw*1.05;
   const aw=ROT?ih:iw,ah=ROT?iw:ih;
   app.style.width=aw+'px';app.style.height=ah+'px';
   app.style.transform=ROT?`translate(${I.l+iw}px,${I.t}px) rotate(90deg)`:`translate(${I.l}px,${I.t}px)`;
@@ -277,7 +280,10 @@ function fitCamera(){
 }
 addEventListener('resize',layout);
 addEventListener('orientationchange',()=>setTimeout(layout,200));
-let SAI={t:0,r:0,b:0,l:0};function toLocal(e){const x=e.clientX-SAI.l,y=e.clientY-SAI.t;return ROT?[y,(innerWidth-SAI.l-SAI.r)-x]:[x,y]}
+let SAI={t:0,r:0,b:0,l:0},VPW=0,VPH=0;function toLocal(e){const x=e.clientX-SAI.l,y=e.clientY-SAI.t;return ROT?[y,((VPW||innerWidth)-SAI.l-SAI.r)-x]:[x,y]}
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>layout());addEventListener('pageshow',()=>setTimeout(layout,50));
+// 상태 표시줄·안전 영역이 늦게 잡혀도 맞추기
+setInterval(()=>{const e=document.getElementById('vp'),sa=document.getElementById('sa');if(!e||!sa)return;const q=getComputedStyle(sa);if(e.clientWidth!==VPW||e.clientHeight!==VPH||(parseFloat(q.paddingTop)||0)!==SAI.t||(parseFloat(q.paddingBottom)||0)!==SAI.b||(parseFloat(q.paddingLeft)||0)!==SAI.l||(parseFloat(q.paddingRight)||0)!==SAI.r)layout()},500);
 
 /* ===== 소리 ===== */
 let AC=null,master=null,mG=null,sG=null,muted=store.get('nuri_mute')==='1',noiseBuf=null;
