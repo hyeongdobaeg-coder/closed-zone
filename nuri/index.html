@@ -148,7 +148,7 @@ body{background:#07080f}
     <div class="top" id="bM"><svg id="icM" viewBox="0 0 24 24"></svg></div>
     <div class="top" id="bP"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1" fill="#fff"/></svg></div>
   </div>
-  <div class="scr on" id="tap"><div class="logo">네온 러너 누리</div><div class="sub">언더시티 깊은 곳으로</div><div class="tapmsg">화면을 터치해 주세요</div><div class="tapsnd">🔊 소리가 켜져요</div><div id="ver">v5</div></div>
+  <div class="scr on" id="tap"><div class="logo">네온 러너 누리</div><div class="sub">언더시티 깊은 곳으로</div><div class="tapmsg">화면을 터치해 주세요</div><div class="tapsnd">🔊 소리가 켜져요</div><div id="ver">v6</div></div>
   <div class="scr" id="title">
     <div class="logo">네온 러너 누리</div>
     <div class="sub">언더시티 깊은 곳으로</div>
@@ -850,15 +850,17 @@ const shotGeo=G.sphL;
 /* 뮤즈 효과 그림 (검은 배경 → 더하기 혼합) */
 const FXT={};(function(){const L=new T3.TextureLoader();for(const k of ['bullet','plasma','boom','emp','ebullet','it_pot_a','it_coin_a','it_chest_a'])L.load('art/fx/'+k+'.webp',t=>{t.encoding=T3.sRGBEncoding;FXT[k]=t},undefined,()=>{})})();
 function fxSprite(t,col,sc,op){const m=new T3.SpriteMaterial({map:t,color:col==null?0xffffff:col,blending:T3.AdditiveBlending,depthWrite:false,transparent:true,opacity:op==null?1:op});const sp=new T3.Sprite(m);sp.scale.set(sc,sc,1);return sp}
-const _sv1=new T3.Vector3(),_sv2=new T3.Vector3(),BOLT={},FLASH=[];let FLASHI=0;
+const _sv1=new T3.Vector3(),_sv2=new T3.Vector3(),EBT={},BOLT={},FLASH=[];let FLASHI=0;
 function makeShot(s){
   if(s.kind==='pel'){// 레이저 탄: 밝은 심지 + 진행 방향으로 늘인 빛 꼬리 (가로·세로 두 장이라 어느 각도에서도 보임)
-    if(!BOLT.core){BOLT.core=new T3.MeshBasicMaterial({color:0xf4ffff});BOLT.glow=new T3.MeshBasicMaterial({map:FXT.bullet||null,color:FXT.bullet?0xffffff:0x2ef0ff,transparent:true,opacity:FXT.bullet?1:.55,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide});BOLT.cg=new T3.BoxGeometry(.62,.07,.07);BOLT.pg=new T3.PlaneGeometry(1.5,.5)}
+    if(!BOLT.core){BOLT.core=new T3.MeshBasicMaterial({color:0xaef6ff});BOLT.glow=new T3.MeshBasicMaterial({map:FXT.bullet||null,color:FXT.bullet?0xffffff:0x2ef0ff,transparent:true,opacity:FXT.bullet?1:.55,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide});BOLT.cg=new T3.BoxGeometry(.62,.07,.07);BOLT.pg=new T3.PlaneGeometry(1.5,.5)}
     if(FXT.bullet&&!BOLT.glow.map){BOLT.glow.map=FXT.bullet;BOLT.glow.color.set(0xffffff);BOLT.glow.opacity=1;BOLT.glow.needsUpdate=true}
     const g=new T3.Group(),c=new T3.Mesh(BOLT.cg,BOLT.core),h=new T3.Mesh(BOLT.pg,BOLT.glow),v=new T3.Mesh(BOLT.pg,BOLT.glow);
     c.position.x=.12;h.rotation.x=-PI/2;h.position.x=-.12;v.position.x=-.12;g.add(h,v,c);g.rotation.y=-Math.atan2(s.vy,s.vx);return g}
   if(s.kind==='fire'&&FXT.plasma){const g=new T3.Group();const sp=fxSprite(FXT.plasma,null,1.05);g.add(sp);g.userData.spin=sp;return g}
-  if(s.kind==='e'&&(FXT.ebullet||FXT.bullet)){const g=new T3.Group();g.add(fxSprite(FXT.ebullet||FXT.bullet,FXT.ebullet?null:(s.col||0xff5a6a),(s.r||4)>4?.7:.52));if(FXT.ebullet&&s.col)g.children[0].material.color.set(s.col).lerp(new T3.Color(0xffffff),.45);g.userData.dirSpr=g.children[0];return g}
+  if(s.kind==='e'){// 적 총알: 크고 둥근 주황·분홍 구슬 + 어두운 테두리, 맥박처럼 커졌다 작아짐 (누리 청록 탄과 구분)
+    if(!EBT.t){const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');let g=x.createRadialGradient(48,48,0,48,48,48);g.addColorStop(0,'rgba(255,250,210,1)');g.addColorStop(.22,'rgba(255,210,90,1)');g.addColorStop(.45,'rgba(255,110,40,1)');g.addColorStop(.62,'rgba(255,50,150,1)');g.addColorStop(.72,'rgba(30,0,20,.95)');g.addColorStop(.8,'rgba(255,60,160,.45)');g.addColorStop(1,'rgba(255,60,160,0)');x.fillStyle=g;x.fillRect(0,0,96,96);EBT.t=new T3.CanvasTexture(c);EBT.t.encoding=T3.sRGBEncoding;EBT.m=new T3.SpriteMaterial({map:EBT.t,transparent:true,depthWrite:false})}
+    const g=new T3.Group(),sp=new T3.Sprite(EBT.m),b=(s.r||4)>4?.62:.46;sp.scale.set(b,b,1);g.add(sp);g.userData.pulse=sp;g.userData.pb=b;return g}
   if(s.kind==='pel')return grp(mk(shotGeo,bmat(0xe8ffff),.15,.15,.15,0,0,0,false),mk(shotGeo,bmat(0x2ef0ff,{transparent:true,opacity:.45,depthWrite:false}),.34,.34,.34,0,0,0,false));
   if(s.kind==='fire')return grp(mk(shotGeo,bmat(0xffe0ff),.22,.22,.22,0,0,0,false),mk(shotGeo,bmat(0xff3fa4,{transparent:true,opacity:.55,depthWrite:false}),.46,.46,.46,0,0,0,false));
   const c=s.col||0xff5a6a;return grp(mk(shotGeo,bmat(0xffffff),.12,.12,.12,0,0,0,false),mk(shotGeo,bmat(c,{transparent:true,opacity:.85,depthWrite:false}),.26,.26,.26,0,0,0,false));
@@ -1300,7 +1302,7 @@ function updPlayer(dt){
     const t=autoTarget();let a=P.ang;if(t){a=Math.atan2(t.y-(P.y+2),t.x-P.x);P.ang=a}
     P.firing=.15;
     if(P.shotCd<=0){P.shotCd=.16/(ST.rate*(P.over>0?1.8:1)*(ST.set.red&&P.hp<ST.maxHp*.5?1.4:1));const dmg=ST.dmg*(1+.12*((S.sk.pulse||1)-1)),tri=ST.pw.tri||P.over>0,angs=tri?[a-.17,a,a+.17]:[a];
-      for(const aa of angs)R.shots.push({kind:'pel',x:P.x+Math.cos(aa)*9,y:P.y+2+Math.sin(aa)*9,vx:Math.cos(aa)*250,vy:Math.sin(aa)*250,life:.62,dmg:aa===a?dmg:dmg*.6,pierce:ST.pw.pierce?2:0});MUZ.t=.07;MUZ.a=a;SFX.shoot()}
+      for(const aa of angs)R.shots.push({kind:'pel',x:P.x+Math.cos(aa)*9,y:P.y+2+Math.sin(aa)*9,vx:Math.cos(aa)*250,vy:Math.sin(aa)*250,life:.62,dmg:aa===a?dmg:dmg*.6,pierce:ST.pw.pierce?2:0});MUZ.t=.05;MUZ.a=a;SFX.shoot()}
   }else P.firing=Math.max(0,P.firing-dt);
   if(P.x<0)exitRoom(-1,0);else if(P.x>RWX)exitRoom(1,0);else if(P.y+3<0)exitRoom(0,-1);else if(P.y+3>RHY)exitRoom(0,1);
   {const tx=Math.floor(P.x/TS),ty=Math.floor((P.y+3)/TS),ch=R.t[ty]&&R.t[ty][tx];
@@ -1373,7 +1375,7 @@ function cutBush(x,y){
 }
 function damageFoe(f,n,sx,sy,nokb){
   if(f.dead)return;
-  f.hp-=n;f.hit=f.type==='boss'?.08:.12;SFX.hit();
+  f.hp-=n;f.hit=f.type==='boss'?.06:.08;SFX.hit();
   if(f.type==='boss'){shake=Math.max(shake,.06)}
   else if(!f.still&&!nokb){const a=Math.atan2(f.y-sy,f.x-sx),k=f.elite?35:80;f.kb={vx:Math.cos(a)*k,vy:Math.sin(a)*k,t:.1}}
   if(f.hp<=0)killFoe(f);
@@ -1524,7 +1526,7 @@ function updShots(dt){
       if(!SHOTPASS.has(ch)){s.life=0;burst(s.x,s.y,0xcfefff,4);continue}
       for(const so of R.solids)if(Math.abs(so.x-s.x)<so.hw&&Math.abs(so.y-s.y)<so.hh){s.life=0;burst(s.x,s.y,0xcfefff,3);break}
       if(s.life<=0)continue;
-      for(const f of R.foes)if(!f.dead&&!(s.hs&&s.hs.includes(f))&&Math.abs(f.x-s.x)<(f.hw||6)+4&&Math.abs(f.y-s.y)<(f.hh||6)+4){hitFoe(f,s.dmg||ST.dmg,s.x-s.vx,s.y-s.vy);burst(s.x,s.y,0xdff8ff,4);burst(s.x,s.y,0x2ef0ff,4);if(s.pierce>0){s.pierce--;(s.hs=s.hs||[]).push(f)}else s.life=0;break}
+      for(const f of R.foes)if(!f.dead&&!(s.hs&&s.hs.includes(f))&&Math.abs(f.x-s.x)<(f.hw||6)+4&&Math.abs(f.y-s.y)<(f.hh||6)+4){hitFoe(f,s.dmg||ST.dmg,s.x-s.vx,s.y-s.vy);burst(s.x,s.y,0x2ef0ff,3);if(s.pierce>0){s.pierce--;(s.hs=s.hs||[]).push(f)}else s.life=0;break}
     }else{
       if(!SHOTPASS.has(ch)&&ch!=='S'&&ch!=='b'&&ch!=='f'){s.life=0;continue}
       if(Math.hypot(P.x-s.x,P.y+2-s.y)<s.r+4){hurtPlayer(s.dmg||8,s.x-s.vx,s.y-s.vy);s.life=0}
@@ -1740,7 +1742,7 @@ function animFoeModel(o,f){// 블렌더 로봇 움직임
   else if(ft==='moth'){b.position.y=.5+Math.sin(f.anim*4)*.08;for(const r of p.rotors)r.rotation.y+=.9;o.rotation.y=PI/2-f.ang;b.rotation.z=-(f.vx||0)/50*.25;b.rotation.x=(f.vy||0)/50*.2}
   else if(ft==='flower'){o.rotation.y=0;if(p.head)p.head.rotation.y=PI/2-f.ang;const r=f.fire<.4&&f.fire>0?(.4-f.fire)/.4:0;
     p.barrels.forEach((br,i)=>br.position.z=p.barrelZ[i]-Math.sin(r*PI)*.12*(i?1:.6));b.position.y=0}
-  for(const x of u.mats)x.m.emissive.setHex(fl?0xffffff:x.base);
+  for(const x of u.mats)x.m.emissive.setHex(fl?0x4a3a44:x.base);
 }
 function animModel(o,{moving,walk,dash,firing,flash,mv,turn,rec,hero}){
   const b=o.userData.body;
@@ -1775,7 +1777,7 @@ function animSpr(o,{lean=0,sx=1,sy=1,y=0,flash=false,dirX=0,dim=1}){
   const u=o.userData;
   if(u.face&&Math.abs(dirX)>.25)u.flip=Math.sign(dirX)===u.face?1:-1;
   u.pl.scale.set(u.w*sx*u.flip,u.h*sy,1);u.piv.position.y=y;u.piv.rotation.z=lean;
-  const c=flash?3:dim;u.m.color.setRGB(c,c,c);
+  const c=flash?Math.max(dim,1.35):dim;u.m.color.setRGB(c,c,c);
 }
 function lightAt(x,y){
   if(!R.def.dark)return 1;
@@ -1788,7 +1790,7 @@ function lightAt(x,y){
 let heroObj=null;const MUZ={t:0,a:0},GHOSTS=[],SKIDQ=[],SKIDS=[],GHOSTPOOL={list:[],src:null,i:0};let SKIDI=0;const SKIDG=new T3.PlaneGeometry(1,1);let GHOSTI=0;const GHOSTCOL=[0x2ef0ff,0xff3fa4];
 const objs=new Map();
 function ensure(e,maker){let o=e.obj;if(!o){o=maker(e);e.obj=o;dyn.add(o)}o.userData.seen=true;return o}
-function setFlash(o,on){const ms=o.userData.mats;if(!ms)return;const v=on?0xffffff:0x000000;for(const m of ms)m.emissive.setHex(v)}
+function setFlash(o,on){const ms=o.userData.mats;if(!ms)return;const v=on?0x4a3a44:0x000000;for(const m of ms)m.emissive.setHex(v)}
 const partPool=[];
 function sync3D(){
   for(const o of dyn.children)o.userData.seen=false;
@@ -1800,7 +1802,7 @@ function sync3D(){
   // 총구 불꽃
   if(!MUZ.o){const cv2=document.createElement('canvas');cv2.width=cv2.height=64;const x=cv2.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(140,250,255,.9)');gr.addColorStop(.6,'rgba(46,240,255,.35)');gr.addColorStop(1,'rgba(46,240,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);const t=new T3.CanvasTexture(cv2);MUZ.o=new T3.Sprite(new T3.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:T3.AdditiveBlending}));MUZ.o.visible=false}
   if(MUZ.o.parent!==dyn)dyn.add(MUZ.o);MUZ.o.userData.seen=true;
-  if(MUZ.t>0){MUZ.t-=1/60;MUZ.o.visible=true;MUZ.o.position.set(X3(P.x+Math.cos(MUZ.a)*10),.6,Z3(P.y+2+Math.sin(MUZ.a)*10+3));const k=.45+Math.random()*.25;MUZ.o.scale.set(k,k,1);MUZ.o.material.opacity=Math.min(1,MUZ.t/.04)}else MUZ.o.visible=false;
+  if(MUZ.t>0){MUZ.t-=1/60;MUZ.o.visible=true;MUZ.o.position.set(X3(P.x+Math.cos(MUZ.a)*10),.6,Z3(P.y+2+Math.sin(MUZ.a)*10+3));const k=.26+Math.random()*.1;MUZ.o.scale.set(k,k,1);MUZ.o.material.opacity=.55*Math.min(1,MUZ.t/.04)}else MUZ.o.visible=false;
   // 슬라이딩 잔상 (미리 만들어 둔 것을 돌려 써서 폰에서 안 끊기게)
   if(GHOSTPOOL.src!==heroObj){for(const g of GHOSTPOOL.list)dyn.remove(g.o);GHOSTPOOL.list=[];GHOSTPOOL.src=heroObj;for(let n=0;n<5;n++){const o=heroObj.clone(true),mats=[];const col=GHOSTCOL[n%2];o.traverse(q=>{if(q.isMesh){q.material=new T3.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false,blending:T3.AdditiveBlending});mats.push(q.material)}else if(q.isSprite){q.material=new T3.SpriteMaterial({map:q.material.map,color:col,transparent:true,opacity:0,depthWrite:false,blending:T3.AdditiveBlending});mats.push(q.material)}});o.visible=true;o.position.copy(heroObj.position);dyn.add(o);GHOSTPOOL.list.push({o,mats,t:0})}GHOSTPOOL.i=0;try{renderer&&renderer.compile(scene,camera)}catch(e){}for(const g of GHOSTPOOL.list)g.o.visible=false}
   if(P.dash&&heroObj.visible){P.ghT=(P.ghT||0)-1/60;if(P.ghT<=0){P.ghT=.05;const g=GHOSTPOOL.list[(GHOSTPOOL.i++)%GHOSTPOOL.list.length];if(g){g.o.position.copy(heroObj.position);g.o.rotation.copy(heroObj.rotation);g.o.scale.copy(heroObj.scale);g.t=.3}}}
@@ -1849,7 +1851,7 @@ function sync3D(){
   if(R.block){const o=ensure(R.block,makeBlock);o.position.set(X3(R.block.x),0,Z3(R.block.y+3))}
   for(const it of R.items){const o=ensure(it,makeItem);o.position.set(X3(it.x),it.kind==='gear'?0:Math.sin(it.t*4)*.06,Z3(it.y+3));o.rotation.y=it.kind==='gear'?.4:it.t*2;o.visible=!(it.life<2&&Math.floor(it.life*8)%2)}
   for(const r of R.rings){const o=ensure(r,e=>{const ft=e.col===0x2ef0ff?FXT.emp:FXT.boom;if(ft){const m=new T3.Mesh(G.plane,new T3.MeshBasicMaterial({map:ft,color:e.col===0x2ef0ff||e.col===0xff3fa4||e.col===0xff8a2a?0xffffff:e.col,transparent:true,blending:T3.AdditiveBlending,depthWrite:false,side:T3.DoubleSide}));m.rotation.x=-PI/2;m.userData.fx=1;return m}const m=mk(G.ring,bmat(e.col,{transparent:true,opacity:.9,side:T3.DoubleSide,depthWrite:false,blending:T3.AdditiveBlending}),1,1,1,0,.1,0,false);m.rotation.x=-PI/2;return m});const k=Math.min(1,r.t/.3)*r.max/TS*2;o.scale.set(k*(o.userData.fx?1.25:1),k*(o.userData.fx?1.25:1),1);o.position.set(X3(r.x),.12,Z3(r.y));o.material.opacity=Math.max(0,.9-r.t*2);if(o.userData.fx)o.rotation.z=r.t*2}
-  for(const s of R.shots){const o=ensure(s,makeShot);o.position.set(X3(s.x),s.kind==='e'?.45:.55,Z3(s.y+3));if(o.userData.spin)o.userData.spin.material.rotation=gtime*6;else if(o.userData.dirSpr&&!o.userData.rotSet){o.userData.rotSet=1;_sv1.set(X3(s.x),.5,Z3(s.y+3)).project(camera);_sv2.set(X3(s.x+s.vx*.05),.5,Z3(s.y+3+s.vy*.05)).project(camera);o.userData.dirSpr.material.rotation=Math.atan2((_sv2.y-_sv1.y)*ch,(_sv2.x-_sv1.x)*cw)}}
+  for(const s of R.shots){const o=ensure(s,makeShot);o.position.set(X3(s.x),s.kind==='e'?.45:.55,Z3(s.y+3));if(o.userData.pulse){const k=o.userData.pb*(1+.12*Math.sin(gtime*14+s.x*.1));o.userData.pulse.scale.set(k,k,1)}else if(o.userData.spin)o.userData.spin.material.rotation=gtime*6;else if(o.userData.dirSpr&&!o.userData.rotSet){o.userData.rotSet=1;_sv1.set(X3(s.x),.5,Z3(s.y+3)).project(camera);_sv2.set(X3(s.x+s.vx*.05),.5,Z3(s.y+3+s.vy*.05)).project(camera);o.userData.dirSpr.material.rotation=Math.atan2((_sv2.y-_sv1.y)*ch,(_sv2.x-_sv1.x)*cw)}}
   for(const h of R.haz){
     const o=ensure(h,()=>{const g=new T3.Group();const r=mk(G.ring,bmat(h.col||0xff4a3a,{transparent:true,opacity:.8,side:T3.DoubleSide}),1.1,1.1,1,0,.05,0,false);r.rotation.x=-PI/2;g.add(r);g.userData.ring=r;const sp=new T3.Group();for(let i=0;i<5;i++)sp.add(mk(G.cone,h.sc?bmat(h.sc):mat(0x6a4426),.18,.7+(i%2)*.3,.18,Math.cos(i/5*TAU)*.25,.35,Math.sin(i/5*TAU)*.25));g.add(sp);g.userData.sp=sp;return g});
     o.position.set(X3(h.x),0,Z3(h.y));const on=h.t>h.warn;o.visible=h.t>=0;o.userData.ring.visible=!on;o.userData.ring.material.opacity=.4+.5*Math.sin(h.t*25)**2;const k=on?Math.min(1,(h.t-h.warn)/.08):0;o.userData.sp.scale.set(1,k||.001,1);
