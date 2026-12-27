@@ -1,5 +1,5 @@
 // 레전드콜: keeps the game working offline after the first play.
-const V='gate-v77';
+const V='gate-v78';
 const CORE=['./','index.html','manifest.webmanifest','app-icon-192.png','app-icon-512.png','app-icon-maskable-512.png','app-touch-icon.png','app-favicon.png','about/','about/index.html','contact/','contact/index.html'];
 const AC='gate-assets'; // 그림·소리는 판이 바뀌어도 남겨 둠(바뀐 그림은 주소의 ?h= 지문이 달라져서 새로 받음)
 function absUrl(path){return new URL(path,self.registration.scope).href}

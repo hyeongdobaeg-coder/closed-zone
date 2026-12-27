@@ -2471,7 +2471,7 @@ function drawEnemy(e){
   if(anim)ctx.restore();
   const rr2=Math.max(e.r,R);
   if(e.slowT>0){ctx.beginPath();ctx.arc(x,y,rr2+3,0,Math.PI*2);ctx.lineWidth=2;ctx.strokeStyle='#67e8f9';ctx.stroke()}
-  if(d.aura){ctx.beginPath();ctx.arc(x,y,d.aura.r,0,Math.PI*2);ctx.fillStyle='rgba(103,232,249,.07)';ctx.fill();ctx.setLineDash([6,6]);ctx.lineWidth=1.5;ctx.strokeStyle='rgba(165,243,252,.45)';ctx.stroke();ctx.setLineDash([])} // 냉기 기운 범위
+  if(d.aura&&!e.chief){ctx.beginPath();ctx.arc(x,y,d.aura.r,0,Math.PI*2);ctx.fillStyle='rgba(103,232,249,.07)';ctx.fill();ctx.setLineDash([6,6]);ctx.lineWidth=1.5;ctx.strokeStyle='rgba(165,243,252,.45)';ctx.stroke();ctx.setLineDash([])} // 냉기 기운 범위
   if(e.shT>0){const rad=size*0.5,pl=0.6+0.4*Math.sin(performance.now()/90);ctx.save();ctx.globalCompositeOperation='lighter';ctx.beginPath();ctx.arc(x,y-size*0.2,rad,0,Math.PI*2);ctx.fillStyle=`rgba(129,140,248,${0.18*pl})`;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=`rgba(199,210,254,${0.8*pl})`;ctx.stroke();ctx.restore()} // 보호막
   if(e.chT>0&&Math.random()<0.6)spawnP(e.x+(Math.random()-.5)*e.r*2,e.y+e.r,(Math.random()-.5)*30,-20,0.5,5,'#d6d3d1',{shape:'smoke',grow:1});
   if(d.mid&&!e.child){textOutline=2;text(d.name,x,y-Math.max(e.r,size*0.46)-16,11,'#fde68a','center',800);textOutline=0}
