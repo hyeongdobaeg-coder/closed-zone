@@ -14,6 +14,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="app-touch-icon.png">
 <link rel="icon" type="image/png" href="app-favicon.png">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})</script>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:#0d1226}
@@ -1460,9 +1461,9 @@ function assetNames(){
 function keyMagenta(img){
   try{
     // 먼저 왼쪽 위 한 점만 1x1 캔버스로 봄: 자홍 바탕이 아닌 그림은 큰 캔버스를 만들지 않음(아이폰 캔버스 메모리 아끼기)
-    const k1=keyMagenta.k1||(keyMagenta.k1=document.createElement('canvas'));k1.width=k1.height=1;const kx=k1.getContext('2d');kx.clearRect(0,0,1,1);kx.drawImage(img,0,0,1,1,0,0,1,1);
+    const k1=keyMagenta.k1||(keyMagenta.k1=document.createElement('canvas'));k1.width=k1.height=1;const kx=k1.getContext('2d',{willReadFrequently:true});kx.clearRect(0,0,1,1);kx.drawImage(img,0,0,1,1,0,0,1,1);
     const q=kx.getImageData(0,0,1,1).data;if(!(q[0]>200&&q[1]<80&&q[2]>200&&q[3]>200))return img;
-    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
     const d=x.getImageData(0,0,c.width,c.height),p=d.data;
     for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];
       if(r>180&&b>180&&g<110){p[i+3]=0}
@@ -1472,7 +1473,7 @@ function keyMagenta(img){
 }
 // 그림에서 보이는 부분(투명 아닌 곳)만 남기고 잘라 냄
 function trimSprite(src){
-  try{const iw=src.width||src.naturalWidth,ih=src.height||src.naturalHeight,c=document.createElement('canvas');c.width=iw;c.height=ih;const x=c.getContext('2d');x.drawImage(src,0,0);
+  try{const iw=src.width||src.naturalWidth,ih=src.height||src.naturalHeight,c=document.createElement('canvas');c.width=iw;c.height=ih;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0);
     const d=x.getImageData(0,0,iw,ih).data;let l=iw,r=-1,t=ih,b=-1;
     for(let y=0;y<ih;y++)for(let xx=0;xx<iw;xx++)if(d[(y*iw+xx)*4+3]>24){if(xx<l)l=xx;if(xx>r)r=xx;if(y<t)t=y;b=y}
     if(r<0)return src;const w=r-l+1,h=b-t+1;if(w>=iw-2&&h>=ih-2)return src;
@@ -1494,31 +1495,46 @@ function prepSprite(n,src){
 // 걷기 그림(가로 4칸): 같은 크기 4칸으로 잘라 칸마다 윤곽선을 둘러 둠(발은 칸 아래 가운데에 맞춰져 있음)
 function sliceWalk(n,src){
   try{const N=/(walk8|attack8|idle8)$/.test(n)?8:4,iw=src.width||src.naturalWidth,ih0=src.height||src.naturalHeight,cols=N===8&&iw/ih0<4?4:N,ih=Math.floor(ih0/(N/cols)),cw=Math.floor(iw/cols),out=[]; // 8칸은 한 줄 또는 4칸x2줄
-    for(let i=0;i<N;i++){const c=document.createElement('canvas');c.width=cw;c.height=ih;const x=c.getContext('2d');x.drawImage(src,(i%cols)*cw,Math.floor(i/cols)*ih,cw,ih,0,0,cw,ih);
+    for(let i=0;i<N;i++){const c=document.createElement('canvas');c.width=cw;c.height=ih;const x=c.getContext('2d',i===0?{willReadFrequently:true}:undefined);x.drawImage(src,(i%cols)*cw,Math.floor(i/cols)*ih,cw,ih,0,0,cw,ih);
       if(i===0){try{const d=x.getImageData(0,0,cw,ih).data;let t=ih,b=0;for(let y=0;y<ih;y++)for(let xx=0;xx<cw;xx+=2)if(d[(y*cw+xx)*4+3]>40){if(y<t)t=y;b=y;break}out.h0=Math.max(1,b-t+1);out.b0=ih-1-b}catch(e){}} // 1번 칸(쉴 때) 키와 발 아래 여백
       out.push(prepSprite(n,c))}
     return out}catch(e){return null}
 }
 // 그림 불러오기: 첫 화면 그림부터 차례로, 한 번에 6장씩. 실패하면 조금 기다렸다 다시(최대 5번),
 // 앱으로 돌아오거나 인터넷이 다시 되면 아직 없는 그림을 또 불러옴. (아이폰에서 가끔 첫 화면 그림이 비던 문제)
-const artLoad={q:[],busy:new Set(),tries:{},active:0,names:null};
+const artLoad={q:[],busy:new Set(),tries:{},gone:{},active:0,names:null};
+function artWanted(n){return typeof ASSET_V==='undefined'||!!ASSET_V[n]}
+function artSrc(n,t){const hv=typeof ASSET_V!=='undefined'&&ASSET_V[n];return 'assets/'+n+'.png'+(hv?'?h='+hv:'')+(t?(hv?'&':'?')+'r='+t:'')} // h=그림 내용 지문(앱 빌드가 넣음): 바뀐 그림만 새로 받음
+function artAccept(n,im){try{let a=keyMagenta(im);if(/_(walk|attack|walk8|attack8|idle8)$/.test(n)){const f=sliceWalk(n,a);if(f)ART[n]=f}else{if(/^(enemy|unit)_/.test(n))a=prepSprite(n,a);ART[n]=a}}catch(e){if(!/_(walk|attack)/.test(n))ART[n]=im}}
+function artRetryLater(n){const t=artLoad.tries[n]=(artLoad.tries[n]||0)+1;if(t<5)setTimeout(()=>{if(!ART[n]&&!artLoad.gone[n]){artLoad.q.unshift(n);artPump()}},[700,2000,5000,10000][t-1])}
 function loadArt(){
   if(typeof Image==='undefined')return;
-  const names=artLoad.names=assetNames(),pri=n=>/^(bg_title|ui_|race_|icon_|emblem_)/.test(n)?0:/^(map_|bg_|card_back|pack|stage_)/.test(n)?1:/^(card_|charm_|boost_|spell_)/.test(n)?2:/_(walk|attack|walk8|attack8|idle8)$/.test(n)?4:/^(enemy|unit)_/.test(n)?3:2; // 메뉴 그림(아이콘·카드)을 먼저, 싸움용 움직임 그림은 맨 나중
+  const names=artLoad.names=assetNames().filter(artWanted),pri=n=>/^(bg_title|ui_|race_|icon_|emblem_)/.test(n)?0:/^(map_|bg_|card_back|pack|stage_)/.test(n)?1:/^(card_|charm_|boost_|spell_)/.test(n)?2:/_(walk|attack|walk8|attack8|idle8)$/.test(n)?4:/^(enemy|unit)_/.test(n)?3:2; // 메뉴 그림(아이콘·카드)을 먼저, 싸움용 움직임 그림은 맨 나중
   artLoad.q=names.slice().sort((a,b)=>pri(a)-pri(b));artPump();
   if(!artLoad.hooked&&typeof document!=='undefined'&&document.addEventListener){artLoad.hooked=1;
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')artRetryMissing()});
     if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('online',artRetryMissing);
     setTimeout(artRetryMissing,15000);}
 }
-function artRetryMissing(){if(!artLoad.names)return;for(const n of artLoad.names)if(!ART[n]&&!artLoad.busy.has(n)&&!artLoad.q.includes(n)){artLoad.tries[n]=Math.min(artLoad.tries[n]||0,2);artLoad.q.push(n)}artPump()}
-function artPump(){while(artLoad.active<6&&artLoad.q.length){const n=artLoad.q.shift();if(ART[n]||artLoad.busy.has(n))continue;artLoadOne(n)}}
+function artRetryMissing(){if(!artLoad.names)return;for(const n of artLoad.names)if(!ART[n]&&!artLoad.gone[n]&&!artLoad.busy.has(n)&&!artLoad.q.includes(n)){artLoad.tries[n]=Math.min(artLoad.tries[n]||0,2);artLoad.q.push(n)}artPump()}
+function artPump(){while(artLoad.active<6&&artLoad.q.length){const n=artLoad.q.shift();if(ART[n]||artLoad.busy.has(n)||artLoad.gone[n])continue;artLoadOne(n)}}
 function artLoadOne(n){
   artLoad.active++;artLoad.busy.add(n);let fin=false;const done=()=>{if(fin)return;fin=true;artLoad.active--;artLoad.busy.delete(n);artPump()};
-  const im=new Image();
-  im.onload=()=>{try{let a=keyMagenta(im);if(/_(walk|attack|walk8|attack8|idle8)$/.test(n)){const f=sliceWalk(n,a);if(f)ART[n]=f}else{if(/^(enemy|unit)_/.test(n))a=prepSprite(n,a);ART[n]=a}}catch(e){if(!/_(walk|attack)/.test(n))ART[n]=im}done()};
-  im.onerror=()=>{const t=artLoad.tries[n]=(artLoad.tries[n]||0)+1;done();if(t<5)setTimeout(()=>{if(!ART[n]){artLoad.q.unshift(n);artPump()}},[700,2000,5000,10000][t-1])};
-  const t=artLoad.tries[n]||0,hv=typeof ASSET_V!=='undefined'&&ASSET_V[n];im.src='assets/'+n+'.png'+(hv?'?h='+hv:'')+(t?(hv?'&':'?')+'r='+t:''); // h=그림 내용 지문(앱 빌드가 넣음): 바뀐 그림만 새로 받음
+  if(!artWanted(n)){artLoad.gone[n]=1;done();return}
+  const t=artLoad.tries[n]||0,url=artSrc(n,t);
+  const fromImage=()=>{const im=new Image();im.onload=()=>{artAccept(n,im);done()};im.onerror=()=>{done();artRetryLater(n)};im.src=url};
+  if(typeof fetch!=='function'){fromImage();return}
+  fetch(url).then(r=>{
+    if(r.status===404||r.status===410){artLoad.gone[n]=1;done();return null}
+    if(!r.ok)throw new Error('art');
+    return r.blob();
+  }).then(b=>{
+    if(!b)return;
+    const im=new Image(),obj=URL.createObjectURL(b);
+    im.onload=()=>{URL.revokeObjectURL(obj);artAccept(n,im);done()};
+    im.onerror=()=>{URL.revokeObjectURL(obj);done();artRetryLater(n)};
+    im.src=obj;
+  }).catch(()=>{done();artRetryLater(n)});
 }
 const art=n=>ART[n]||null;
 // 다른 그림에 색을 입혀 빌려 씀 (오우거 대장 = 붉은 오우거)
@@ -4004,6 +4020,5 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </script>
 <a id="mailLine" href="mailto:muse-iw9x@muse.ai" hidden style="position:fixed;left:0;right:0;z-index:5;text-align:center;font-family:system-ui,sans-serif;font-weight:600;line-height:1;white-space:nowrap;color:rgba(203,213,225,.6);text-decoration:none;transform:translateY(-50%)">문의: muse-iw9x@muse.ai</a>
 <script>(function(){const a=document.getElementById('mailLine');let k='';function u(){let s='';try{const d=window.__cardDefense,view=d&&d.view();if(d&&d.state().screen==='splash'&&view&&view.s){const y=-view.oy+view.lh-(52+view.ib)-6;s=(view.pt+(y+view.oy)*view.s).toFixed(1)+'|'+(9*view.s).toFixed(1)}}catch(e){}if(s!==k){k=s;if(s){const p=s.split('|');a.style.top=p[0]+'px';a.style.fontSize=p[1]+'px';a.hidden=false}else a.hidden=true}}setInterval(u,150);u()})()</script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))</script>
 </body>
 </html>
