@@ -10,7 +10,7 @@ Characters
 - Hair licensed under Creative Commons Attribution (CC BY, https://creativecommons.org/licenses/), by Elvaerwyn,
   via the MakeHuman Community asset packs (https://static.makehumancommunity.org/assets/assetpacks/hair02.html):
   "elvs_daisy_hair" (http://www.makehumancommunity.org/node/1859) and "elvs_hazel_hair" (http://www.makehumancommunity.org/node/2816).
-  Modified for this game: fitted to the characters, strands reshaped, texture recolored and shading normals changed.
+  Modified for this game: fitted to the characters, strands reshaped, mirrored and lengthened or shortened, extra generated hair cards added, texture recolored and shading normals changed.
 - Face detail, character portraits, title art, coast scenery and app icon: original AI-generated images made for this game.
 - Outfits, surfboards, ocean, effects, sound effects and music: original, generated in code for this game.
 

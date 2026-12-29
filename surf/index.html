@@ -78,7 +78,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .ol,.pop,#live{paint-order:stroke fill;-webkit-text-stroke:4px rgba(3,14,28,.85);text-shadow:0 2px 6px rgba(0,0,0,.5)}
 #live{font-weight:900;font-style:italic;font-size:24px;color:#8ff0ff;min-height:0}
 .pop{font-weight:900;font-style:italic;font-size:21px;animation:pop 1.5s forwards;text-align:center;line-height:1.25}.pop span{color:var(--gold);margin-left:8px;white-space:nowrap}.pop em{font-style:normal;font-size:13px;margin-left:6px;color:#7dffa8}.pop em.rep{color:#ffb199}
-.pop.big{font-size:25px}.pop.big span{display:block;margin:0;font-size:28px}.pop.tk{font-size:27px;color:#fff}.pop.air{font-size:17px;color:#bff3ff}.pop.bad{color:#ff9d8f}.pop.combo{color:#ff9cf5;font-size:25px}
+.pop.big{font-size:25px}.pop.big span{display:block;margin:0;font-size:28px}.pop.tk{font-size:27px;color:#fff}.pop.air{font-size:17px;color:#bff3ff}.pop.bad{color:#ff9d8f}.pop.boost{color:#ffe66b;font-size:28px;text-shadow:0 0 14px rgba(255,200,60,.9),0 2px 6px rgba(0,0,0,.5)} #boostfx{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5;background:radial-gradient(ellipse at center,transparent 45%,rgba(255,220,90,.0) 60%,rgba(255,210,80,.55) 100%);transition:opacity .5s} #boostfx.on{opacity:1;transition:opacity .06s}.pop.combo{color:#ff9cf5;font-size:25px}
 #hint{position:absolute;left:50%;bottom:calc(var(--b) + 222px);transform:translateX(-50%);width:max-content;max-width:90vw;padding:9px 16px;font-size:15px;font-weight:700;text-align:center;opacity:0;transition:opacity .3s;border-radius:14px;word-break:keep-all}#hint.on{opacity:1}
 #edge{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(255,255,255,.55));pointer-events:none}
 #stick{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none}#stick i{position:absolute;left:28px;top:28px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.5)}
@@ -314,17 +314,65 @@ input[type=range]{width:150px;touch-action:none;accent-color:#22c3d9}
 #marks{position:absolute;inset:0;overflow:hidden}
 .mk{position:absolute;left:0;top:0;display:none;white-space:nowrap;font-size:13px;font-weight:900;padding:4px 8px;border-radius:10px;background:rgba(20,8,6,.85);border:2px solid var(--c,#f80);color:#fff}
 .mk.on{display:block}.mk.hot{background:#c8261c;border-color:#fff}
+/* v4.2 portraits */
+#avatar{position:relative;width:52px;height:52px;margin-top:2px;border-radius:50%;border:2.5px solid var(--ac);background:#123;box-shadow:0 3px 10px rgba(0,0,0,.4);overflow:hidden}
+#avatar img{width:100%;height:100%;object-fit:cover;display:block}
+#avatar.bump{animation:avb .6s ease-out}#avatar.low{border-color:#ff5a4f}
+@keyframes avb{30%{transform:scale(1.18);box-shadow:0 0 0 4px rgba(255,255,255,.8)}}
+#cutin{position:absolute;left:calc(var(--l) - 6px);bottom:calc(var(--b) + 18px);width:min(46vw,200px);height:156px;display:none;pointer-events:none;--cc:var(--ac);contain:layout style}
+#cutin.on{display:block;animation:cutin 1.35s cubic-bezier(.2,.9,.3,1) both}
+#cutin.combo{--cc:#ffc94a}#cutin.tube{--cc:#3ff0d0}
+#cutin .cframe:before{content:"";position:absolute;inset:0;border:4px solid var(--cc);z-index:1}#cutin .cframe{position:absolute;left:0;top:0;width:128px;height:112px;left:6px;transform:skewX(-10deg);background:var(--cc);box-shadow:6px 0 0 rgba(255,255,255,.9);overflow:hidden}
+#cutin .cframe img{position:absolute;left:-12px;top:-22px;width:152px;height:152px;object-fit:cover;transform:skewX(10deg)}
+#cutin.on .cframe img{animation:cutimg 1.35s ease-out both}
+#cutin .cframe:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 80%,rgba(4,14,28,.35))}
+#cutin .clines{position:absolute;left:140px;top:14px;width:70px;height:60px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.85) 0 2px,transparent 2px 11px);transform:skewX(-10deg) skewY(-4deg);-webkit-mask-image:linear-gradient(90deg,#000,transparent);mask-image:linear-gradient(90deg,#000,transparent)}
+#cutin .ctag{position:absolute;left:16px;top:104px;white-space:nowrap;text-shadow:0 2px 4px rgba(0,0,0,.8)}
+#cutin .ctag b{display:inline-block;font-size:19px;font-weight:900;font-style:italic;letter-spacing:.01em;color:#0b1a28;text-shadow:none;background:var(--cc);background:color-mix(in srgb,var(--cc) 72%,#fff);padding:1px 10px;transform:skewX(-10deg);box-shadow:3px 3px 0 rgba(4,14,28,.7);line-height:1.2}
+#cutin .ctag span{display:block;font-size:13px;font-weight:800;margin:4px 0 0 6px;paint-order:stroke fill;-webkit-text-stroke:3px rgba(3,14,28,.85)}
+#cutin.on .ctag{animation:cuttag 1.35s ease-out both}
+#cutin.hold,#cutin.hold *{animation:none!important}
+@keyframes cutin{0%{transform:translateX(-115%);opacity:0}12%{transform:translateX(6px);opacity:1}18%{transform:none}80%{transform:translateX(8px);opacity:1}100%{transform:translateX(-115%);opacity:0}}
+@keyframes cutimg{0%{transform:skewX(10deg) scale(1.2)}25%{transform:skewX(10deg) scale(1.08)}100%{transform:skewX(10deg) scale(1.08) translateX(4px)}}
+@keyframes cuttag{0%,8%{transform:translateX(-40px);opacity:0}22%{transform:none;opacity:1}100%{transform:none;opacity:1}}
+#pname{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 5px;font-size:14px;font-weight:900;font-style:italic;background:linear-gradient(transparent,rgba(4,16,28,.9));text-shadow:0 1px 3px #000;pointer-events:none}
+#select.hero #pname,#pname:empty{display:none}
+#select.hero .portrait img#pimg.in{animation:heroin .45s ease-out}
+@keyframes heroin{from{transform:scale(1.06);opacity:.4}to{transform:none;opacity:1}}
+@media (orientation:portrait){
+ #select:not(.hero){--pw:min(41vw,230px,calc((var(--sh,520px) - var(--t) - 120px) * .75))}
+ #select:not(.hero) .portrait{width:var(--pw)}
+ #select:not(.hero) .dragtip{top:calc(var(--t) + 70px + var(--pw)*1.34)}
+ #select:not(.hero) .portrait img#pimg{transform:scale(1.35);transform-origin:50% 4%}
+ .rhero{display:block;position:relative;padding:0;height:clamp(170px,calc(var(--vh) * 33),320px);overflow:hidden;background:#123;border-bottom:3px solid var(--ac)}
+ .rhero img.rp{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;object-position:50% 6%}
+ .rhero:after{content:"";display:block;position:absolute;inset:0;background:linear-gradient(180deg,transparent 52%,rgba(8,26,40,.78) 78%,rgba(12,34,52,.97))}
+ .rht{position:absolute;left:16px;right:16px;bottom:8px;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:end;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+ .rht h2{font-size:19px;grid-column:1}.rht .lead{grid-column:1;margin:1px 0 0;font-size:12px}
+ .rht .bigs{grid-column:2;grid-row:1;font-size:32px;text-align:right;line-height:1}.rht .nb{grid-column:2;grid-row:2;text-align:right;font-size:12px;margin:0}
+ .rhero img.ri{left:auto;right:12px;top:12px;bottom:auto;width:52px}
+ .rbody{padding-top:8px}
+}
+@media (orientation:portrait) and (max-height:700px){#cutin{zoom:.82}#avatar{width:42px;height:42px}.rhero{height:160px}#select:not(.hero) .dragtip{top:calc(var(--t) + 70px + var(--pw)*1.34)}}
+@media (orientation:landscape){
+ #topbar .hr{flex-direction:row-reverse;align-items:center}#avatar{width:44px;height:44px;margin:0}
+ #cutin{bottom:auto;top:calc(var(--t) + 168px + max(0px,(var(--app) - 420px)*.35));left:calc(var(--l) + 2px)}#cutin .cframe{left:8px}
+ #select:not(.hero) .portrait{width:min(calc((var(--app) - var(--t) - var(--sb) - 112px)*.75),24vw)}
+}
+@media (prefers-reduced-motion:reduce){#cutin.on{animation:cutfade 1.3s both}#cutin.on .cframe img,#cutin.on .ctag{animation:none}@keyframes cutfade{0%,100%{opacity:0}15%,85%{opacity:1}}}
+/* v4.2b: portraits only on menus; no 3D face close-ups */
+#bZoom,.dragtip,#inset,.rhero img.ri{display:none!important}
 </style><script>(function(){var de=document.documentElement,q=new URLSearchParams(location.search);
 if(/\.deed\.page$/.test(location.hostname)||q.get('hb')){de.style.setProperty('--hb','60px');de.classList.add('hosted');}
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||q.get('pwa'))de.classList.add('pwa');
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.1</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.2</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
- <div class="portrait" id="portrait"><img id="pimg" alt=""><div class="locki">🔒</div></div>
+ <div class="portrait" id="portrait"><img id="pimg" alt=""><div id="pname"></div><div class="locki">🔒</div></div>
  <div id="heroshade" style="display:none"></div><div id="herocap"><em id="hrole"></em><b id="hname"></b><small id="hbest"></small></div><button id="inset"><img id="iimg" alt=""><span id="iname"></span></button><div class="dragtip"><button class="pill glass" id="bZoom">3D 보기</button></div>
  <div class="panel glass"><div class="cards" id="cards"></div>
   <div class="who"><b id="cname"></b><em id="crole"></em><span class="hb" id="cbest"></span></div>
@@ -336,15 +384,16 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
 <div id="hud" class="scr"><div id="edge"></div><div class="hud"><div id="stick"><i></i></div>
  <div id="topbar"><div class="hl"><div class="scb hb2"><small>SCORE</small><div id="score">0</div><span class="coin" id="hcoin">0</span></div></div>
  <div class="spd hb2" id="spd"><b id="kmh">0</b><span>km/h</span><div class="sbar"><div><i id="sbar"></i></div><u id="smark"></u></div><em id="stxt">펌핑하세요</em></div>
- <div class="hr"><button class="ib hb2" id="bPause" aria-label="일시정지">Ⅱ</button></div>
+ <div class="hr"><button class="ib hb2" id="bPause" aria-label="일시정지">Ⅱ</button><div id="avatar"><img id="avimg" alt=""></div></div>
  <div id="energy" class="hb2"><span id="enlab">⚡ 에너지</span><div class="ebar"><i id="enbar"></i></div><b id="enval">100%</b><em id="endelta"></em></div>
  </div><div id="marks"></div><div id="top2"><div id="row2"><div id="combo" class="hb2"><span id="ctext">COMBO x2</span><div class="cbar"><i id="cbar"></i></div><div id="chain"></div></div><div id="wname" class="hb2"></div></div><div id="status" class="hb2"><span id="stt"></span><div class="cbar"><i id="stb"></i></div></div><div id="pops"><div id="live"></div></div></div>
+ <div id="cutin" aria-hidden="true"><i class="clines"></i><div class="cframe"><img id="cutimg" alt=""></div><div class="ctag"><b id="cutb"></b><span id="cuts"></span></div></div>
  <div id="banner"><b id="bnt"></b><span id="bns"></span></div>
- <div id="hint" class="hb2"></div><div id="flash"><b>에너지 소진!</b><span id="why" class="ol"></span></div>
+ <div id="hint" class="hb2"></div><div id="boostfx"></div><div id="flash"><b>에너지 소진!</b><span id="why" class="ol"></span></div>
  <div class="ctl" id="ctl"><button class="cb" id="bJump">점프<small>AIR</small></button><button class="cb" id="bMove"><span id="mname">컷백</span><small id="msub">파도 기술</small></button>
   <div id="airg" class="hb2"><span id="airt">착지까지</span><div class="cbar"><i id="airb"></i></div></div>
   <button class="cb tk" id="bSpin" data-t="spin">스핀<small>꾹: 더 회전</small></button><button class="cb tk" id="bFlip" data-t="flip">플립<small>백플립</small></button><button class="cb tk" id="bGrab" data-t="grab">그랩<small>안전</small></button><button class="cb tk" id="bSpec" data-t="spec">스페셜<small>슈퍼맨</small></button></div></div></div>
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div>
-<script src="game.js?v=3fdf86ad"></script></body></html>
+<script src="game.js?v=835ea070"></script></body></html>
