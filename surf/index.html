@@ -446,6 +446,69 @@ input[type=range]{width:150px;touch-action:none;accent-color:#22c3d9}
 @media (orientation:landscape){#pocket{right:calc(var(--r) + 22px);top:calc(var(--t) + 132px)}}
 #bMove.drag{box-shadow:0 0 0 4px rgba(120,240,255,.75),0 0 18px rgba(120,240,255,.8)}
 
+/* v4.6 HUD: everything below the top bar is anchored to its measured bottom (--hb2).
+   Popups own a fixed slot under the energy bar; the cut-in takes the upper-left and the other indicators stack on the right. */
+#hud{--hb2:calc(var(--t) + 140px);--slot:54px;--cutw:150px}
+#hud #topbar .hr{flex-direction:row-reverse;align-items:center;gap:5px}
+#hud #avatar{width:44px;height:44px;margin:0}
+#hud #top2{display:block;position:absolute;left:calc(var(--l) + 10px);right:calc(var(--r) + 10px);top:calc(var(--hb2) + 8px)}
+#hud #top2 #pops{position:relative;inset:auto;margin:0;height:var(--slot);min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;overflow:visible}
+#hud #live{font-size:19px;line-height:1.2;max-width:100%;white-space:nowrap}
+#hud #live:empty{display:none}
+#hud .pop{max-width:100%;padding:0 4px;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;transform-origin:50% 0;animation:pop46 1.5s forwards;flex:none}
+#hud .pop span{margin-left:6px}
+#hud .pop.big span{display:inline;margin-left:6px;font-size:1.08em}
+#hud .pop em{font-size:.62em;white-space:nowrap}
+@keyframes pop46{0%{opacity:0;transform:scale(.8)}12%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(6px)}}
+#hud #band{position:relative;margin-top:6px}
+#hud #row2{position:relative;margin-left:auto;width:calc(100% - var(--cutw) - 10px);display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#hud #row2 #wname{position:static;font-size:12px;padding:3px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;order:0}
+#hud #row2 #combo{position:static;order:1;font-size:18px;line-height:1.15;padding:3px 13px 5px 10px;white-space:nowrap;transform-origin:right top}
+#hud #row2 #combo:not(.on){position:absolute;visibility:hidden;right:0;top:0}
+#hud #chain{margin-top:1px}
+@keyframes bump{30%{transform:scale(1.12)}}
+#hud #top2 #status{position:static;order:2;min-width:0;max-width:100%;font-size:13px;line-height:1.25;padding:4px 10px 6px;word-break:keep-all}
+#hud #pocket{position:relative;order:3;left:auto;right:auto;top:auto;transform:none;flex:none;width:120px;height:64px;margin-top:4px}
+#hud #pocket svg{width:120px;height:64px}
+#hud #pocket .pmul{top:26px}#hud #pocket .plab{top:46px}
+#hud #cutin{position:absolute;left:0;top:0;bottom:auto;width:var(--cutw);height:112px;zoom:1;z-index:2}
+#hud #cutin .cframe{left:10px;top:0;width:104px;height:82px}
+#hud #cutin .cframe img{left:-12px;top:-16px;width:128px;height:128px}
+#hud #cutin .clines{left:122px;top:14px;width:26px;height:50px}
+#hud #cutin .ctag{left:4px;top:72px;max-width:calc(var(--cutw) - 4px)}
+#hud #cutin .ctag b{font-size:16px;padding:1px 8px}
+#hud #cutin .ctag span{font-size:12px;line-height:1.2;margin:3px 0 0 4px;overflow:hidden;text-overflow:ellipsis}
+#hud #banner{top:var(--bny,46%)}
+#hud #banner.on{animation:pop246 2.4s forwards}
+@keyframes pop246{0%{opacity:0;transform:scale(1.25)}12%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0}}
+#mtoast{top:var(--mty,calc(var(--t) + 400px))}
+.rbody .tag.got{background:rgba(90,230,140,.16);color:#a8ffc4}
+@media (orientation:portrait){#hud #topbar .spd{padding:2px 8px 5px}#hud #topbar .spd b{font-size:34px}#hud #topbar .spd em{margin-top:3px}#hud #topbar .scb{padding:3px 10px 4px;line-height:1.25}#hud #topbar #energy{padding:3px 12px}}
+@media (orientation:portrait) and (max-width:400px){#hud #topbar{gap:4px}#hud #topbar .spd{width:128px}#hud #topbar .scb{min-width:0;padding:3px 8px 4px}#hud #score{font-size:21px}}
+@media (orientation:portrait) and (max-width:370px){#hud #topbar .spd{width:112px}#hud #score{font-size:18px}#hud #topbar .hr{gap:3px}}
+@media (orientation:portrait) and (max-height:700px){#hud{--slot:46px;--cutw:136px}#hud #cutin{height:108px}#hud #cutin .cframe{width:96px;height:78px}#hud #cutin .cframe img{width:120px;height:120px}#hud #cutin .clines{left:110px;width:22px}#hud #cutin .ctag{top:68px}#hud #cutin .ctag b{font-size:14px}}
+@media (orientation:landscape){
+ #hud{--slot:52px;--cutw:200px;--sidew:190px}
+ #hud #topbar{grid-template-columns:auto 1fr auto}
+ #hud #topbar .spd{grid-column:2;grid-row:1;justify-self:center;width:128px;padding:1px 10px 5px}
+ #hud #topbar .spd b{font-size:26px}#hud #topbar .spd em{margin-top:3px;font-size:11px}
+ #hud #topbar .hr{grid-column:3;grid-row:1}
+ #hud #topbar #energy{grid-column:2;grid-row:2;justify-self:center;width:260px;padding:3px 12px}
+ #hud #topbar .scb{padding:3px 10px 4px}#hud #score{font-size:20px}
+ #hud #top2{position:absolute;inset:0;pointer-events:none}
+ #hud #top2 #pops{position:absolute;top:calc(var(--hb2) + 8px);left:calc(var(--l) + var(--cutw) + 22px);right:calc(var(--r) + var(--sidew) + 22px);width:auto}
+ #hud #band{position:absolute;inset:0;margin:0}
+ #hud #row2{position:absolute;right:calc(var(--r) + 10px);top:calc(var(--t) + 60px);width:var(--sidew);margin:0;gap:4px}
+ #hud #cutin{left:calc(var(--l) + 8px);top:var(--cuty,calc(var(--t) + 86px));height:84px}
+ #hud #cutin .cframe{left:10px;width:88px;height:80px}
+ #hud #cutin .cframe img{left:-10px;top:-12px;width:108px;height:108px}
+ #hud #cutin .clines{display:none}
+ #hud #cutin .ctag{left:104px;top:12px;max-width:96px;white-space:normal}
+ #hud #cutin .ctag b{font-size:14px;padding:2px 6px;line-height:1.1}
+ #hud #cutin .ctag span{white-space:normal;word-break:keep-all;font-size:11.5px;margin-left:2px}
+ #hud #pocket{margin-top:2px}
+}
+@media (orientation:landscape) and (max-width:760px){#hud{--cutw:176px;--sidew:160px}#hud #topbar #energy{width:220px}#hud #enlab{width:64px;font-size:12px}#hud #cutin .ctag{left:100px;max-width:76px}#hud #cutin .ctag b{font-size:12px}}
 /* site footer (소개·문의·개인정보·약관) + contact line, title screen only */
 .site-mail{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 40px);margin:0;text-align:center;font-size:10px;line-height:1.2;color:rgba(207,240,255,.6);text-shadow:0 1px 2px #000;pointer-events:none}
 .site-mail a{color:inherit;text-decoration:none;pointer-events:auto}
@@ -464,7 +527,7 @@ if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: 
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.5</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.6</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
@@ -482,9 +545,7 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
  <div class="spd hb2" id="spd"><b id="kmh">0</b><span>km/h</span><div class="sbar"><div><i id="sbar"></i></div><u id="smark"></u></div><em id="stxt">펌핑하세요</em></div>
  <div class="hr"><button class="ib hb2" id="bPause" aria-label="일시정지">Ⅱ</button><div id="avatar"><img id="avimg" alt=""></div></div>
  <div id="energy" class="hb2"><span id="enlab">⚡ 에너지</span><div class="ebar"><i id="enbar"></i></div><b id="enval">100%</b><em id="endelta"></em></div>
- </div><div id="marks"></div><div id="top2"><div id="row2"><div id="combo" class="hb2"><span id="ctext">COMBO x2</span><div class="cbar"><i id="cbar"></i></div><div id="chain"></div></div><div id="wname" class="hb2"></div></div><div id="status" class="hb2"><span id="stt"></span><div class="cbar"><i id="stb"></i></div></div><div id="pops"><div id="live"></div></div></div>
- <div id="pocket" aria-hidden="true"><svg viewBox="0 0 120 66" width="120" height="66"><path d="M12 60 A48 48 0 0 1 108 60" class="pbg"/><path id="pkDeep" d="" class="pdeep"/><path id="pkShal" d="" class="pshal"/><path id="pkSweet" d="" class="psweet"/><circle id="pkMark" r="8" class="pmark" cx="60" cy="12"/></svg><div class="pmul" id="pkMul">x1.0</div><div class="plab" id="pkLab">포켓 밸런스</div></div>
- <div id="cutin" aria-hidden="true"><i class="clines"></i><div class="cframe"><img id="cutimg" alt=""></div><div class="ctag"><b id="cutb"></b><span id="cuts"></span></div></div>
+ </div><div id="marks"></div><div id="top2"><div id="pops"><div id="live"></div></div><div id="band"><div id="cutin" aria-hidden="true"><i class="clines"></i><div class="cframe"><img id="cutimg" alt=""></div><div class="ctag"><b id="cutb"></b><span id="cuts"></span></div></div><div id="row2"><div id="wname" class="hb2"></div><div id="combo" class="hb2"><span id="ctext">COMBO x2</span><div class="cbar"><i id="cbar"></i></div><div id="chain"></div></div><div id="status" class="hb2"><span id="stt"></span><div class="cbar"><i id="stb"></i></div></div><div id="pocket" aria-hidden="true"><svg viewBox="0 0 120 66" width="120" height="66"><path d="M12 60 A48 48 0 0 1 108 60" class="pbg"/><path id="pkDeep" d="" class="pdeep"/><path id="pkShal" d="" class="pshal"/><path id="pkSweet" d="" class="psweet"/><circle id="pkMark" r="8" class="pmark" cx="60" cy="12"/></svg><div class="pmul" id="pkMul">x1.0</div><div class="plab" id="pkLab">포켓 밸런스</div></div></div></div></div>
  <div id="banner"><b id="bnt"></b><span id="bns"></span></div>
  <div id="hint" class="hb2"></div><div id="boostfx"></div><div id="flash"><b>에너지 소진!</b><span id="why" class="ol"></span></div>
  <div class="ctl" id="ctl"><button class="cb" id="bJump">점프<small>AIR</small></button><button class="cb" id="bMove"><span id="mname">컷백</span><small id="msub">파도 기술</small></button>
@@ -493,4 +554,4 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js?v=aff50757"></script></body></html>
+<script src="game.js?v=afc23feb"></script></body></html>
