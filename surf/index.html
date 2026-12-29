@@ -362,13 +362,68 @@ input[type=range]{width:150px;touch-action:none;accent-color:#22c3d9}
 @media (prefers-reduced-motion:reduce){#cutin.on{animation:cutfade 1.3s both}#cutin.on .cframe img,#cutin.on .ctag{animation:none}@keyframes cutfade{0%,100%{opacity:0}15%,85%{opacity:1}}}
 /* v4.2b: portraits only on menus; no 3D face close-ups */
 #bZoom,.dragtip,#inset,.rhero img.ri{display:none!important}
+
+.mcos{font-size:11.5px;color:#ffd98a;font-weight:700;margin-top:3px;line-height:1.3}
+/* v4.4 missions */
+[data-open="missions"]{position:relative}.mdot{position:absolute;top:-7px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#ff4d5e;color:#fff;font-size:11px;font-weight:900;line-height:18px;text-align:center;font-style:normal;box-shadow:0 0 0 2px rgba(8,24,38,.8);animation:mdot 1.6s ease-in-out infinite}
+@keyframes mdot{50%{transform:scale(1.15)}}
+.box.missions{width:min(560px,100%)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.mhead h2{margin:0}
+.mtabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 6px;touch-action:pan-x;scrollbar-width:none}.mtabs::-webkit-scrollbar{display:none}
+.mtabs button{flex:none;position:relative;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#dcecf5;border-radius:99px;padding:7px 12px;font-weight:800;font-size:13px;white-space:nowrap}
+.mtabs button.sel{background:#1fb6d6;color:#04202c;border-color:#7ff3ff}
+.mtabs i{position:absolute;top:-6px;right:-4px;min-width:16px;height:16px;border-radius:99px;background:#ff4d5e;color:#fff;font-size:10px;line-height:16px;font-style:normal;padding:0 4px}
+.mis{display:flex;align-items:center;gap:10px}.mis .mm{flex:1;min-width:0}.mis .mt>span:first-child{flex:1;min-width:0}.mis .mt{align-items:flex-start}
+.mis.claim{background:rgba(255,201,74,.14);box-shadow:inset 0 0 0 1.5px rgba(255,201,74,.7)}
+.mis.lock{opacity:.55}
+.mrw{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap;flex:none;max-width:46%}.mcos{white-space:normal;text-align:right;line-height:1.25}.mcos{font-size:11px;color:#ffd98a;font-weight:700}
+.tier{font-style:normal;font-size:10px;margin-left:6px;padding:1px 6px;border-radius:99px;background:rgba(127,243,255,.18);color:#9ff3ff;vertical-align:middle}
+.claimb{flex:none;width:auto;min-width:76px;white-space:nowrap;padding:8px 14px;font-size:14px;border-radius:10px;background:linear-gradient(180deg,#ffd76a,#ffb02e);color:#3a2400;box-shadow:0 3px 0 #b8741a;animation:claimp 1.2s ease-in-out infinite}
+@keyframes claimp{50%{transform:scale(1.06)}}
+.mstate{flex:none;min-width:44px;text-align:center;font-size:12px;font-weight:800;opacity:.8}
+.mbox2{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(120,90,255,.14);margin-bottom:7px}.mbox2>div{flex:1;min-width:0}
+.mbox2 b{display:block;font-size:14px}.mbox2 small{opacity:.8;font-size:12px}.mbox2.claim{box-shadow:inset 0 0 0 1.5px rgba(255,201,74,.7)}.mbox2.done{opacity:.7}
+.sdots{display:flex;gap:5px;margin-top:6px}.sdots i{flex:1;display:flex;flex-direction:column;align-items:center;font-style:normal;font-size:12px;font-weight:900;padding:3px 0;border-radius:8px;background:rgba(255,255,255,.07);opacity:.6}
+.sdots i.on{opacity:1;background:rgba(255,150,60,.3)}.sdots i.big{background:rgba(255,201,74,.22)}.sdots small{font-size:9px;opacity:.8}
+.titles{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px}.titles small{opacity:.7;font-size:12px}
+.tt{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}.tt.sel{background:#ffc94a;color:#3a2400}
+.ttag{display:inline-block;color:#ffd76a;font-weight:800;font-size:12px}
+.item em.ex{display:block;font-style:normal;font-size:10px;color:#ffd76a}
+#mtoast{position:fixed;left:50%;top:calc(var(--t) + 176px);transform:translate(-50%,-12px);z-index:39;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 16px;border-radius:14px;background:rgba(8,24,38,.88);border:1.5px solid rgba(255,201,74,.8);box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:min(86vw,420px);text-align:center}
+#mtoast.on{opacity:1;transform:translate(-50%,0)}
+#mtoast b{color:#ffd76a;font-size:14px}#mtoast span{font-size:13px;font-weight:700}#mtoast small{font-size:11px;opacity:.85}
+@media (orientation:landscape){#mtoast{top:calc(var(--t) + 150px)}}
+.cfx{position:fixed;z-index:60;pointer-events:none;width:0;height:0}
+.cfx i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc42e 55%,#d98a00);box-shadow:0 0 6px rgba(255,200,60,.8);animation:cfly .9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes cfly{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1);opacity:0}}
+.cfx b{position:absolute;left:0;top:-10px;transform:translate(-50%,0);white-space:nowrap;font-size:26px;font-weight:900;color:#ffe08a;text-shadow:0 2px 0 #7a4a00,0 0 14px rgba(255,200,60,.8);animation:cup 1.3s ease-out forwards}
+.cfx em{position:absolute;left:0;top:24px;transform:translate(-50%,0);white-space:nowrap;font-style:normal;font-weight:800;font-size:14px;color:#fff;text-shadow:0 2px 6px #000;animation:cup 1.3s ease-out forwards}
+@keyframes cup{0%{opacity:0;margin-top:10px}20%{opacity:1}100%{opacity:0;margin-top:-50px}}
+.cbump{animation:cbump .5s ease}@keyframes cbump{40%{transform:scale(1.25);color:#ffe08a}}
+
+/* v4.4 arc steering: 11 o'clock = climb to the lip, 9 = trim, 7 = drop to the bottom */
+#stick{position:absolute;display:block;width:150px;height:168px;margin:0;border:0;border-radius:0;left:calc(var(--l) + 6px);bottom:calc(var(--b) + 22px);pointer-events:none;opacity:.5;transition:opacity .2s;z-index:3}
+#stick i{display:none}
+#stick.held{opacity:1}
+#stick svg{overflow:visible;display:block}
+#stick .arcbg{fill:none;stroke:rgba(4,28,44,.38);stroke-width:22;stroke-linecap:round}
+#stick .arcfg{fill:none;stroke:url(#arcg);stroke-width:12;stroke-linecap:round}
+#stick .stk{stroke:rgba(255,255,255,.55);stroke-width:2}#stick .stk.big{stroke:#fff;stroke-width:3}
+#stick .sico path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#stick .sico .thin{opacity:.7;stroke-width:2}
+#stick .knob{fill:url(#knobg);stroke:#fff;stroke-width:2.5}
+#stick .knobin{fill:#0b6f9c;opacity:.55}
+#stick .kglow{fill:#7ff3ff;opacity:0}
+#stick.held .kglow{opacity:.55}
+#stick .slab{position:absolute;font-size:10px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);opacity:.85}
+#stick .slab.up{left:104px;top:2px}#stick .slab.dn{left:98px;bottom:0px}#stick .slab.mid{left:2px;top:76px}
+@media (orientation:landscape) and (max-height:560px){#stick{transform:scale(.82);transform-origin:left bottom;bottom:calc(var(--b) + 8px)}}
 </style><script>(function(){var de=document.documentElement,q=new URLSearchParams(location.search);
 if(/\.deed\.page$/.test(location.hostname)||q.get('hb')){de.style.setProperty('--hb','60px');de.classList.add('hosted');}
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||q.get('pwa'))de.classList.add('pwa');
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.3</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.4</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
@@ -381,7 +436,7 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
   <div id="shopBody"><div class="items" id="items"></div></div>
   <button class="btn" id="bGo">파도 타기</button><div class="note" id="note"></div></div></div>
 <div id="spots" class="scr"><div class="top"><button class="pill glass" id="bSBack">‹ 라이더</button><h2>서핑 장소</h2><span class="sp"></span><span class="pill glass coin coins"></span></div><div id="slist"></div><div id="sgo"><button class="btn" id="bPlay">파도 타기</button></div></div>
-<div id="hud" class="scr"><div id="edge"></div><div class="hud"><div id="stick"><i></i></div>
+<div id="hud" class="scr"><div id="edge"></div><div class="hud"><div id="stick" aria-hidden="true"><svg viewBox="0 0 150 168" width="150" height="168"><defs><linearGradient id="arcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaffff" stop-opacity=".95"/><stop offset=".45" stop-color="#6fe3ff" stop-opacity=".75"/><stop offset="1" stop-color="#1f8fd6" stop-opacity=".8"/></linearGradient><radialGradient id="knobg"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#bff4ff"/><stop offset="1" stop-color="#3fc4ea"/></radialGradient><filter id="kglow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5"/></filter></defs><path d="M77.0 23.4 A70 70 0 0 0 77.0 144.6" class="arcbg"/><path d="M77.0 23.4 A70 70 0 0 0 77.0 144.6" class="arcfg"/><line x1="81.5" y1="136.8" x2="72.5" y2="152.4" class="stk big"/><line x1="68.9" y1="127.1" x2="59.0" y2="137.0" class="stk"/><line x1="59.2" y1="114.5" x2="47.0" y2="121.5" class="stk"/><line x1="53.1" y1="99.8" x2="39.6" y2="103.4" class="stk"/><line x1="51.0" y1="84.0" x2="33.0" y2="84.0" class="stk big"/><line x1="53.1" y1="68.2" x2="39.6" y2="64.6" class="stk"/><line x1="59.2" y1="53.5" x2="47.0" y2="46.5" class="stk"/><line x1="68.9" y1="40.9" x2="59.0" y2="31.0" class="stk"/><line x1="81.5" y1="31.2" x2="72.5" y2="15.6" class="stk big"/><g class="sico" transform="translate(64.0 2.3)"><path d="M-11 3 q4 -8 8 0 t8 0 t8 0" /><path d="M-9 8 q4 -6 8 0 t8 0" class="thin"/></g><g class="sico" transform="translate(64.0 165.7)"><path d="M0 -9 V7 M-6 1 L0 8 L6 1"/></g><circle id="kglow" r="24" class="kglow" cx="0" cy="0"/><circle id="knob" r="17" class="knob" cx="0" cy="0"/><circle r="6" class="knobin" id="knobin" cx="0" cy="0"/></svg><b class="slab up">립</b><b class="slab mid">트림</b><b class="slab dn">바텀</b></div>
  <div id="topbar"><div class="hl"><div class="scb hb2"><small>SCORE</small><div id="score">0</div><span class="coin" id="hcoin">0</span></div></div>
  <div class="spd hb2" id="spd"><b id="kmh">0</b><span>km/h</span><div class="sbar"><div><i id="sbar"></i></div><u id="smark"></u></div><em id="stxt">펌핑하세요</em></div>
  <div class="hr"><button class="ib hb2" id="bPause" aria-label="일시정지">Ⅱ</button><div id="avatar"><img id="avimg" alt=""></div></div>
@@ -395,5 +450,5 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
   <button class="cb tk" id="bSpin" data-t="spin">스핀<small>꾹: 더 회전</small></button><button class="cb tk" id="bFlip" data-t="flip">플립<small>백플립</small></button><button class="cb tk" id="bGrab" data-t="grab">그랩<small>안전</small></button><button class="cb tk" id="bSpec" data-t="spec">스페셜<small>슈퍼맨</small></button></div></div></div>
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
-<div id="toast" class="glass"></div>
-<script src="game.js?v=d057fbf7"></script></body></html>
+<div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
+<script src="game.js?v=1db02171"></script></body></html>
