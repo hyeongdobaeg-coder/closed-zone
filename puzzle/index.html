@@ -229,6 +229,9 @@ body.held #play .wrap,body.held #play .tip{visibility:hidden}
 .win ul.cond li b{min-width:52px;font-size:15px}
 .starbar .tm small{font-size:.72em;opacity:.75}
 .tuopt{display:grid;gap:8px;width:100%}
+button.ad{background:linear-gradient(#ffc46b,#ff9a3d);box-shadow:inset 0 3px 0 rgba(255,255,255,.6),0 6px 0 #d9701a,0 9px 14px rgba(0,0,0,.2);color:#fff;text-shadow:0 2px 0 #d9701a}
+.adhint{width:100%;font-size:17px}
+.adhint small{font-size:12px;opacity:.9}
 .tuopt button{width:100%;font-size:16px}
 .tuopt small{font-size:12px;opacity:.85}
 .tuopt button.zero{opacity:.55}
@@ -695,7 +698,7 @@ musLabel();
 // ---- 상태 ----
 let S, B, timer;
 function startStage(i) {
-  S = { i, board:0, miss:0, lives:LIVES, t0:performance.now(), sec:0, over:false, bonus:0, ad:false, lastT:0, sleep:false };
+  S = { i, board:0, miss:0, lives:LIVES, t0:performance.now(), sec:0, over:false, bonus:0, ad:false, adHint:false, lastT:0, sleep:false };
   show('play');
   $('stName').textContent = STAGES[i].name;
   const w = worldOf(i), tut = w.key === 'tut';
@@ -752,7 +755,9 @@ function showTime() {
 }
 // 시간이 다 되면 그 판은 끝나요 (시간 +20초가 있으면 이어서 할 수 있어요)
 // 광고는 아직 진짜 광고가 아니에요 (5초 자리표시). 하루 AD_DAY번, 한 번 도전에 1번까지
-const AD_DAY = 5, AD_SEC = 20;
+const AD_DAY = 5, AD_SEC = 20, ADH_DAY = 5;
+const adHintToday = () => { try { const a = JSON.parse(localStorage.getItem('oneline-adhint')) || {}; return a.d === new Date().toDateString() ? a.n : 0; } catch(e) { return 0; } };
+const adHintUse = () => { try { localStorage.setItem('oneline-adhint', JSON.stringify({ d: new Date().toDateString(), n: adHintToday() + 1 })); } catch(e) {} };
 const adToday = () => { try { const a = JSON.parse(localStorage.getItem('oneline-ads')) || {}; return a.d === new Date().toDateString() ? a.n : 0; } catch(e) { return 0; } };
 const adUse = () => { try { localStorage.setItem('oneline-ads', JSON.stringify({ d: new Date().toDateString(), n: adToday() + 1 })); } catch(e) {} };
 function keepGoing(msg) {
@@ -761,7 +766,7 @@ function keepGoing(msg) {
 }
 // 같은 판을 처음부터 (시간도 처음부터, 그린 줄은 지워요)
 function heartRetry() {
-  hideOv(); S.sec = 0; S.bonus = 0; S.ad = false; S.over = false; S.paused = false; S.board = 0; S.lastT = 0;
+  hideOv(); S.sec = 0; S.bonus = 0; S.ad = false; S.adHint = false; S.over = false; S.paused = false; S.board = 0; S.lastT = 0;
   loadBoard(); S.t0 = performance.now(); showTime(); hearts(); renderTray();
   $('tip').textContent = '하트를 써서 다시 시작했어요'; react('hop', '다시 해 보자!');
 }
@@ -1009,11 +1014,28 @@ function useHint() {
 function quickBuy(key) {
   const it = SHOP.find(x => x.key === key), w = wallet();
   pauseGame();
+  const adhLeft = ADH_DAY - adHintToday();
+  const adHintRow = key !== 'hint' ? ''
+    : !S.adHint && adhLeft > 0 ? `<button class="ad adhint" id="qad">📺 광고 보고 힌트 받기 <small>(오늘 ${adhLeft}번 남음)</small></button>`
+    : `<button class="adhint" disabled style="opacity:.55">📺 광고 힌트 ${S.adHint ? '이번 판은 이미 받았어요' : '오늘은 다 받았어요'}</button>`;
   overlay(`<div style="font-size:54px;line-height:1">${it.icon}</div><h2>${it.name}</h2><p style="margin:0">${it.desc}</p>
     <p class="wallet" style="margin:0">가진 별 ★${w}</p>
     ${w >= it.price ? '' : `<p style="margin:0;color:var(--red2)">별이 ${it.price - w}개 모자라요. 스테이지에서 별을 더 모아요</p>`}
+    ${adHintRow}
     <div class="row">${w >= it.price ? `<button class="g" id="qbuy">★${it.price}로 사서 쓰기</button>` : ''}<button class="b" id="qno">닫기</button></div>`);
   if ($('qbuy')) $('qbuy').onclick = () => { hideOv(); resumeGame(); if (buy(it)) useItem(key); };
+  if ($('qad')) $('qad').onclick = () => {
+    S.adHint = true; adHintUse();
+    let k = 5;
+    const tickAd = () => {
+      if (!$('adN')) return;
+      if (k <= 0) { hideOv(); resumeGame(); useHint(); play('line'); renderTray(); return; }
+      $('adN').textContent = k--; setTimeout(tickAd, 1000);
+    };
+    overlay(`<h2>광고</h2><div style="width:100%;aspect-ratio:16/9;border-radius:14px;background:linear-gradient(135deg,#ffd36b,#ff8fb1);display:grid;place-items:center;font-family:Jua;font-size:22px;color:#fff">광고 자리 (준비 중)</div>
+      <p style="margin:0">잠깐만요! <b id="adN">5</b>초 뒤에 힌트가 나와요</p>`);
+    tickAd();
+  };
   $('qno').onclick = () => { hideOv(); resumeGame(); };
 }
 function openShop() {
