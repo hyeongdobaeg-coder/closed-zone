@@ -1,7 +1,7 @@
 // 네온 러너 누리: keeps the game working offline after the first play.
 // When you change any file, bump V (nuri-v2, v3, ...) so phones pick up the new version.
-const V='nuri-v10';
-const CORE=['./','index.html','manifest.webmanifest','lib/three.min.js','lib/GLTFLoader.js','lib/postfx.js','lib/Tone.js','apple-touch-icon.png','icon-192.png','art/ui/title.webp'];
+const V='nuri-v11';
+const CORE=['./','index.html','manifest.webmanifest','CREDITS.txt','lib/three.min.js','lib/meshopt_decoder.js','lib/GLTFLoader.js','lib/postfx.js','lib/Tone.js','apple-touch-icon.png','icon-192.png','art/ui/title.webp','art/nuri.glb','art/nuri_lod1.glb','art/mob_crawler.glb','art/mob_drone.glb','art/mob_enforcer.glb','art/boss_haetae.glb','art/map_kit.glb'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('nuri-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

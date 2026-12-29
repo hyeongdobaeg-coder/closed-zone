@@ -1,0 +1,213 @@
+{
+ "road_straight": {
+  "type": "road",
+  "length": 20.0,
+  "tris": 122
+ },
+ "road_crosswalk": {
+  "type": "road",
+  "length": 20.0,
+  "tris": 182
+ },
+ "road_alley": {
+  "type": "road",
+  "length": 20.0,
+  "tris": 1238
+ },
+ "building_shop_a": {
+  "type": "building",
+  "width": 14,
+  "depth": 12,
+  "height": 18,
+  "tris": 580
+ },
+ "building_shop_b": {
+  "type": "building",
+  "width": 16,
+  "depth": 12,
+  "height": 28,
+  "tris": 446
+ },
+ "building_cyber_hanok": {
+  "type": "building",
+  "width": 14,
+  "depth": 10,
+  "height": 12,
+  "tris": 2142
+ },
+ "building_corp_tower": {
+  "type": "building",
+  "width": 30,
+  "depth": 30,
+  "height": 140,
+  "tris": 372
+ },
+ "building_megatower": {
+  "type": "building",
+  "width": 40,
+  "depth": 40,
+  "height": 220,
+  "tris": 252
+ },
+ "sign_vertical_0": {
+  "type": "sign",
+  "tris": 40
+ },
+ "sign_horizontal_0": {
+  "type": "sign",
+  "tris": 14
+ },
+ "holo_panel_0": {
+  "type": "hologram",
+  "size": 8,
+  "tris": 2
+ },
+ "sign_vertical_1": {
+  "type": "sign",
+  "tris": 40
+ },
+ "sign_horizontal_1": {
+  "type": "sign",
+  "tris": 14
+ },
+ "holo_panel_1": {
+  "type": "hologram",
+  "size": 8,
+  "tris": 2
+ },
+ "sign_vertical_2": {
+  "type": "sign",
+  "tris": 40
+ },
+ "sign_horizontal_2": {
+  "type": "sign",
+  "tris": 14
+ },
+ "holo_panel_2": {
+  "type": "hologram",
+  "size": 8,
+  "tris": 2
+ },
+ "sign_vertical_3": {
+  "type": "sign",
+  "tris": 40
+ },
+ "sign_horizontal_3": {
+  "type": "sign",
+  "tris": 14
+ },
+ "holo_panel_3": {
+  "type": "hologram",
+  "size": 8,
+  "tris": 2
+ },
+ "billboard_rooftop": {
+  "type": "sign",
+  "tris": 206
+ },
+ "overpass_gantry": {
+  "type": "prop",
+  "clearance": 7,
+  "tris": 114
+ },
+ "gate_arch": {
+  "type": "prop",
+  "clearance": 6.5,
+  "tris": 396
+ },
+ "prop_lantern_wire": {
+  "type": "prop",
+  "tris": 624
+ },
+ "prop_streetlight": {
+  "type": "prop",
+  "tris": 188
+ },
+ "prop_vending": {
+  "type": "prop",
+  "tris": 46
+ },
+ "prop_vending_b": {
+  "type": "prop",
+  "tris": 46
+ },
+ "prop_terminal": {
+  "type": "prop",
+  "tris": 58
+ },
+ "prop_street_stall": {
+  "type": "prop",
+  "tris": 402
+ },
+ "prop_crate": {
+  "type": "prop",
+  "tris": 100
+ },
+ "prop_hovercar": {
+  "type": "prop",
+  "tris": 268
+ },
+ "obstacle_barrier_low": {
+  "type": "obstacle",
+  "action": "jump",
+  "height": 0.9,
+  "width": 2.6,
+  "tris": 120
+ },
+ "obstacle_gate_high": {
+  "type": "obstacle",
+  "action": "slide",
+  "clearance": 1.15,
+  "width": 2.8,
+  "tris": 114
+ },
+ "obstacle_laser_low": {
+  "type": "obstacle",
+  "action": "jump",
+  "height": 0.8,
+  "width": 2.8,
+  "tris": 148
+ },
+ "obstacle_container": {
+  "type": "obstacle",
+  "action": "dodge",
+  "height": 2.6,
+  "width": 2.6,
+  "length": 6,
+  "tris": 202
+ },
+ "obstacle_firewall": {
+  "type": "obstacle",
+  "action": "dodge",
+  "height": 3,
+  "width": 2.6,
+  "tris": 142
+ },
+ "pickup_datachip": {
+  "type": "pickup",
+  "tris": 48
+ },
+ "roof_segment": {
+  "type": "rooftop",
+  "length": 20.0,
+  "width": 13,
+  "tris": 610
+ },
+ "roof_bridge": {
+  "type": "rooftop",
+  "length": 20.0,
+  "width": 9,
+  "tris": 646
+ },
+ "roof_ramp": {
+  "type": "rooftop",
+  "length": 10,
+  "rise": 3,
+  "tris": 38
+ },
+ "roof_helipad": {
+  "type": "rooftop",
+  "radius": 16,
+  "tris": 1282
+ }
+}

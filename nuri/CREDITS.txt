@@ -1,0 +1,68 @@
+네온런너 (Neon Runner) 3D 에셋 — Credits & Licenses
+
+Character
+- Nuri base body, rig and skin (young_asian_female): MakeHuman / MPFB2 system assets — CC0 1.0.
+  https://static.makehumancommunity.org/assets/assetpacks.html  (reshaped and retextured)
+- Nuri face texture: original AI-generated image made for this project from the owner's reference sheets.
+
+Animation
+- Universal Animation Library 1 and 2 by Quaternius — CC0 1.0. https://quaternius.com
+  Used (retargeted, edited, combined) for Nuri and the Cyber Enforcer.
+
+Environment
+- Textures Asphalt025C, PavingStones070, Concrete034 from ambientCG — CC0 1.0. https://ambientcg.com
+- Fonts baked into the neon sign textures: Black Han Sans (Zess Type), Do Hyeon (Woowahan Brothers),
+  Orbitron (Matt McInerney) — SIL Open Font License 1.1. Font files themselves are not distributed.
+
+Original work
+- Nuri's outfit, hair, goggles and energy blade; all mob and boss models; drone, crawler and boss
+  animations; Nuri's victory animation; the map kit models, facades, holograms and signs.
+  All signs use fictional names.
+
+Code
+- three.js (r128) — MIT License
+The MIT License
+
+Copyright © 2010-2024 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+- meshoptimizer decoder (bundled with three.js examples) — MIT License, Copyright (c) 2016-2024 Arseny Kapoulkine.
+  https://github.com/zeux/meshoptimizer/blob/master/LICENSE.md
+MIT License
+
+Copyright (c) 2016-2026 Arseny Kapoulkine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
