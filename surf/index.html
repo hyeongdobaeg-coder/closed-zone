@@ -2,6 +2,7 @@
 <link rel="manifest" href="manifest.json"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b2a3c"><meta name="color-scheme" content="dark"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="빅웨이브">
+<meta name="google-adsense-account" content="ca-pub-3350708001385351"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3350708001385351" crossorigin="anonymous" data-ad-frequency-hint="30s"></script>
 <title>빅웨이브 라이더</title><link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{--st:var(--sat,env(safe-area-inset-top,0px));--sb:var(--sab,env(safe-area-inset-bottom,0px));--t:max(var(--st),var(--cap,0px));--b:max(var(--sb),var(--hb,0px));--l:var(--sal,env(safe-area-inset-left,0px));--r:var(--sar,env(safe-area-inset-right,0px));--vh:1vh;--app:100vh;--ac:#22b8cf;--gold:#ffc94a}
@@ -444,6 +445,19 @@ input[type=range]{width:150px;touch-action:none;accent-color:#22c3d9}
 @media (orientation:portrait){#pocket{left:50%;top:calc(var(--t) + 372px);transform:translateX(-50%) scale(.86);transform-origin:top center}}
 @media (orientation:landscape){#pocket{right:calc(var(--r) + 22px);top:calc(var(--t) + 132px)}}
 #bMove.drag{box-shadow:0 0 0 4px rgba(120,240,255,.75),0 0 18px rgba(120,240,255,.8)}
+
+/* site footer (소개·문의·개인정보·약관) + contact line, title screen only */
+.site-mail{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 40px);margin:0;text-align:center;font-size:10px;line-height:1.2;color:rgba(207,240,255,.6);text-shadow:0 1px 2px #000;pointer-events:none}
+.site-mail a{color:inherit;text-decoration:none;pointer-events:auto}
+.site-foot{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 8px);display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.site-foot a{font-size:12px;font-weight:700;color:#cff6ff;text-decoration:none;background:rgba(4,24,40,.72);border:1px solid rgba(143,240,255,.35);border-radius:999px;padding:4px 12px}
+#title .tmenu{bottom:calc(var(--sb) + 60px)}
+@media (orientation:landscape) and (max-height:500px){
+ #title .tmenu{bottom:calc(var(--sb) + 10px)}
+ .site-foot{left:auto;right:calc(var(--r) + 10px);bottom:calc(var(--sb) + 10px);width:200px;justify-content:flex-end}
+ .site-foot a{font-size:11px;padding:3px 10px}
+ .site-mail{left:calc(var(--l) + 12px);right:auto;bottom:calc(var(--sb) + 14px);text-align:left}
+}
 </style><script>(function(){var de=document.documentElement,q=new URLSearchParams(location.search);
 if(/\.deed\.page$/.test(location.hostname)||q.get('hb')){de.style.setProperty('--hb','60px');de.classList.add('hosted');}
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||q.get('pwa'))de.classList.add('pwa');
@@ -451,7 +465,7 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
 <div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.5</span></div>
- <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div></div>
+ <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
  <div class="portrait" id="portrait"><img id="pimg" alt=""><div id="pname"></div><div class="locki">🔒</div></div>
