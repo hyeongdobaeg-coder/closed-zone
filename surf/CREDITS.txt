@@ -1,6 +1,8 @@
 빅웨이브 라이더 (Big Wave Rider) — Credits & Licenses
 
 Characters
+- Characters created with MetaHuman (Epic Games)
+  The eight female riders' bodies and heads were made with MetaHuman and modified for this game (reshaped, retextured).
 - Base human bodies, rig, eyes, eyelashes, skins young_caucasian_male & young_caucasian_female2, hair ponytail01:
   MakeHuman / MPFB2 system assets — CC0 1.0. https://static.makehumancommunity.org/assets/assetpacks.html
 - MakeHuman community asset packs, all CC0 1.0:
