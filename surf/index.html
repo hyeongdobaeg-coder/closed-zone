@@ -552,13 +552,29 @@ canvas#gl.mir{transform:scaleX(-1)}
  .site-foot a{font-size:11px;padding:3px 10px}
  .site-mail{left:calc(var(--l) + 12px);right:auto;bottom:calc(var(--sb) + 14px);text-align:left}
 }
+
+/* v4.9 landing button: sits over the trick cluster only during the landing window */
+#bLand{display:none;right:8px;bottom:14px;width:142px;height:142px;background:radial-gradient(circle at 50% 40%,rgba(255,190,60,.96),rgba(230,110,20,.95));border:3px solid #fff;box-shadow:0 0 26px rgba(255,180,60,.85);z-index:3;font-size:30px;flex-direction:column}
+#bLand b{font-size:32px;line-height:1}#bLand small{font-size:11px;margin-top:3px}
+#bLand svg{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);transform:rotate(-90deg);pointer-events:none;overflow:visible}
+#bLand circle{fill:none;stroke-width:7}
+#bLand .lr0{stroke:rgba(255,255,255,.25)}#bLand .lrg{stroke:rgba(120,255,170,.55);stroke-dasharray:125 152}#bLand .lrp{stroke:#fff;stroke-dasharray:58 219;filter:drop-shadow(0 0 4px #fff)}
+#bLand .lrr{stroke:#7df9ff;stroke-linecap:round;stroke-dasharray:276.5;stroke-dashoffset:0}
+#bLand.hot{box-shadow:0 0 0 6px rgba(140,255,190,.65),0 0 34px rgba(120,255,170,.95)}
+#ctl.landq #bLand{display:flex}#ctl.landq .tk{visibility:hidden;pointer-events:none}
+#ctl.landq #airg{opacity:.9}
+.landq-hide{}
+#landMul{display:none;margin-left:6px;padding:2px 8px;border-radius:12px;background:rgba(255,150,30,.9);color:#fff;font-size:13px;font-style:normal;font-weight:900;vertical-align:middle}
+#landMul.on{display:inline-block}
+.pop.perfect{color:#ffe66b;font-size:28px;text-shadow:0 0 14px rgba(255,200,60,.9),0 2px 4px #000}
+@media (orientation:landscape){ #bLand{right:4px;bottom:6px;width:128px;height:128px} #bLand b{font-size:28px} }
 </style><script>(function(){var de=document.documentElement,q=new URLSearchParams(location.search);
 if(/\.deed\.page$/.test(location.hostname)||q.get('hb')){de.style.setProperty('--hb','60px');de.classList.add('hosted');}
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||q.get('pwa'))de.classList.add('pwa');
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.8</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.9</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
@@ -576,14 +592,14 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
  <div class="spd hb2" id="spd"><b id="kmh">0</b><span>km/h</span><div class="sbar"><div><i id="sbar"></i></div><u id="smark"></u></div><em id="stxt">펌핑하세요</em></div>
  <div class="hr"><button class="ib hb2" id="bPause" aria-label="일시정지">Ⅱ</button><div id="avatar"><img id="avimg" alt=""></div></div>
  <div id="energy" class="hb2"><span id="enlab">⚡ 에너지</span><div class="ebar"><i id="enbar"></i></div><b id="enval">100%</b><em id="endelta"></em></div>
- </div><div id="marks"></div><div id="top2"><div id="pops"><div id="live"></div></div><div id="band"><div id="cutin" aria-hidden="true"><i class="clines"></i><div class="cframe"><img id="cutimg" alt=""></div><div class="ctag"><b id="cutb"></b><span id="cuts"></span></div></div><div id="row2"><div id="wname" class="hb2"></div><div id="combo" class="hb2"><span id="ctext">COMBO x2</span><div class="cbar"><i id="cbar"></i></div><div id="chain"></div></div><div id="status" class="hb2"><span id="stt"></span><div class="cbar"><i id="stb"></i></div></div><div id="nextw" class="hb2"><i class="nwa"><i id="nwa">↑</i></i><div class="nwt"><b><span id="nwh">다음 파도</span><em id="nwd">0m</em></b><small id="nws"></small></div></div><div id="pocket" aria-hidden="true"><svg viewBox="0 0 120 66" width="120" height="66"><path d="M12 60 A48 48 0 0 1 108 60" class="pbg"/><path id="pkDeep" d="" class="pdeep"/><path id="pkShal" d="" class="pshal"/><path id="pkSweet" d="" class="psweet"/><circle id="pkMark" r="8" class="pmark" cx="60" cy="12"/></svg><div class="pmul" id="pkMul">x1.0</div><div class="plab" id="pkLab">포켓 밸런스</div></div></div></div></div>
+ </div><div id="marks"></div><div id="top2"><div id="pops"><div id="live"></div></div><div id="band"><div id="cutin" aria-hidden="true"><i class="clines"></i><div class="cframe"><img id="cutimg" alt=""></div><div class="ctag"><b id="cutb"></b><span id="cuts"></span></div></div><div id="row2"><div id="wname" class="hb2"></div><div id="combo" class="hb2"><span id="ctext">COMBO x2</span><div class="cbar"><i id="cbar"></i></div><div id="chain"></div></div><span id="landMul"></span><div id="status" class="hb2"><span id="stt"></span><div class="cbar"><i id="stb"></i></div></div><div id="nextw" class="hb2"><i class="nwa"><i id="nwa">↑</i></i><div class="nwt"><b><span id="nwh">다음 파도</span><em id="nwd">0m</em></b><small id="nws"></small></div></div><div id="pocket" aria-hidden="true"><svg viewBox="0 0 120 66" width="120" height="66"><path d="M12 60 A48 48 0 0 1 108 60" class="pbg"/><path id="pkDeep" d="" class="pdeep"/><path id="pkShal" d="" class="pshal"/><path id="pkSweet" d="" class="psweet"/><circle id="pkMark" r="8" class="pmark" cx="60" cy="12"/></svg><div class="pmul" id="pkMul">x1.0</div><div class="plab" id="pkLab">포켓 밸런스</div></div></div></div></div>
  <div id="take" class="hb2"><b id="taket">테이크오프!</b><div class="tbar"><i id="tgood"></i><i id="tperf"></i><i id="tmark"></i></div><small id="takes">초록 구간에서 버튼을 누르세요</small></div>
  <div id="banner"><b id="bnt"></b><span id="bns"></span></div>
  <div id="hint" class="hb2"></div><div id="boostfx"></div><div id="flash"><b>에너지 소진!</b><span id="why" class="ol"></span></div>
  <div class="ctl" id="ctl"><button class="cb" id="bJump">점프<small>AIR</small></button><button class="cb" id="bMove"><span id="mname">컷백</span><small id="msub">파도 기술</small></button>
-  <div id="airg" class="hb2"><span id="airt">착지까지</span><div class="cbar"><i id="airb"></i></div></div>
+  <button class="cb" id="bLand" aria-label="착지"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lr0" cx="50" cy="50" r="44"/><circle class="lrp" cx="50" cy="50" r="44"/><circle class="lrg" cx="50" cy="50" r="44"/><circle class="lrr" id="landRing" cx="50" cy="50" r="44"/></svg><b>착지</b><small id="landSub">링이 줄 때!</small></button><div id="airg" class="hb2"><span id="airt">착지까지</span><div class="cbar"><i id="airb"></i></div></div>
   <button class="cb tk" id="bSpin" data-t="spin">스핀<small>꾹: 더 회전</small></button><button class="cb tk" id="bFlip" data-t="flip">플립<small>백플립</small></button><button class="cb tk" id="bGrab" data-t="grab">그랩<small>안전</small></button><button class="cb tk" id="bSpec" data-t="spec">스페셜<small>슈퍼맨</small></button></div></div></div>
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js?v=da95e6d6"></script></body></html>
+<script src="game.js?v=5fdb7f54"></script></body></html>
