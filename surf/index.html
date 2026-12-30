@@ -689,13 +689,39 @@ canvas#gl.mir{transform:scaleX(-1)}
 #bLand .lrp{stroke:#fff36a;stroke-width:13;stroke-dasharray:31.2 245.3;stroke-dashoffset:-44.6;filter:drop-shadow(0 0 5px #fff36a)}
 #bLand .lrr{stroke-width:6}
 #bLand.hot{box-shadow:0 0 0 6px rgba(255,243,106,.8),0 0 34px rgba(120,255,170,.95)}
+/* v5.4 press your luck: unbanked trick pot */
+#pot{display:none;position:absolute;right:calc(var(--r,0px) + 8px);top:calc(var(--t,0px) + 236px);z-index:6;min-width:118px;padding:5px 10px 6px;border-radius:14px;text-align:right;font-weight:900;font-style:italic;line-height:1.05;color:#fff3b0;background:rgba(8,22,40,.55);border:2px solid rgba(255,214,90,.85);box-shadow:0 0 14px rgba(255,190,40,.45);pointer-events:none;direction:ltr}
+#pot.on{display:block;animation:potp .9s ease-in-out infinite}
+#pot.air{border-style:dashed}
+#pot b{display:block;font-size:22px;white-space:nowrap;text-shadow:0 2px 3px #000}
+#pot small{display:block;font-size:11px;font-style:normal;color:#ffe9a8;margin-top:2px;white-space:nowrap}
+#pot .pring{position:absolute;left:-2px;right:-2px;bottom:-5px;height:4px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+#pot .pring i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7dffb0,#ffe14d)}
+#pot u{display:none;position:absolute;right:0;top:100%;margin-top:7px;padding:4px 10px;border-radius:999px;background:#1fbf6a;color:#fff;font-size:13px;font-style:normal;text-decoration:none;pointer-events:auto;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#pot.ride u{display:block}
+@keyframes potp{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+#potMsg{display:none;position:absolute;left:50%;top:calc(var(--t,0px) + 300px);transform:translateX(-50%);z-index:7;padding:4px 16px;border-radius:14px;background:rgba(6,18,34,.62);font-weight:900;font-style:italic;font-size:30px;white-space:nowrap;pointer-events:none;text-shadow:0 2px 4px #000,0 0 16px rgba(255,220,80,.8);direction:ltr}
+#potMsg.on{display:block;opacity:1}
+#potMsg.lost{color:#ff5a4a;text-shadow:0 2px 4px #000,0 0 16px rgba(255,60,40,.8)}
+#potMsg.bank{color:#ffe14d}
+@keyframes potm{0%{opacity:0;transform:translateX(-50%) scale(.6)}8%{opacity:1;transform:translateX(-50%) scale(1.15)}16%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+@media (orientation:landscape){ #pot{top:calc(var(--t,0px) + 150px)} #potMsg{top:auto;bottom:calc(var(--b,0px) + 100px);font-size:26px} }
+/* v5.4 so-close result bar */
+#soClose{padding:8px 14px 2px;background:#0c2234}
+#soClose .sct{font-weight:900;font-size:15px;color:#ffe14d;margin-bottom:6px;word-break:keep-all}
+#soClose .scb{position:relative;height:14px;border-radius:8px;background:rgba(255,255,255,.12);margin:0 2px}
+#soClose .scb i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#2fd6b5,#ffe14d)}
+#soClose .scb u{position:absolute;top:-4px;width:3px;height:22px;background:#fff;border-radius:2px;box-shadow:0 0 4px #000}
+#soClose .scl{display:flex;justify-content:space-between;font-size:11.5px;opacity:.85;margin-top:4px}
+#soClose .btn{display:block;width:100%;margin-top:8px;padding:12px;font-size:17px}
+#soClose.done .sct{color:#7dffb0}
 </style><script>(function(){var de=document.documentElement,q=new URLSearchParams(location.search);
 if(/\.deed\.page$/.test(location.hostname)||q.get('hb')){de.style.setProperty('--hb','60px');de.classList.add('hosted');}
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||q.get('pwa'))de.classList.add('pwa');
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.3</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.4</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
@@ -713,7 +739,7 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
  <div class="spd hb2" id="spd"><b id="kmh">0</b><span>km/h</span><div class="sbar"><div><i id="sbar"></i></div><u id="smark"></u></div><em id="stxt">펌핑하세요</em></div>
  <div class="hr"><button class="ib hb2" id="bPause" aria-label="일시정지">Ⅱ</button><div id="avatar"><img id="avimg" alt=""></div></div>
  <div id="energy" class="hb2"><span id="enlab">⚡ 에너지</span><div class="ebar"><i id="enbar"></i></div><b id="enval">100%</b><em id="endelta"></em></div>
- </div><div id="marks"></div><div id="top2"><div id="pops"><div id="live"></div></div><div id="band"><div id="cutin" aria-hidden="true"><i class="clines"></i><div class="cframe"><img id="cutimg" alt=""></div><div class="ctag"><b id="cutb"></b><span id="cuts"></span></div></div><div id="row2"><div id="wname" class="hb2"></div><div id="combo" class="hb2"><span id="ctext">COMBO x2</span><div class="cbar"><i id="cbar"></i></div><div id="chain"></div></div><span id="landMul"></span><div id="status" class="hb2"><span id="stt"></span><div class="cbar"><i id="stb"></i></div></div><div id="nextw" class="hb2"><i class="nwa"><i id="nwa">↑</i></i><div class="nwt"><b><span id="nwh">다음 파도</span><em id="nwd">0m</em></b><small id="nws"></small></div></div><div id="pocket" aria-hidden="true"><svg viewBox="0 0 120 66" width="120" height="66"><path d="M12 60 A48 48 0 0 1 108 60" class="pbg"/><path id="pkDeep" d="" class="pdeep"/><path id="pkShal" d="" class="pshal"/><path id="pkSweet" d="" class="psweet"/><circle id="pkMark" r="8" class="pmark" cx="60" cy="12"/></svg><div class="pmul" id="pkMul">x1.0</div><div class="plab" id="pkLab">포켓 밸런스</div></div></div></div></div>
+ </div><div id="marks"></div><div id="pot" aria-live="polite"><b id="potV"></b><small id="potS"></small><span class="pring"><i id="potR"></i></span><u id="potCash">확정</u></div><div id="potMsg"></div><div id="top2"><div id="pops"><div id="live"></div></div><div id="band"><div id="cutin" aria-hidden="true"><i class="clines"></i><div class="cframe"><img id="cutimg" alt=""></div><div class="ctag"><b id="cutb"></b><span id="cuts"></span></div></div><div id="row2"><div id="wname" class="hb2"></div><div id="combo" class="hb2"><span id="ctext">COMBO x2</span><div class="cbar"><i id="cbar"></i></div><div id="chain"></div></div><span id="landMul"></span><div id="status" class="hb2"><span id="stt"></span><div class="cbar"><i id="stb"></i></div></div><div id="nextw" class="hb2"><i class="nwa"><i id="nwa">↑</i></i><div class="nwt"><b><span id="nwh">다음 파도</span><em id="nwd">0m</em></b><small id="nws"></small></div></div><div id="pocket" aria-hidden="true"><svg viewBox="0 0 120 66" width="120" height="66"><path d="M12 60 A48 48 0 0 1 108 60" class="pbg"/><path id="pkDeep" d="" class="pdeep"/><path id="pkShal" d="" class="pshal"/><path id="pkSweet" d="" class="psweet"/><circle id="pkMark" r="8" class="pmark" cx="60" cy="12"/></svg><div class="pmul" id="pkMul">x1.0</div><div class="plab" id="pkLab">포켓 밸런스</div></div></div></div></div>
  <div id="take" class="hb2"><b id="taket">테이크오프!</b><div class="tbar"><i id="tgood"></i><i id="tperf"></i><i id="tmark"></i></div><small id="takes">초록 구간에서 버튼을 누르세요</small></div>
  <div id="banner"><b id="bnt"></b><span id="bns"></span></div>
  <div id="hint" class="hb2"></div><div id="boostfx"></div><div id="flash"><b>에너지 소진!</b><span id="why" class="ol"></span></div>
@@ -723,4 +749,4 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js?v=e8787ea3"></script></body></html>
+<script src="game.js?v=878f4fed"></script></body></html>
