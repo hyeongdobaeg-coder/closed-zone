@@ -602,13 +602,90 @@ canvas#gl.mir{transform:scaleX(-1)}
 #ncFlash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(ellipse at center,rgba(255,230,150,0) 40%,rgba(255,200,90,.35) 100%)}
 #ncFlash.on{animation:ncf .45s both}@keyframes ncf{0%{opacity:1}100%{opacity:0}}
 @media (orientation:landscape){ #airCombo{right:156px;bottom:118px;width:200px;text-align:center} #airCombo b{font-size:26px} #ncCut{bottom:auto;top:calc(var(--t) + 124px);left:calc(var(--l) + 14px)} #ncCut b{font-size:32px} }
+/* v5.2 trick close-up: move combo overlays away from the enlarged rider */
+@media (orientation:portrait){
+ #hud.closeup #airCombo{position:fixed;left:calc(var(--l) + 10px);right:auto;bottom:calc(var(--b) + 148px);width:184px;text-align:left}
+ #hud.closeup #airCombo b{font-size:21px;padding:0;white-space:nowrap;transform-origin:left center;letter-spacing:-.02em}
+ #hud.closeup #airCombo small{font-size:12px;margin-top:3px}
+ #hud.closeup #rhyC{position:fixed;left:calc(var(--l) + 10px);right:auto;bottom:calc(var(--b) + 122px);width:140px;text-align:left;font-size:13px}
+ #hud.closeup #rhyJ{position:fixed;left:calc(var(--l) + 10px);right:auto;bottom:calc(var(--b) + 62px);width:140px;text-align:left}
+ #hud.closeup #rhyJ b{font-size:20px}
+ #hud.closeup #ncCut{left:calc(var(--l) + 4px);top:auto;bottom:auto;top:calc(var(--t) + 202px);padding:3px 12px 4px;transform:skewX(-4deg)}
+ #hud.closeup #ncCut b{font-size:30px;line-height:1.1}
+ #hud.closeup #ncCut small{font-size:12px}
+ #hud.closeup:has(#cutin.on) #ncCut{top:calc(var(--t) + 326px)}
+ #hud.closeup #hint{bottom:calc(var(--b) + 218px)}
+}
+@media (orientation:landscape){
+ #hud.closeup #airCombo{position:fixed;left:auto;right:calc(var(--r) + 12px);bottom:auto;top:calc(var(--t) + 82px);width:220px;text-align:right}
+ #hud.closeup #airCombo b{padding-right:0}
+ #hud.closeup #rhyC{position:fixed;left:calc(var(--l) + 14px);right:auto;bottom:calc(var(--b) + 58px);text-align:left}
+ #hud.closeup #rhyJ{position:fixed;left:calc(var(--l) + 14px);right:auto;bottom:calc(var(--b) + 12px);text-align:left}
+ #hud.closeup #ncCut{top:auto;bottom:calc(var(--b) + 88px);left:calc(var(--l) + 8px)}
+}
+/* v5.2 clearer rhythm indicators and reliable touch targets */
+#ctl{z-index:6}
+#ctl>.cb{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#airg,#rhyC,#rhyJ,#airCombo{pointer-events:none!important}
+.tk>*{pointer-events:none}
+.tk .rtarget,.tk .rpulse{display:none;position:absolute;left:50%;top:50%;width:calc(100% + 4px);height:calc(100% + 4px);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box}
+#ctl.rhythm .tk .rtarget{display:block;border:3px solid #fff;box-shadow:0 0 0 2px #06111e,inset 0 0 0 2px #06111e;opacity:.88}
+.tk .rring{width:calc(100% + 4px);height:calc(100% + 4px);border:6px solid #42f5ff;box-shadow:0 0 0 2.5px #04101d,inset 0 0 0 2px #04101d,0 0 9px rgba(0,0,0,.45);z-index:2}
+.tk.rnote .rring{opacity:1}
+.tk.rnote.near .rring{border-color:#ffe34d;box-shadow:0 0 0 2.5px #04101d,inset 0 0 0 2px #04101d,0 0 12px #fff3a0}
+#ctl.rhythm .tk.near .rtarget{border-color:#fff;box-shadow:0 0 0 2px #06111e,inset 0 0 0 2px #06111e}
+.tk .rring2{width:calc(100% + 4px);height:calc(100% + 4px);border:4px dashed #e4fcff;box-shadow:0 0 0 2px rgba(4,16,29,.9),inset 0 0 0 1.5px rgba(4,16,29,.9);z-index:1}
+.tk.rhint{box-shadow:0 0 0 4px rgba(66,245,255,.9),0 0 0 6px rgba(4,16,29,.9)}
+.tk .rpulse{border:5px solid #fff;box-shadow:0 0 0 2px #06111e,inset 0 0 12px 4px rgba(255,255,255,.85);z-index:3}
+.tk.rbeat{filter:brightness(1.35)}
+.tk .rnum{display:none;position:absolute;left:-7px;top:-9px;min-width:25px;height:25px;padding:0 5px;border-radius:14px;background:#fff;color:#071525;border:2px solid #071525;font-size:15px;line-height:21px;font-style:normal;font-weight:900;text-align:center;text-shadow:none;white-space:nowrap;z-index:5;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.tk .rnum.on{display:block}
+.tk .rnum.first{background:#ffe34d}
+.tk .rnum.later{background:#d9faff;font-size:13px}
+#ctl.landq .tk{visibility:hidden;pointer-events:none}
+#bLand.tapped{opacity:.72}
+#rhyJ{z-index:7}
+#rhyJ.off b{font-size:18px;color:#ffe0e0}
+#beatSeq{display:none;position:fixed;right:calc(var(--r) + 12px);bottom:calc(var(--b) + 219px);align-items:center;gap:3px;padding:4px 6px;border-radius:12px;background:rgba(4,17,30,.88);border:1px solid rgba(255,255,255,.8);pointer-events:none;z-index:7;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+#beatSeq.on{display:flex}
+#beatSeq i{font-style:normal;color:#c8d8e4;font-size:14px}
+#beatSeq .bs{display:flex;align-items:center;gap:3px;padding:2px 5px 2px 2px;border-radius:9px;font-size:12px;font-weight:800;color:#fff;background:#35495c;opacity:.88}
+#beatSeq .bs b{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:#fff;color:#071525;font-size:12px}
+#beatSeq .bs.first{opacity:1;outline:1.5px solid #42f5ff}
+#beatSeq .bs.now{outline:2px solid #ffe34d}
+#beatSeq .bs-spec{background:#762fa5}#beatSeq .bs-grab{background:#087c4c}#beatSeq .bs-flip{background:#b83530}#beatSeq .bs-spin{background:#0867b0}
+@media (orientation:portrait){
+ #hud.closeup #beatSeq{right:calc(var(--r) + 8px);bottom:calc(var(--b) + 218px)}
+ #airCombo{bottom:326px}
+}
+@media (orientation:landscape){
+ #beatSeq{right:calc(var(--r) + 12px);bottom:auto;top:auto;bottom:calc(var(--b) + 190px)}
+ #hud.closeup #airCombo{top:calc(var(--t) + 80px)}
+}
+@media (orientation:portrait) and (max-width:360px){
+ #beatSeq{gap:2px;padding:3px}#beatSeq .bs{font-size:11px;padding-right:3px}
+}
+
+@media (orientation:landscape){
+ #hud.closeup #airCombo{left:calc(var(--l) + 12px);right:auto;top:auto;bottom:calc(var(--b) + 12px);width:205px;text-align:left}
+ #hud.closeup #airCombo b{transform-origin:left center}
+ #hud.closeup #rhyC{left:calc(var(--l) + 12px);bottom:calc(var(--b) + 58px)}
+ #hud.closeup #rhyJ{left:calc(var(--l) + 12px);bottom:calc(var(--b) + 80px)}
+ #hud.closeup #ncCut{bottom:auto;top:calc(var(--t) + 112px);left:calc(var(--l) + 8px)}
+}
+
+@media (orientation:portrait){
+ body:has(#beatSeq.on) #hint{bottom:calc(var(--b) + 260px)}}
+@media (orientation:landscape){
+ #hud.closeup #ncCut{top:auto;bottom:calc(var(--b) + 124px)}
+}
 </style><script>(function(){var de=document.documentElement,q=new URLSearchParams(location.search);
 if(/\.deed\.page$/.test(location.hostname)||q.get('hb')){de.style.setProperty('--hb','60px');de.classList.add('hosted');}
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||q.get('pwa'))de.classList.add('pwa');
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.1</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.2</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
@@ -636,4 +713,4 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js?v=cc658adf"></script></body></html>
+<script src="game.js?v=235ae55b"></script></body></html>
