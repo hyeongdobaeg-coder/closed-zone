@@ -72,7 +72,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .cb.dn{transform:scale(.92);filter:brightness(1.4)}
 #bJump{right:0;bottom:0;width:90px;height:90px;opacity:.55;transition:opacity .2s,box-shadow .2s;font-size:17px}#bJump.ready{opacity:1;background:rgba(240,130,20,.9);box-shadow:0 0 24px rgba(255,170,60,.9)}
 #bMove{right:100px;bottom:0;width:78px;height:78px;font-size:13px;background:rgba(110,70,220,.82);padding:4px;word-break:keep-all}#bMove.off{opacity:.5}
-.tk{width:74px;height:74px;display:none}.air .tk{display:flex}.air #bJump,.air #bMove{display:none}#airg{display:none;position:absolute;right:0;bottom:160px;width:176px;text-align:center;font-size:13px;font-weight:800;padding:4px 10px 8px}.air #airg{display:block}
+.tk{width:74px;height:74px;display:none}.air .tk{display:flex}.air #bJump,.air #bMove{display:none}
 #bSpin{right:0;bottom:0;background:rgba(15,125,205,.85)}#bFlip{right:86px;bottom:0;background:rgba(215,75,60,.85)}#bGrab{right:0;bottom:80px;background:rgba(25,150,95,.85)}#bSpec{right:86px;bottom:80px;background:rgba(150,80,220,.85)}
 .ctl .tk.risk.risk{border-color:#ff5a4f;border-style:dashed;background:rgba(70,20,20,.75);opacity:.6}
 #pops{position:absolute;left:8px;right:8px;top:calc(var(--t) + 190px);display:flex;flex-direction:column;align-items:center;gap:1px}
@@ -135,7 +135,7 @@ input[type=range]{width:150px;touch-action:none;accent-color:#22c3d9}
  #wavebox{left:auto;right:calc(var(--r) + 10px);top:calc(var(--t) + 58px);transform:none;align-items:flex-end}
  #pops{top:calc(var(--t) + 88px);left:22%;right:22%}.pop{font-size:18px}.pop.big,.pop.tk,.pop.combo{font-size:21px}.pop.big span{display:inline;margin-left:8px;font-size:21px}#live{font-size:20px}
  .ctl,#ctl.ctl{bottom:calc(var(--b) + 8px)}
- .tk{width:66px;height:66px}#bFlip,#bSpec{right:72px}#bGrab,#bSpec{bottom:70px}#airg{right:146px;bottom:6px;width:130px}
+ .tk{width:66px;height:66px}#bFlip,#bSpec{right:72px}#bGrab,#bSpec{bottom:70px}
  #banner{top:38%}.stickyr{bottom:-14px;padding-bottom:14px;margin-bottom:-14px}.kv{margin:8px 0}
  .item img{width:36px;height:40px}.items{margin:4px 0 6px;gap:5px}.item{padding:4px}.item b{font-size:12px}.item small{margin-top:1px}
 }
@@ -555,15 +555,8 @@ canvas#gl.mir{transform:scaleX(-1)}
 
 /* v4.9 landing button: sits over the trick cluster only during the landing window */
 #bLand{display:none;right:8px;bottom:14px;width:142px;height:142px;background:radial-gradient(circle at 50% 40%,rgba(255,190,60,.96),rgba(230,110,20,.95));border:3px solid #fff;box-shadow:0 0 26px rgba(255,180,60,.85);z-index:3;font-size:30px;flex-direction:column}
-#bLand b{font-size:32px;line-height:1}#bLand small{font-size:11px;margin-top:3px}
-#bLand svg{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);transform:rotate(-90deg);pointer-events:none;overflow:visible}
-#bLand circle{fill:none;stroke-width:7}
-#bLand .lr0{stroke:rgba(255,255,255,.25)}#bLand .lrg{stroke:rgba(120,255,170,.55);stroke-dasharray:125 152}#bLand .lrp{stroke:#fff;stroke-dasharray:58 219;filter:drop-shadow(0 0 4px #fff)}
-#bLand .lrr{stroke:#7df9ff;stroke-linecap:round;stroke-dasharray:276.5;stroke-dashoffset:0}
-#bLand.hot{box-shadow:0 0 0 6px rgba(140,255,190,.65),0 0 34px rgba(120,255,170,.95)}
+#bLand b{font-size:38px;line-height:1;color:#fff}
 #ctl.landq #bLand{display:flex}#ctl.landq .tk{visibility:hidden;pointer-events:none}
-#ctl.landq #airg{opacity:.9}
-.landq-hide{}
 #landMul{display:none;margin-left:6px;padding:2px 8px;border-radius:12px;background:rgba(255,150,30,.9);color:#fff;font-size:13px;font-style:normal;font-weight:900;vertical-align:middle}
 #landMul.on{display:inline-block}
 .pop.perfect{color:#ffe66b;font-size:28px;text-shadow:0 0 14px rgba(255,200,60,.9),0 2px 4px #000}
@@ -626,7 +619,7 @@ canvas#gl.mir{transform:scaleX(-1)}
 /* v5.2 clearer rhythm indicators and reliable touch targets */
 #ctl{z-index:6}
 #ctl>.cb{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#airg,#rhyC,#rhyJ,#airCombo{pointer-events:none!important}
+#rhyC,#rhyJ,#airCombo{pointer-events:none!important}
 .tk>*{pointer-events:none}
 .tk .rtarget,.tk .rpulse{display:none;position:absolute;left:50%;top:50%;width:calc(100% + 4px);height:calc(100% + 4px);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-sizing:border-box}
 #ctl.rhythm .tk .rtarget{display:block;border:3px solid #fff;box-shadow:0 0 0 2px #06111e,inset 0 0 0 2px #06111e;opacity:.88}
@@ -684,11 +677,10 @@ canvas#gl.mir{transform:scaleX(-1)}
 .item.plock img{filter:saturate(.55) brightness(.8)}
 .items .item.prem small{white-space:nowrap;word-break:keep-all;grid-column:1/-1;justify-content:flex-start}.items .item.prem .preq{grid-column:1/-1}.item.prem small .ok{white-space:nowrap}
 .item .preq{display:block;font-size:11px;line-height:1.35;color:#ffe9b0;margin-top:2px}
-/* v5.3 narrow landing zone on the 착지 ring */
-#bLand .lrg{stroke:#5dff9a;stroke-width:11;stroke-dasharray:80.3 196.2;stroke-dashoffset:-22.3;filter:drop-shadow(0 0 4px #5dff9a)}
-#bLand .lrp{stroke:#fff36a;stroke-width:13;stroke-dasharray:31.2 245.3;stroke-dashoffset:-44.6;filter:drop-shadow(0 0 5px #fff36a)}
-#bLand .lrr{stroke-width:6}
-#bLand.hot{box-shadow:0 0 0 6px rgba(255,243,106,.8),0 0 34px rgba(120,255,170,.95)}
+/* v5.5 plain landing button */
+@keyframes landPulse{0%,100%{transform:scale(1)}50%{transform:scale(.96)}}
+#ctl.landq #bLand:not(.tapped):not(.dn){animation:landPulse 1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#ctl.landq #bLand{animation:none}}
 /* v5.4 press your luck: unbanked trick pot */
 #pot{display:none;position:absolute;right:calc(var(--r,0px) + 8px);top:calc(var(--t,0px) + 236px);z-index:6;min-width:118px;padding:5px 10px 6px;border-radius:14px;text-align:right;font-weight:900;font-style:italic;line-height:1.05;color:#fff3b0;background:rgba(8,22,40,.55);border:2px solid rgba(255,214,90,.85);box-shadow:0 0 14px rgba(255,190,40,.45);pointer-events:none;direction:ltr}
 #pot.on{display:block;animation:potp .9s ease-in-out infinite}
@@ -721,7 +713,7 @@ if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: 
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.4</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.5</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
@@ -744,9 +736,9 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
  <div id="banner"><b id="bnt"></b><span id="bns"></span></div>
  <div id="hint" class="hb2"></div><div id="boostfx"></div><div id="flash"><b>에너지 소진!</b><span id="why" class="ol"></span></div>
  <div class="ctl" id="ctl"><button class="cb" id="bJump">점프<small>AIR</small></button><button class="cb" id="bMove"><span id="mname">컷백</span><small id="msub">파도 기술</small></button>
-  <button class="cb" id="bLand" aria-label="착지"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lr0" cx="50" cy="50" r="44"/><circle class="lrg" cx="50" cy="50" r="44"/><circle class="lrp" cx="50" cy="50" r="44"/><circle class="lrr" id="landRing" cx="50" cy="50" r="44"/></svg><b>착지</b><small id="landSub">좁은 칸에 맞춰!</small></button><div id="rhyC"></div><div id="rhyJ"><b></b><small></small></div><div id="airCombo"><b>AIR COMBO x1</b><small id="airSeq"></small></div><div id="ncCut"><b></b><small></small></div><div id="ncFlash"></div><div id="airg" class="hb2"><span id="airt">착지까지</span><div class="cbar"><i id="airb"></i></div></div>
+  <button class="cb" id="bLand" aria-label="착지"><b>착지!</b></button><div id="rhyC"></div><div id="rhyJ"><b></b><small></small></div><div id="airCombo"><b>AIR COMBO x1</b><small id="airSeq"></small></div><div id="ncCut"><b></b><small></small></div><div id="ncFlash"></div>
   <button class="cb tk" id="bSpin" data-t="spin">스핀<small>꾹: 더 회전</small></button><button class="cb tk" id="bFlip" data-t="flip">플립<small>백플립</small></button><button class="cb tk" id="bGrab" data-t="grab">그랩<small>안전</small></button><button class="cb tk" id="bSpec" data-t="spec">스페셜<small>슈퍼맨</small></button></div></div></div>
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js?v=878f4fed"></script></body></html>
+<script src="game.js?v=70db4f08"></script></body></html>
