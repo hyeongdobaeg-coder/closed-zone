@@ -582,13 +582,33 @@ canvas#gl.mir{transform:scaleX(-1)}
 #rhyC{display:none;position:absolute;right:0;bottom:272px;width:176px;text-align:center;pointer-events:none;font-weight:900;font-size:15px;color:#fff;paint-order:stroke fill;-webkit-text-stroke:4px rgba(3,14,28,.85)}
 .air #rhyC.on{display:block}#ctl.landq #rhyC{display:none}
 @media (orientation:landscape){ #rhyJ{right:150px;bottom:104px;width:150px} #rhyJ b{font-size:22px} #rhyC{right:150px;bottom:72px;width:150px;font-size:13px} }
+
+/* v5.1 air combos: counter near the trick buttons, named-combo cut-in, faint next-note hint */
+.tk .rring2{position:absolute;left:50%;top:50%;width:100%;height:100%;border-radius:50%;border:3px dashed #bff6ff;transform:translate(-50%,-50%) scale(1.6);display:none;pointer-events:none;box-sizing:border-box}
+.tk.rhint{box-shadow:0 0 0 3px rgba(125,249,255,.28),0 0 14px rgba(125,249,255,.25)}
+#airCombo{display:none;position:absolute;right:6px;bottom:296px;width:230px;text-align:right;pointer-events:none;font-weight:900;font-style:italic;line-height:1;z-index:4}
+.air #airCombo.on{display:block}#ctl.landq #airCombo{display:none}
+#airCombo b{display:block;white-space:nowrap;font-size:28px;padding-right:12px;transform-origin:right center;color:rgba(255,236,140,.78);paint-order:stroke fill;-webkit-text-stroke:5px rgba(3,14,28,.55);letter-spacing:.01em}
+#airCombo.hot b{color:rgba(255,170,80,.85)}
+#airCombo.bump b{animation:acb .22s}@keyframes acb{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+#airCombo.brk b{animation:acbrk .3s}@keyframes acbrk{50%{opacity:.2}}
+#airCombo small{display:block;font-size:14px;font-style:normal;margin-top:4px;color:#bff6ff;paint-order:stroke fill;-webkit-text-stroke:4px rgba(3,14,28,.8);visibility:hidden}
+#airCombo small.on{visibility:visible}#airCombo small.done{color:#ffe14d;font-size:16px}
+#ncCut{display:none;position:fixed;left:10px;top:auto;bottom:372px;transform:skewX(-8deg);pointer-events:none;text-align:center;z-index:4;padding:4px 22px 6px;background:linear-gradient(90deg,rgba(255,120,40,0),rgba(255,110,30,.82) 18%,rgba(255,60,90,.82) 82%,rgba(255,60,90,0));white-space:nowrap}
+#ncCut.on{display:block;animation:ncc 1.6s cubic-bezier(.2,.9,.3,1) both}#ncCut.on.hold{animation:none;opacity:1}
+#ncCut b{display:block;font-size:40px;font-weight:900;font-style:italic;color:#fff;text-shadow:0 3px 0 rgba(90,10,30,.8),0 0 18px rgba(255,220,120,.9)}
+#ncCut small{display:block;font-size:14px;font-weight:800;color:#fff6c8}
+@keyframes ncc{0%{opacity:0;transform:translateX(-60%) skewX(-8deg) scale(.7)}14%{opacity:1;transform:skewX(-8deg) scale(1.12)}24%{transform:skewX(-8deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(20%) skewX(-8deg)}}
+#ncFlash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(ellipse at center,rgba(255,230,150,0) 40%,rgba(255,200,90,.35) 100%)}
+#ncFlash.on{animation:ncf .45s both}@keyframes ncf{0%{opacity:1}100%{opacity:0}}
+@media (orientation:landscape){ #airCombo{right:156px;bottom:118px;width:200px;text-align:center} #airCombo b{font-size:26px} #ncCut{bottom:auto;top:calc(var(--t) + 124px);left:calc(var(--l) + 14px)} #ncCut b{font-size:32px} }
 </style><script>(function(){var de=document.documentElement,q=new URLSearchParams(location.search);
 if(/\.deed\.page$/.test(location.hostname)||q.get('hb')){de.style.setProperty('--hb','60px');de.classList.add('hosted');}
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||q.get('pwa'))de.classList.add('pwa');
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.0</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.1</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
@@ -611,9 +631,9 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
  <div id="banner"><b id="bnt"></b><span id="bns"></span></div>
  <div id="hint" class="hb2"></div><div id="boostfx"></div><div id="flash"><b>에너지 소진!</b><span id="why" class="ol"></span></div>
  <div class="ctl" id="ctl"><button class="cb" id="bJump">점프<small>AIR</small></button><button class="cb" id="bMove"><span id="mname">컷백</span><small id="msub">파도 기술</small></button>
-  <button class="cb" id="bLand" aria-label="착지"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lr0" cx="50" cy="50" r="44"/><circle class="lrp" cx="50" cy="50" r="44"/><circle class="lrg" cx="50" cy="50" r="44"/><circle class="lrr" id="landRing" cx="50" cy="50" r="44"/></svg><b>착지</b><small id="landSub">링이 줄 때!</small></button><div id="rhyC"></div><div id="rhyJ"><b></b><small></small></div><div id="airg" class="hb2"><span id="airt">착지까지</span><div class="cbar"><i id="airb"></i></div></div>
+  <button class="cb" id="bLand" aria-label="착지"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lr0" cx="50" cy="50" r="44"/><circle class="lrp" cx="50" cy="50" r="44"/><circle class="lrg" cx="50" cy="50" r="44"/><circle class="lrr" id="landRing" cx="50" cy="50" r="44"/></svg><b>착지</b><small id="landSub">링이 줄 때!</small></button><div id="rhyC"></div><div id="rhyJ"><b></b><small></small></div><div id="airCombo"><b>AIR COMBO x1</b><small id="airSeq"></small></div><div id="ncCut"><b></b><small></small></div><div id="ncFlash"></div><div id="airg" class="hb2"><span id="airt">착지까지</span><div class="cbar"><i id="airb"></i></div></div>
   <button class="cb tk" id="bSpin" data-t="spin">스핀<small>꾹: 더 회전</small></button><button class="cb tk" id="bFlip" data-t="flip">플립<small>백플립</small></button><button class="cb tk" id="bGrab" data-t="grab">그랩<small>안전</small></button><button class="cb tk" id="bSpec" data-t="spec">스페셜<small>슈퍼맨</small></button></div></div></div>
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js?v=e24b9310"></script></body></html>
+<script src="game.js?v=cc658adf"></script></body></html>
