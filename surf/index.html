@@ -568,13 +568,27 @@ canvas#gl.mir{transform:scaleX(-1)}
 #landMul.on{display:inline-block}
 .pop.perfect{color:#ffe66b;font-size:28px;text-shadow:0 0 14px rgba(255,200,60,.9),0 2px 4px #000}
 @media (orientation:landscape){ #bLand{right:4px;bottom:6px;width:128px;height:128px} #bLand b{font-size:28px} }
+#rhyJ,#rhyC{z-index:4}
+/* v5.0 rhythm air tricks: approach rings on the 4 trick buttons, judgement + chain near the cluster */
+.tk .rring{position:absolute;left:50%;top:50%;width:100%;height:100%;border-radius:50%;border:5px solid #7df9ff;box-shadow:0 0 10px rgba(125,249,255,.9),0 0 0 2px rgba(3,14,28,.55), inset 0 0 0 2px rgba(3,14,28,.45);transform:translate(-50%,-50%) scale(1.4);opacity:0;pointer-events:none;box-sizing:border-box}
+.tk.rnote .rring{opacity:.95}.tk.rnote.near .rring{border-color:#fff36b;box-shadow:0 0 14px #fff36b, inset 0 0 10px #fff36b}
+.tk .rkind{position:absolute;top:-9px;right:-6px;font-size:11px;font-weight:900;background:#fff;color:#222;border-radius:8px;padding:1px 5px;display:none;pointer-events:none}
+.tk.rnote .rkind.on{display:block}
+.tk.rhit{animation:rhit .25s}@keyframes rhit{0%{filter:brightness(2.2)}100%{filter:none}}
+#rhyJ{display:none;position:absolute;right:186px;bottom:96px;width:170px;text-align:center;pointer-events:none;font-weight:900;font-style:italic;line-height:1.05;paint-order:stroke fill;-webkit-text-stroke:4px rgba(3,14,28,.85)}
+.air #rhyJ.on{display:block}#ctl.landq #rhyJ{display:none}
+#rhyJ b{display:block;font-size:24px}#rhyJ small{display:block;font-size:14px;font-style:normal;color:#fff;margin-top:2px}
+#rhyJ.perfect b{color:#ffe14d}#rhyJ.good b{color:#8dffb0}#rhyJ.miss b{color:#ff7b6b}#rhyJ.dbl b,#rhyJ.hold b{color:#e0c2ff}
+#rhyC{display:none;position:absolute;right:0;bottom:272px;width:176px;text-align:center;pointer-events:none;font-weight:900;font-size:15px;color:#fff;paint-order:stroke fill;-webkit-text-stroke:4px rgba(3,14,28,.85)}
+.air #rhyC.on{display:block}#ctl.landq #rhyC{display:none}
+@media (orientation:landscape){ #rhyJ{right:150px;bottom:104px;width:150px} #rhyJ b{font-size:22px} #rhyC{right:150px;bottom:72px;width:150px;font-size:13px} }
 </style><script>(function(){var de=document.documentElement,q=new URLSearchParams(location.search);
 if(/\.deed\.page$/.test(location.hostname)||q.get('hb')){de.style.setProperty('--hb','60px');de.classList.add('hosted');}
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||q.get('pwa'))de.classList.add('pwa');
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v4.9</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.0</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><span class="pill glass coin coins"></span></div>
@@ -597,9 +611,9 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
  <div id="banner"><b id="bnt"></b><span id="bns"></span></div>
  <div id="hint" class="hb2"></div><div id="boostfx"></div><div id="flash"><b>에너지 소진!</b><span id="why" class="ol"></span></div>
  <div class="ctl" id="ctl"><button class="cb" id="bJump">점프<small>AIR</small></button><button class="cb" id="bMove"><span id="mname">컷백</span><small id="msub">파도 기술</small></button>
-  <button class="cb" id="bLand" aria-label="착지"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lr0" cx="50" cy="50" r="44"/><circle class="lrp" cx="50" cy="50" r="44"/><circle class="lrg" cx="50" cy="50" r="44"/><circle class="lrr" id="landRing" cx="50" cy="50" r="44"/></svg><b>착지</b><small id="landSub">링이 줄 때!</small></button><div id="airg" class="hb2"><span id="airt">착지까지</span><div class="cbar"><i id="airb"></i></div></div>
+  <button class="cb" id="bLand" aria-label="착지"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="lr0" cx="50" cy="50" r="44"/><circle class="lrp" cx="50" cy="50" r="44"/><circle class="lrg" cx="50" cy="50" r="44"/><circle class="lrr" id="landRing" cx="50" cy="50" r="44"/></svg><b>착지</b><small id="landSub">링이 줄 때!</small></button><div id="rhyC"></div><div id="rhyJ"><b></b><small></small></div><div id="airg" class="hb2"><span id="airt">착지까지</span><div class="cbar"><i id="airb"></i></div></div>
   <button class="cb tk" id="bSpin" data-t="spin">스핀<small>꾹: 더 회전</small></button><button class="cb tk" id="bFlip" data-t="flip">플립<small>백플립</small></button><button class="cb tk" id="bGrab" data-t="grab">그랩<small>안전</small></button><button class="cb tk" id="bSpec" data-t="spec">스페셜<small>슈퍼맨</small></button></div></div></div>
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js?v=5fdb7f54"></script></body></html>
+<script src="game.js?v=e24b9310"></script></body></html>
