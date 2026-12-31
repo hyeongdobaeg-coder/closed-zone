@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#0b2a3c"><meta name="color-scheme" content="dark"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="빅웨이브">
 <meta name="google-adsense-account" content="ca-pub-3350708001385351"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3350708001385351" crossorigin="anonymous" data-ad-frequency-hint="30s"></script>
-<title>빅웨이브 라이더</title><link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>빅웨이브 라이더</title><meta name="description" content="빅웨이브 라이더는 와이키키부터 나자레까지 세계 13곳의 파도를 타는 무료 브라우저 3D 서핑 게임입니다."><link rel="canonical" href="https://lastsurvivor.kr/surf/"><link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{--st:var(--sat,env(safe-area-inset-top,0px));--sb:var(--sab,env(safe-area-inset-bottom,0px));--t:max(var(--st),var(--cap,0px));--b:max(var(--sb),var(--hb,0px));--l:var(--sal,env(safe-area-inset-left,0px));--r:var(--sar,env(safe-area-inset-right,0px));--vh:1vh;--app:100vh;--ac:#22b8cf;--gold:#ffc94a}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -787,4 +787,54 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js"></script></body></html>
+<script src="game.js"></script><!--si--><style>
+/* 사이트 소개 글: 첫 화면에서만 아래로 밀면 나와요. 게임이 시작되면 html.si 가 빠져서 사라져요. */
+#siteInfo,#siChip{display:none}
+html.si{position:static!important;height:auto!important;overflow:hidden auto!important;scrollbar-width:none}
+html.si::-webkit-scrollbar{display:none}
+html.si body{position:static!important;height:auto!important;overflow:visible!important}
+html.si,html.si *{touch-action:pan-y!important}
+html.si #siteInfo{display:block;position:absolute;left:0;right:0;top:100%;z-index:1000;box-sizing:border-box;padding:30px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:#0a1c2a;color:#cfe3ee;font:400 15px/1.75 "Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:0;text-align:left;word-break:keep-all;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+#siteInfo>div{max-width:720px;margin:0 auto}
+#siteInfo *{-webkit-user-select:text;user-select:text}
+#siteInfo h2{font-size:21px;line-height:1.4;font-weight:700;color:#6ee7f5;margin:30px 0 8px;padding:0;text-shadow:none}
+#siteInfo h2:first-child{margin-top:0}
+#siteInfo p{font-size:15px;margin:0 0 12px;padding:0;color:inherit}
+#siteInfo a{color:#6ee7f5;text-decoration:underline;text-underline-offset:3px}
+#siteInfo footer{margin-top:30px;padding-top:14px;border-top:1px solid rgba(143,240,255,.25);display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px}
+#siteInfo footer a{padding:4px 0}
+#siteInfo footer span{flex-basis:100%;opacity:.75}
+html.si #siChip{display:block;position:fixed;z-index:900;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 10px);margin:0;border:0;border-radius:99px;padding:7px 14px;min-height:0;width:auto;background:rgba(0,0,0,.55);color:#fff;font:600 12px/1.3 "Noto Sans KR",system-ui,sans-serif;cursor:pointer;text-shadow:none;box-shadow:none}
+</style>
+<button id="siChip" type="button">게임 소개 ↓</button>
+<section id="siteInfo" aria-label="게임과 사이트 소개"><div>
+  <h2>빅웨이브 라이더는 어떤 게임인가요?</h2>
+  <p>빅웨이브 라이더는 세계 곳곳의 파도를 타는 3D 서핑 게임입니다. 와이키키의 잔잔한 파도에서 시작해 부산 송정, 파이프라인, 나자레까지 13곳의 파도에 도전합니다. 설치나 회원 가입 없이 휴대폰과 PC 브라우저에서 바로 할 수 있습니다.</p>
+  <p>파도가 끝나면 다음 파도가 이어지고, 에너지가 다 닳으면 한 판이 끝납니다. 트릭과 튜브 라이딩으로 에너지를 채우며 오래, 멋지게 타는 것이 목표입니다.</p>
+  <h2>플레이 방법</h2>
+  <p>파도를 위아래로 오르내리는 펌핑으로 속도를 올립니다. 속도가 충분히 붙으면 파도 위쪽에서 점프해 스핀, 플립, 그랩 같은 공중 기술을 쓸 수 있습니다. 큰 기술일수록 점수와 에너지를 많이 얻지만, 착지에 실패하면 에너지를 잃습니다.</p>
+  <p>튜브를 만나면 안쪽에서 버티며 게이지를 초록 구간에 맞춥니다. 오래 머무를수록 점수 배수가 올라갑니다. 바위나 부유물 같은 장애물에 부딪히면 에너지가 깎이므로 피하거나 점프로 넘어야 합니다.</p>
+  <h2>조작법</h2>
+  <p>휴대폰에서는 화면을 위아래로 끌어 파도를 오르내리고, 화면의 버튼으로 점프와 기술을 씁니다. PC에서는 위아래 방향키로 움직일 수 있습니다. 자세한 조작은 시작 화면의 조작법 버튼에서 볼 수 있습니다.</p>
+  <h2>라이더와 미션</h2>
+  <p>라이더 9명이 있고, 코인을 모아 새 라이더를 영입하거나 의상과 서핑보드를 바꿀 수 있습니다. 어려운 장소일수록 코인 배수가 커집니다. 미션을 달성하면 보상을 받습니다.</p>
+  <p>처음에는 잔잔한 장소에서 펌핑과 점프 타이밍을 익히고, 익숙해지면 큰 파도로 옮겨 가는 것을 권합니다. 같은 기술만 반복하기보다 여러 기술을 섞어 이으면 점수가 커집니다.</p>
+  <h2>다른 게임</h2>
+  <p><a href="/">최후의 생존자 (Last Survivor)</a>: 좀비로 봉쇄된 도시에서 살아남는 3D 좀비 생존 액션 게임입니다.</p>
+  <p><a href="/gate/">레전드콜 (Legend Call)</a>: 세 종족 중 하나를 골라 카드 덱으로 성문을 지키는 카드 디펜스입니다.</p>
+  <p><a href="/gutpan/">용한 굿판</a>: 혼불에 맞춰 방울, 부채, 장구, 징을 두드려 귀신을 쫓는 리듬 게임입니다.</p>
+  <p><a href="/puzzle/">한 줄 퍼즐</a>: 같은 색 타일을 한 줄로 이어 모두 지우는 퍼즐 게임입니다.</p>
+  <h2>개발자 소개</h2>
+  <p>방가빽가는 설치 없이 브라우저에서 바로 즐기는 게임을 만드는 개인 개발자의 상호입니다. 빅웨이브 라이더를 비롯해 이 사이트의 게임을 직접 기획하고 개발하며 운영합니다. 오류 제보나 의견은 <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a>로 보내 주세요.</p>
+  <footer><a href="about/">소개</a><a href="/privacy/">개인정보처리방침</a><a href="contact/">문의</a><a href="/terms/">이용약관</a><span>© 2026 방가빽가 · lastsurvivor.kr</span></footer>
+</div></section>
+<script>(function(){var h=document.documentElement,on=false;
+function want(){try{return document.querySelector('#title.on,#load.on')}catch(e){return false}}
+function u(){var w=!!want();if(w===on)return;on=w;if(!w)window.scrollTo(0,0);h.classList.toggle('si',w)}
+setInterval(u,150);u();
+// 소개 글을 미는 손짓은 게임이 막지 못하게 해요
+addEventListener('touchmove',function(e){if(on&&e.touches.length<2)e.stopPropagation()},{capture:true,passive:true});
+document.getElementById('siChip').addEventListener('click',function(e){e.stopPropagation();document.getElementById('siteInfo').scrollIntoView({behavior:'smooth'})});
+})()</script>
+<!--/si-->
+</body></html>

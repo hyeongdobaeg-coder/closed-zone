@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>한 줄 퍼즐</title>
+<title>한 줄 퍼즐</title><meta name="description" content="한 줄 퍼즐은 같은 색 타일을 손가락 하나로 한 줄로 이어 모두 지우는 무료 브라우저 퍼즐 게임입니다."><link rel="canonical" href="https://lastsurvivor.kr/puzzle/">
 <meta name="claude:search" content="한 손가락으로 같은 색 타일을 한 줄로 이어 푸는 캐주얼 퍼즐 게임 프로토타입. 하늘과 들판 배경, 분홍 후드를 입은 소녀와 고양이 캐릭터, 별이 달린 세로 월드맵, 별 3개 STAGE CLEAR 연출이 있는 모바일 게임풍 화면이다. 튜토리얼 10개 다음에 자연·도시·우주 맵이 50스테이지씩 있다. 규칙이 하나씩 늘어나며 파랑 피하기, 겹치기 금지, 돌, 별 칸, 초록 타일, 화살표, 칸 수 제한, 통나무 다리, 둥지, 순서 정류장, 열쇠와 문, 보라 타일, 별가루가 나온다. 모은 별로 힌트와 아이템을 사는 별 상점이 있다. 라인 드로잉, 원스트로크 퍼즐과 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -393,7 +393,7 @@ body[data-w=space] #play .goal{border-color:#b394ff;box-shadow:0 4px 0 #6a3fd0}
   <nav class="site-nav" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav>
   <img class="site-addr" src="addr.webp" alt="lastsurvivor.kr/puzzle" width="568" height="98">
   <p class="site-mail" style="position:absolute;left:12px;right:12px;bottom:max(3px,calc(env(safe-area-inset-bottom) - 15px));z-index:3;margin:0;font-size:10px;line-height:1.2;color:rgba(30,40,90,.55);text-align:left;pointer-events:none">문의: <a href="mailto:muse-iw9x@muse.ai" style="color:inherit;text-decoration:none;pointer-events:auto">muse-iw9x@muse.ai</a></p>
-  <span class="note">프로토타입 · 기록은 이 브라우저에만 저장돼요</span>
+  <span class="note">기록은 이 브라우저에만 저장돼요</span>
 </section>
 
 <section id="map" class="screen">
@@ -1203,5 +1203,56 @@ show('home');
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))</script>
+<!--si--><style>
+/* 사이트 소개 글: 첫 화면에서만 아래로 밀면 나와요. 게임이 시작되면 html.si 가 빠져서 사라져요. */
+#siteInfo,#siChip{display:none}
+html.si{position:static!important;height:auto!important;overflow:hidden auto!important;scrollbar-width:none}
+html.si::-webkit-scrollbar{display:none}
+html.si body{position:static!important;height:auto!important;overflow:visible!important}
+html.si,html.si *{touch-action:pan-y!important}
+html.si #siteInfo{display:block;position:absolute;left:0;right:0;top:100%;z-index:1000;box-sizing:border-box;padding:30px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:#fffaf0;color:#3b4468;font:400 15px/1.75 "Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:0;text-align:left;word-break:keep-all;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+#siteInfo>div{max-width:720px;margin:0 auto}
+#siteInfo *{-webkit-user-select:text;user-select:text}
+#siteInfo h2{font-size:21px;line-height:1.4;font-weight:700;color:#1f4fb0;margin:30px 0 8px;padding:0;text-shadow:none}
+#siteInfo h2:first-child{margin-top:0}
+#siteInfo p{font-size:15px;margin:0 0 12px;padding:0;color:inherit}
+#siteInfo a{color:#1f4fb0;text-decoration:underline;text-underline-offset:3px}
+#siteInfo footer{margin-top:30px;padding-top:14px;border-top:1px solid rgba(31,79,176,.25);display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px}
+#siteInfo footer a{padding:4px 0}
+#siteInfo footer span{flex-basis:100%;opacity:.75}
+html.si #siChip{display:block;position:fixed;z-index:900;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 10px);margin:0;border:0;border-radius:99px;padding:7px 14px;min-height:0;width:auto;background:rgba(0,0,0,.55);color:#fff;font:600 12px/1.3 "Noto Sans KR",system-ui,sans-serif;cursor:pointer;text-shadow:none;box-shadow:none}
+</style>
+<button id="siChip" type="button">게임 소개 ↓</button>
+<section id="siteInfo" aria-label="게임과 사이트 소개"><div>
+  <h2>한 줄 퍼즐은 어떤 게임인가요?</h2>
+  <p>한 줄 퍼즐은 같은 색 타일을 손가락 하나로 한 줄로 이어 모두 지우는 퍼즐 게임입니다. 앱을 설치하거나 회원 가입을 하지 않아도 휴대폰과 PC 브라우저에서 바로 시작할 수 있습니다.</p>
+  <p>규칙은 간단하지만 줄끼리 겹칠 수 없어서 어느 색을 먼저, 어느 길로 이을지 순서를 생각해야 합니다. 한 판이 짧아 잠깐 쉬는 시간에 하기 좋습니다.</p>
+  <h2>플레이 방법</h2>
+  <p>타일에 손가락을 대고 떼지 않은 채 같은 색 타일을 모두 지나가도록 선을 긋습니다. 판에 있는 모든 색을 이으면 스테이지를 깹니다. PC에서는 마우스 버튼을 누른 채 끌면 됩니다.</p>
+  <p>스테이지마다 제한 시간과 목숨이 있습니다. 급하게 긋기보다 돌로 막힌 곳과 좁은 길을 먼저 살펴보고, 갈 수 있는 길이 하나뿐인 색부터 잇는 것이 좋습니다.</p>
+  <h2>하나씩 늘어나는 규칙</h2>
+  <p>튜토리얼 10단계에서 규칙을 하나씩 배웁니다. 회색 돌은 지나갈 수 없고, 별 칸은 정해진 색의 줄이 꼭 지나가야 합니다. 화살표 칸은 화살표 방향으로만 지날 수 있으며, 쓸 수 있는 칸 수가 정해진 판도 나옵니다.</p>
+  <p>튜토리얼을 마치면 자연, 도시, 우주 맵에서 각각 50스테이지를 즐길 수 있습니다. 배운 규칙이 함께 나오면서 점점 어려워집니다.</p>
+  <h2>별과 아이템</h2>
+  <p>스테이지를 깨면 별을 받습니다. 모은 별은 별 상점에서 힌트, 시간 늘리기, 목숨 채우기 아이템으로 바꿀 수 있습니다. 힌트는 정답 줄을 다음 타일까지 점선으로 보여 줍니다.</p>
+  <p>진행 기록은 지금 쓰는 브라우저에만 저장됩니다. 브라우저의 사이트 데이터를 지우면 기록도 함께 사라지니 주의하세요.</p>
+  <h2>다른 게임</h2>
+  <p><a href="/">최후의 생존자 (Last Survivor)</a>: 좀비로 봉쇄된 도시에서 살아남는 3D 좀비 생존 액션 게임입니다.</p>
+  <p><a href="/gate/">레전드콜 (Legend Call)</a>: 세 종족 중 하나를 골라 카드 덱으로 성문을 지키는 카드 디펜스입니다.</p>
+  <p><a href="/gutpan/">용한 굿판</a>: 혼불에 맞춰 방울, 부채, 장구, 징을 두드려 귀신을 쫓는 리듬 게임입니다.</p>
+  <p><a href="/surf/">빅웨이브 라이더</a>: 세계 곳곳의 파도를 타며 트릭으로 점수를 올리는 3D 서핑 게임입니다.</p>
+  <h2>개발자 소개</h2>
+  <p>방가빽가는 설치 없이 브라우저에서 바로 즐기는 게임을 만드는 개인 개발자의 상호입니다. 한 줄 퍼즐을 비롯해 이 사이트의 게임을 직접 기획하고 개발하며 운영합니다. 오류 제보나 의견은 <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a>로 보내 주세요.</p>
+  <footer><a href="about/">소개</a><a href="/privacy/">개인정보처리방침</a><a href="contact/">문의</a><a href="/terms/">이용약관</a><span>© 2026 방가빽가 · lastsurvivor.kr</span></footer>
+</div></section>
+<script>(function(){var h=document.documentElement,on=false;
+function want(){try{return document.body.classList.contains('tapwait')}catch(e){return false}}
+function u(){var w=!!want();if(w===on)return;on=w;if(!w)window.scrollTo(0,0);h.classList.toggle('si',w)}
+setInterval(u,150);u();
+// 소개 글을 미는 손짓은 게임이 막지 못하게 해요
+addEventListener('touchmove',function(e){if(on&&e.touches.length<2)e.stopPropagation()},{capture:true,passive:true});
+document.getElementById('siChip').addEventListener('click',function(e){e.stopPropagation();document.getElementById('siteInfo').scrollIntoView({behavior:'smooth'})});
+})()</script>
+<!--/si-->
 </body>
 </html>
