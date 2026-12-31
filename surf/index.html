@@ -521,25 +521,32 @@ input[type=range]{width:150px;touch-action:none;accent-color:#22c3d9}
 #nextw b em{font-style:normal;color:#8ff0ff;margin-left:6px}
 #nextw small{display:block;font-size:11.5px;font-weight:700;color:#cfe9f5;word-break:keep-all}
 #nextw.set{border-color:#ffc94a;background:rgba(70,36,4,.85)}#nextw.set .nwa{background:#f0a020}#nextw.set b,#nextw.set b em{color:#ffd76a}
-#take{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 124px);width:min(300px,86vw);padding:8px 14px 10px;text-align:center;pointer-events:none;border-color:rgba(255,255,255,.4)}
-#take.on{display:block}
-#take b{display:block;font-size:22px;font-weight:900;font-style:italic;line-height:1.2}
-#take.now b{color:#7dffb0}
-#take .tbar{position:relative;height:16px;margin:6px 0 5px;border-radius:8px;background:rgba(255,110,90,.35);overflow:hidden}
-#take .tbar i{position:absolute;top:0;bottom:0}
-#take #tgood{background:rgba(255,210,80,.75)}#take #tperf{background:#3fe08a}
-#take #tmark{width:5px;margin-left:-2.5px;background:#fff;box-shadow:0 0 6px #000;border-radius:2px}
-#take small{font-size:12px;font-weight:700;color:#cfe9f5}
+#take,#landGauge{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 124px);width:min(300px,86vw);padding:8px 14px 10px;text-align:center;pointer-events:none;border-color:rgba(255,255,255,.4)}
+#take.on,#landGauge.on{display:block}
+#take b,#landGauge b{display:block;font-size:22px;font-weight:900;font-style:italic;line-height:1.2}
+#take.now b,#landGauge.now b{color:#7dffb0}
+#take .tbar,#landGauge .tbar{position:relative;height:16px;margin:6px 0 5px;border-radius:8px;background:rgba(255,110,90,.35);overflow:hidden}
+#take .tbar i,#landGauge .tbar i{position:absolute;top:0;bottom:0}
+#take #tgood,#landGauge #lgood{background:rgba(255,210,80,.75)}#take #tperf,#landGauge #lperf{background:#3fe08a}
+#take #tmark,#landGauge #lmark{width:5px;margin-left:-2.5px;background:#fff;box-shadow:0 0 6px #000;border-radius:2px}
+#take small,#landGauge small{font-size:12px;font-weight:700;color:#cfe9f5}
 #ctl.lull #bJump{opacity:1;background:rgba(20,130,200,.88);font-size:16px}
 #ctl.lull.take #bJump{background:rgba(240,130,20,.95);font-size:13px;box-shadow:0 0 24px rgba(255,170,60,.9)}
 #ctl.lull.take.now #bJump{background:rgba(30,180,100,.95);box-shadow:0 0 0 5px rgba(120,255,170,.6),0 0 28px rgba(90,255,160,.95)}
 #ctl.lull #bJump small{max-width:76px}
 #ctl.lull #bMove{opacity:.35}
-#hud.taking #hint{visibility:hidden}
+#hud.taking #hint,#hud.landing #hint{visibility:hidden}
+#landGauge{z-index:7}
+@media (orientation:portrait){#landGauge{bottom:calc(var(--b) + 180px)}}
+#landGauge b{font-size:18px;white-space:nowrap;padding:2px 0}
+#landGauge.good b{color:#ffe27a}#landGauge.miss b{color:#ff8e80}
+@media (max-width:350px){#landGauge b{font-size:16px}}
+@media (orientation:landscape){#landGauge b{font-size:15px}}
+
 #wname.set{color:#2a1600;background:linear-gradient(90deg,#ffb02e,#ffe27a)}
 #veil{position:absolute;inset:0;background:radial-gradient(ellipse at center,#e8f6ff,#bfe3f2);opacity:0;pointer-events:none}
 canvas#gl.mir{transform:scaleX(-1)}
-@media (orientation:landscape){#take{bottom:calc(var(--b) + 12px);width:min(280px,36vw);padding:5px 12px 7px}#take b{font-size:18px}#nextw{padding:4px 10px 4px 6px}#nextw .nwa{width:28px;height:28px;font-size:17px}#nextw b{font-size:14px}}
+@media (orientation:landscape){#take,#landGauge{bottom:calc(var(--b) + 12px);width:min(280px,36vw);padding:5px 12px 7px}#take b,#landGauge b{font-size:18px}#nextw{padding:4px 10px 4px 6px}#nextw .nwa{width:28px;height:28px;font-size:17px}#nextw b{font-size:14px}}
 /* site footer (소개·문의·개인정보·약관) + contact line, title screen only */
 .site-mail{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 40px);margin:0;text-align:center;font-size:10px;line-height:1.2;color:rgba(207,240,255,.6);text-shadow:0 1px 2px #000;pointer-events:none}
 .site-mail a{color:inherit;text-decoration:none;pointer-events:auto}
@@ -751,7 +758,7 @@ if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: 
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v5.9</span></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v6.0</span></div>
  <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><button class="btn sub" id="bTitleBoards">🏄 서핑보드 상점</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><button class="pill glass bshop-entry" id="bBoards">🏄 서핑보드</button><span class="pill glass coin coins"></span></div>
@@ -771,6 +778,7 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
  <div id="energy" class="hb2"><span id="enlab">⚡ 에너지</span><div class="ebar"><i id="enbar"></i></div><b id="enval">100%</b><em id="endelta"></em></div>
  </div><div id="marks"></div><div id="pot" aria-live="polite"><b id="potV"></b><small id="potS"></small><span class="pring"><i id="potR"></i></span><u id="potCash">확정</u></div><div id="potMsg"></div><div id="top2"><div id="pops"><div id="live"></div></div><div id="band"><div id="cutin" aria-hidden="true"><i class="clines"></i><div class="cframe"><img id="cutimg" alt=""></div><div class="ctag"><b id="cutb"></b><span id="cuts"></span></div></div><div id="row2"><div id="wname" class="hb2"></div><div id="combo" class="hb2"><span id="ctext">COMBO x2</span><div class="cbar"><i id="cbar"></i></div><div id="chain"></div></div><span id="landMul"></span><div id="status" class="hb2"><span id="stt"></span><div class="cbar"><i id="stb"></i></div></div><div id="nextw" class="hb2"><i class="nwa"><i id="nwa">↑</i></i><div class="nwt"><b><span id="nwh">다음 파도</span><em id="nwd">0m</em></b><small id="nws"></small></div></div><div id="pocket" aria-hidden="true"><svg viewBox="0 0 120 66" width="120" height="66"><path d="M12 60 A48 48 0 0 1 108 60" class="pbg"/><path id="pkDeep" d="" class="pdeep"/><path id="pkShal" d="" class="pshal"/><path id="pkSweet" d="" class="psweet"/><circle id="pkMark" r="8" class="pmark" cx="60" cy="12"/></svg><div class="pmul" id="pkMul">x1.0</div><div class="plab" id="pkLab">포켓 밸런스</div></div></div></div></div>
  <div id="take" class="hb2"><b id="taket">테이크오프!</b><div class="tbar"><i id="tgood"></i><i id="tperf"></i><i id="tmark"></i></div><small id="takes">초록 구간에서 버튼을 누르세요</small></div>
+ <div id="landGauge" class="hb2" aria-hidden="true"><b id="landGt">착지 준비... 초록에서 착지!</b><div class="tbar"><i id="lgood"></i><i id="lperf"></i><i id="lmark"></i></div><small id="landGs">초록 퍼펙트 · 노랑 불완전 · 빨강 넘어짐</small></div>
  <div id="banner"><b id="bnt"></b><span id="bns"></span></div>
  <div id="hint" class="hb2"></div><div id="boostfx"></div><div id="flash"><b>에너지 소진!</b><span id="why" class="ol"></span></div>
  <div class="ctl" id="ctl"><button class="cb" id="bJump">점프<small>AIR</small></button><button class="cb" id="bMove"><span id="mname">컷백</span><small id="msub">파도 기술</small></button>
@@ -779,4 +787,4 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js?v=20151d4a"></script></body></html>
+<script src="game.js?v=1b882aed"></script></body></html>
