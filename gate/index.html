@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google-adsense-account" content="ca-pub-3350708001385351"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3350708001385351" crossorigin="anonymous" data-ad-frequency-hint="30s"></script>
-<title>LEGENDCALL 레전드콜</title>
+<title>LEGENDCALL 레전드콜</title><meta name="description" content="레전드콜(Legend Call)은 오크, 엘프, 드워프 중 한 종족을 골라 카드 덱으로 성문을 지키는 무료 브라우저 카드 디펜스 게임입니다."><link rel="canonical" href="https://lastsurvivor.kr/gate/">
 <meta name="claude:search" content="LEGENDCALL(레전드콜): 세로 화면 판타지 카드 디펜스 게임 시제품. 오크, 엘프, 드워프 중 한 종족을 골라 종족 카드 전부(처음엔 모두 D등급)를 들고 무리지어 쏟아지는 적을 막는다. 마나로 카드 봉지를 뜯어 뒷면 카드 3장 중 1장을 뽑고, 유닛·탑승·주문·특수 장비 카드와 종족별 마법사 영웅, 종족 상성, S부터 D까지 등급이 있다. 보석 상점 봉지 뽑기(종족 지정·랜덤 종족), 겹친 카드 조각과 조각 제작, 번개 에너지(한 판 10개, 3분에 1개), 출석·임무·업적 보상, 3단계 스테이지. Muse로 만든 그림을 쓴 휴대폰용 타워 디펜스와 덱 빌딩 카드 게임">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4020,5 +4020,60 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 </script>
 <a id="mailLine" href="mailto:muse-iw9x@muse.ai" hidden style="position:fixed;left:0;right:0;z-index:5;text-align:center;font-family:system-ui,sans-serif;font-weight:600;line-height:1;white-space:nowrap;color:rgba(203,213,225,.6);text-decoration:none;transform:translateY(-50%)">문의: muse-iw9x@muse.ai</a>
 <script>(function(){const a=document.getElementById('mailLine');let k='';function u(){let s='';try{const d=window.__cardDefense,view=d&&d.view();if(d&&d.state().screen==='splash'&&view&&view.s){const y=-view.oy+view.lh-(52+view.ib)-6;s=(view.pt+(y+view.oy)*view.s).toFixed(1)+'|'+(9*view.s).toFixed(1)}}catch(e){}if(s!==k){k=s;if(s){const p=s.split('|');a.style.top=p[0]+'px';a.style.fontSize=p[1]+'px';a.hidden=false}else a.hidden=true}}setInterval(u,150);u()})()</script>
+<!--si--><style>
+/* 사이트 소개 글: 첫 화면에서만 아래로 밀면 나와요. 게임이 시작되면 html.si 가 빠져서 사라져요. */
+#siteInfo,#siChip{display:none}
+html.si{position:static!important;height:auto!important;overflow:hidden auto!important;scrollbar-width:none}
+html.si::-webkit-scrollbar{display:none}
+html.si body{position:static!important;height:auto!important;overflow:visible!important}
+html.si,html.si *{touch-action:pan-y!important}
+html.si #siteInfo{display:block;position:absolute;left:0;right:0;top:100%;z-index:1000;box-sizing:border-box;padding:30px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));background:#0d1226;color:#cbd5e1;font:400 15px/1.75 "Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:0;text-align:left;word-break:keep-all;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+#siteInfo>div{max-width:720px;margin:0 auto}
+#siteInfo *{-webkit-user-select:text;user-select:text}
+#siteInfo h2{font-size:21px;line-height:1.4;font-weight:700;color:#fde68a;margin:30px 0 8px;padding:0;text-shadow:none}
+#siteInfo h2:first-child{margin-top:0}
+#siteInfo p{font-size:15px;margin:0 0 12px;padding:0;color:inherit}
+#siteInfo a{color:#fde68a;text-decoration:underline;text-underline-offset:3px}
+#siteInfo footer{margin-top:30px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16);display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px}
+#siteInfo footer a{padding:4px 0}
+#siteInfo footer span{flex-basis:100%;opacity:.75}
+html.si #siChip{display:block;position:fixed;z-index:900;right:calc(env(safe-area-inset-right,0px) + 10px);top:calc(env(safe-area-inset-top,0px) + 10px);margin:0;border:0;border-radius:99px;padding:7px 14px;min-height:0;width:auto;background:rgba(0,0,0,.55);color:#fff;font:600 12px/1.3 "Noto Sans KR",system-ui,sans-serif;cursor:pointer;text-shadow:none;box-shadow:none}
+</style>
+<button id="siChip" type="button">게임 소개 ↓</button>
+<section id="siteInfo" aria-label="게임과 사이트 소개"><div>
+  <h2>레전드콜(Legend Call)은 어떤 게임인가요?</h2>
+  <p>레전드콜은 오크, 엘프, 드워프 세 종족의 카드로 성문을 지키는 세로 화면 판타지 카드 디펜스 게임입니다. 앱 설치나 회원 가입 없이 휴대폰과 PC 브라우저에서 바로 무료로 할 수 있습니다.</p>
+  <p>적은 화면 위에서 무리를 지어 내려옵니다. 방어선에 닿은 적은 성문을 때리고, 성문 체력이 0이 되면 패배합니다. 어떤 카드를 뽑아 어느 칸에 놓을지 빠르게 판단하는 것이 핵심입니다.</p>
+  <h2>플레이 방법</h2>
+  <p>시간이 지나면 마나가 찹니다. 마나를 써서 덱 위의 카드 세 장 중 한 장을 골라 손패에 넣고, 카드에 적힌 숫자만큼 마나를 내고 전장에 놓습니다. 카드를 누른 뒤 칸을 누르거나, 카드를 칸으로 끌어다 놓으면 됩니다.</p>
+  <p>이미 놓은 캐릭터 위에 유닛 카드를 얹으면 공격력과 체력, 특기를 물려받아 강해집니다. 범위 주문은 누른 곳에 떨어지고, 영웅은 몇 초마다 기술을 스스로 씁니다. 마나가 가득 찼을 때 쓰는 궁극기는 적 전체에 큰 피해를 줍니다.</p>
+  <p>쓰러진 캐릭터는 버린 더미로 가고, 덱이 비면 다시 섞어 씁니다. 적이 무리로 몰려오므로 한 명씩 상대하기보다 범위 공격으로 한꺼번에 막는 편이 좋습니다.</p>
+  <h2>세 종족과 상성</h2>
+  <p>오크는 싼 유닛을 많이 깔고 태워 키우는 종족이고, 엘프는 뒷줄에서 원거리로 연사하며, 드워프는 단단하게 버팁니다. 적은 언데드, 야수, 거인으로 나뉘며 종족마다 강한 적과 약한 적이 다릅니다. 같은 스테이지라도 종족을 바꾸면 전혀 다른 방식으로 풀 수 있습니다.</p>
+  <h2>스테이지와 성장</h2>
+  <p>다섯 지역에 20단계씩 스테이지가 있고, 앞 단계를 깨면 다음 단계가 열립니다. 20단계마다 지역 보스가 기다립니다. 성문 체력을 많이 남길수록 별을 더 받습니다.</p>
+  <p>카드는 D등급부터 시작하며, 등급이 높아질수록 공격력과 체력이 커집니다. 남는 카드는 조각이 되고, 조각을 모아 원하는 카드를 살 수 있습니다. 진행 기록은 사용 중인 브라우저에 저장됩니다.</p>
+  <h2>다른 게임</h2>
+  <p><a href="/">최후의 생존자 (Last Survivor)</a>: 좀비로 봉쇄된 도시에서 살아남는 3D 좀비 생존 액션 게임입니다.</p>
+  <p><a href="/gutpan/">용한 굿판</a>: 혼불에 맞춰 방울, 부채, 장구, 징을 두드려 귀신을 쫓는 리듬 게임입니다.</p>
+  <p><a href="/puzzle/">한 줄 퍼즐</a>: 같은 색 타일을 한 줄로 이어 모두 지우는 퍼즐 게임입니다.</p>
+  <p><a href="/surf/">빅웨이브 라이더</a>: 세계 곳곳의 파도를 타며 트릭으로 점수를 올리는 3D 서핑 게임입니다.</p>
+  <h2>개발자 소개</h2>
+  <p>방가빽가는 설치 없이 브라우저에서 바로 즐기는 게임을 만드는 개인 개발자의 상호입니다. 레전드콜을 비롯해 이 사이트의 게임을 직접 기획하고 개발하며 운영합니다. 오류 제보나 의견은 <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a>로 보내 주세요.</p>
+  <footer><a href="about/">소개</a><a href="/privacy/">개인정보처리방침</a><a href="contact/">문의</a><a href="/terms/">이용약관</a><span>© 2026 방가빽가 · lastsurvivor.kr</span></footer>
+</div></section>
+<script>(function(){var h=document.documentElement,on=false;
+function want(){try{return window.__cardDefense.state().screen==='splash'}catch(e){return false}}
+function u(){var w=!!want();if(w===on)return;on=w;if(!w)window.scrollTo(0,0);h.classList.toggle('si',w)}
+setInterval(u,150);u();
+// 소개 글을 미는 손짓은 게임이 막지 못하게 해요
+addEventListener('touchmove',function(e){if(on&&e.touches.length<2)e.stopPropagation()},{capture:true,passive:true});
+document.getElementById('siChip').addEventListener('click',function(e){e.stopPropagation();document.getElementById('siteInfo').scrollIntoView({behavior:'smooth'})});
+// 첫 화면은 누르는 순간이 아니라 톡 눌렀을 때 시작해요(위아래로 밀면 소개 글이 나오게)
+var cv=document.getElementById('cv'),own=false;
+addEventListener('pointerdown',function(e){if(on&&!own&&e.target===cv)e.stopPropagation()},true);
+cv.addEventListener('click',function(e){if(!on)return;own=true;try{cv.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:e.pointerId||1,pointerType:e.pointerType||'mouse',isPrimary:true,clientX:e.clientX,clientY:e.clientY}))}finally{own=false}});
+})()</script>
+<!--/si-->
 </body>
 </html>
