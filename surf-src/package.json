@@ -1,0 +1,1 @@
+{"name":"surf-src","private":true,"type":"commonjs","scripts":{"build":"node build-repo.mjs"},"devDependencies":{"esbuild":"^0.28.2","three":"0.170.0"}}
