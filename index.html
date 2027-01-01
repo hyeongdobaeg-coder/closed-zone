@@ -1458,6 +1458,7 @@ function setupHero() {
   { const ss = g.animations.find(c => c.name === 'Sword_Slash'); if (ss && THREE.AnimationUtils.subclip) { const ic = THREE.AnimationUtils.subclip(ss, 'Idle_Sword2', 0, 2, 30); ic.duration = Math.max(ic.duration, 0.5); P.rec.actions.Idle_Sword = P.rec.mixer.clipAction(ic); } }
   // v160 (person: "이동할때 칼을 총처럼 들던데"): walk/run clips are pistol locomotion, so while the sword is out the arms are
   // overridden with the two-handed ready stance (first key of Sword_Slash) on top of the legs' walk/run
+  P.runArms = ['Left', 'Right'].map(sd => ({ up: bone(sd + 'Arm'), fo: bone(sd + 'ForeArm'), ha: bone(sd + 'Hand'), sd: sd === 'Left' ? 1 : -1 })); P.runPh = 0; P.runW = 0;
   P.swordArms = [];
   { const ss = g.animations.find(c => c.name === 'Sword_Slash');
     if (ss) for (const t of ss.tracks) { if (!t.name.endsWith('.quaternion')) continue; const nn = THREE.PropertyBinding.parseTrackName(t.name).nodeName;
@@ -4535,6 +4536,29 @@ function aimBone(bone, child, dir) {
   _sa.q.setFromUnitVectors(_sa.b, dir); bone.getWorldQuaternion(_sa.q2); _sa.q2.premultiply(_sa.q);
   bone.parent.getWorldQuaternion(_sa.pq); bone.quaternion.copy(_sa.pq.invert().multiply(_sa.q2)); bone.updateMatrixWorld(true);
 }
+// v160b (person via chat: run with the sword held low in the right hand, tip pointing back, left arm swinging)
+const _hr = { o: [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()], q: new THREE.Quaternion(), m: new THREE.Matrix4(), d: new V3(), swq: new THREE.Quaternion().setFromEuler(new THREE.Euler(SW_ROT[0], SW_ROT[1], SW_ROT[2])) };
+function heroSwordRun(dt, on, speed) {
+  P.runW = (P.runW || 0) + ((on ? 1 : 0) - (P.runW || 0)) * Math.min(1, dt * 9);
+  if (!P.runArms || !P.sword) return;
+  if (P.runW < 0.01) { P.sword.quaternion.copy(_hr.swq); return; }
+  P.runPh = (P.runPh || 0) + dt * (7 + speed * 0.9);
+  const w = P.runW, yaw = P.g.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  let k = 0;
+  for (const a of P.runArms) { if (!a.up || !a.fo || !a.ha) continue;
+    const left = a.sd > 0, sw = left ? Math.sin(P.runPh) * 0.75 : Math.sin(P.runPh + Math.PI) * 0.12, out = left ? 0.16 : 0.24;
+    _hr.o[k].copy(a.up.quaternion); _hr.o[k + 1].copy(a.fo.quaternion);
+    _sa.d.set(fx * sw + rx * out * a.sd, -1, fz * sw + rz * out * a.sd).normalize(); aimBone(a.up, a.fo, _sa.d);
+    const bend = left ? 0.9 + Math.max(0, sw) * 0.9 : 0.35; _sa.d.set(fx * (sw + bend) + rx * out * 0.5 * a.sd, -1, fz * (sw + bend) + rz * out * 0.5 * a.sd).normalize(); aimBone(a.fo, a.ha, _sa.d);
+    if (w < 0.999) { const n1 = a.up.quaternion.clone(), n2 = a.fo.quaternion.clone(); a.up.quaternion.copy(_hr.o[k]).slerp(n1, w); a.fo.quaternion.copy(_hr.o[k + 1]).slerp(n2, w); a.up.updateMatrixWorld(true); }
+    k += 2; }
+  // katana: blade (local +Y) points back and a little down/out, cutting edge (local +Z) down
+  const hand = P.runArms[1].ha; if (!hand) return; hand.updateMatrixWorld(true);
+  const Y = new V3(-fx * 0.86 - rx * 0.18, -0.46, -fz * 0.86 - rz * 0.18).normalize(), Zt = new V3(0, -1, 0), X = new V3().crossVectors(Y, Zt).normalize(), Z = new V3().crossVectors(X, Y);
+  _hr.m.makeBasis(X, Y, Z); _hr.q.setFromRotationMatrix(_hr.m);
+  const hq = hand.getWorldQuaternion(new THREE.Quaternion()).invert(); const want = hq.multiply(_hr.q);
+  P.sword.quaternion.copy(_hr.swq).slerp(want, w);
+}
 function survArms(dt) {
   const s = APT.surv; if (!s.real || s.seat.visible) return;
   if (!s.arms) { const m = s.g.children[0], f = n => { let b = null; m.traverse(o => { if (!b && o.isBone && o.name.replace(/^.*:/, '').replace(/^mixamorig\d*/, '') === n) b = o; }); return b; };
@@ -5261,8 +5285,9 @@ function updatePlayer(dt) {
       fadeTo(P.rec, name, 0.22); if (P.rec.actions[name]) P.rec.actions[name].timeScale = ts;
     }
     P.rec.mixer.update(dt);
-    { const want = swordMode && !player.act && speed > 0.45 ? (speed > 4.6 ? 0.9 : 1) : 0; P.swArmW = (P.swArmW || 0) + (want - (P.swArmW || 0)) * Math.min(1, dt * 8);
+    { const want = swordMode && !player.act && speed > 0.45 ? (speed > 4.6 ? 0 : 1) : 0; P.swArmW = (P.swArmW || 0) + (want - (P.swArmW || 0)) * Math.min(1, dt * 8);
       if (P.swArmW > 0.01 && P.swordArms) for (const [b, q] of P.swordArms) b.quaternion.slerp(q, P.swArmW); }
+    heroSwordRun(dt, swordMode && !player.act && speed > 4.6 && !player.fp, speed);
     if (P.model) {
       player.recoil = Math.max(0, (player.recoil || 0) - dt * 8);
       P.model.rotation.z = player.bank; P.model.rotation.x = -player.recoil * 0.06;
