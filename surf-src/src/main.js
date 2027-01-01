@@ -140,7 +140,7 @@ function applySpot(s){ game.spot=s; const U=W.ocean.U; U.HOR.value.set(...s.sky[
   U.uDeep.value.set(...s.deep); U.uMid.value.set(...s.mid); U.uGlow.value.set(...s.glow); U.uWx.value.set(1+(s.storm||0)*2.5+(s.stars-1)*0.15,0); W.spray.mat.uniforms.uLight.value.set(...s.light); sunL.color.setHex(s.sun); sunL.intensity=s.storm?1.6:2.4; W.coast.set(s); }
 function showScr(id){ if(typeof boardShop!=='undefined'&&boardShop&&boardShop.isOpen)boardShop.close(); screen=id; edgeColor(id); for(const s of ['title','select','spots','hud']) $(s).classList.toggle('on',s===id); if(id==='title') refreshTitle(); }
 let tt; function toast(m){ $('toast').textContent=m; $('toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('toast').classList.remove('on'),2000); }
-function refreshTitle(){ updateMissionDots(); const b=Math.max(0,...Object.values(save.best)); $('tbest').innerHTML=(save.m&&save.m.title?'<span class="ttag">🏅 '+save.m.title+'</span><br>':'')+(b?'최고 기록 '+fmt(b)+'점 · ':'')+'<span class="coin">'+fmt(save.coins)+'</span> · <span class="tks tkt" role="button">'+tkText()+'</span>'+(shopLeft(save).some(x=>x.o.price<=save.coins)?'<br><span style="color:var(--gold);font-weight:800">👗 살 수 있는 의상이 있어요!</span>':''); }
+function refreshTitle(){ updateMissionDots(); const b=Math.max(0,...Object.values(save.best)); $('tbest').innerHTML=(save.m&&save.m.title?'<span class="ttag">🏅 '+save.m.title+'</span><br>':'')+(b?'최고 기록 '+fmt(b)+'점 · ':'')+'<span class="coin">'+fmt(save.coins)+'</span>'+(shopLeft(save).some(x=>x.o.price<=save.coins)?'<br><span style="color:var(--gold);font-weight:800">👗 살 수 있는 의상이 있어요!</span>':''); }
 const isUn=c=>save.unlocked.includes(c.id), wear=c=>save.wear[c.id]||0, owns=(c,i)=>i===0||(save.owned[c.id]||[]).includes(i);
 // v5.3: a premium micro bikini is owned if bought before v5.3 (grandfathered) or if its premium mission is complete
 const premOpen=(c,i)=>{ const q=PREM[c.id]; if(!q||q.i!==i) return false; const m=ALL.find(x=>x.id===q.m); return !!m&&save.done.includes(m.id); };
@@ -404,8 +404,9 @@ let seenAir=false,lastCombo=1,runs=0,inTut=false;
 const firstHint=()=>hint(runs++<2?(isTouch?'화면을 위아래로 끌어 펌핑하면 빨라져요':'↑↓ 키로 펌핑해 속도를 올리세요'):'좋은 파도예요!',3200);
 // v6.2 boarding tickets: every run uses one (the very first guided run is free)
 let tkPend=null, tkAdT=0;
-function tkText(){ const t=tk(save), nx=tkNext(save); return '🎫 '+t.n+'/'+TKT.cap+(nx?' · '+mmss(nx):''); }
-function tkPaint(){ const v=tkText(); $$('.tks').forEach(e=>{ if(e.textContent!==v) e.textContent=v; }); if($('tkmodal')&&!tkAdT) tkFill(); }
+// v6.8: bigger ticket badge: big count with 장, the time to the next ticket on a small second line
+function tkText(){ const t=tk(save), nx=tkNext(save); return '<span class="tki">🎫</span><span class="tkn"><b>'+t.n+'</b>장</span><small>'+(nx?'+1 '+mmss(nx):'가득')+'</small>'; }
+function tkPaint(){ const v=tkText(); $$('.tks').forEach(e=>{ if(e.innerHTML!==v) e.innerHTML=v; }); if($('tkmodal')&&!tkAdT) tkFill(); }
 function tkHtml(){ return '<h2>🎫 탑승권</h2><div id="tkmodal"></div><div class="stickyr"><button class="btn sub" data-close>닫기</button></div>'; }
 function tkFill(){ const el=$('tkmodal'); if(!el) return; const t=tk(save), nx=tkNext(save), ads=tkAdLeft(save);
   el.innerHTML='<div class="tkbig">'+'🎫'.repeat(Math.min(t.n,TKT.max))+(t.n?'':'<span class="tkzero">0장</span>')+'</div>'+

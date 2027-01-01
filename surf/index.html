@@ -754,21 +754,25 @@ canvas#gl.mir{transform:scaleX(-1)}
 #select .top #bBoards{background:rgba(12,119,153,.85)}
 
 /* v6.2 boarding tickets */
-.tks{white-space:nowrap;font-variant-numeric:tabular-nums}
-.top .tks{font-size:13px;padding:8px 11px}
-.tkt{font-weight:800;cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.5);text-underline-offset:3px}
+.tks{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1;color:#fff}
+.tks .tki{font-size:22px}.tks .tkn{font-size:15px;font-weight:800}.tks .tkn b{font-size:24px;font-weight:900;color:#ffd76a;margin-right:1px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.tks small{font-size:12px;font-weight:800;opacity:.9;padding:3px 7px;border-radius:99px;background:rgba(255,255,255,.14)}
+.top .tks{padding:5px 12px 5px 9px;border:1.5px solid rgba(255,215,106,.6)}
+.tkt{justify-self:center;padding:7px 16px 7px 12px;border-radius:99px;background:rgba(8,24,38,.78);border:2px solid rgba(255,215,106,.75);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+.tkt .tki{font-size:26px}.tkt .tkn{font-size:17px}.tkt .tkn b{font-size:28px}.tkt small{font-size:13px}
 .tkbig{text-align:center;font-size:30px;letter-spacing:2px;margin:4px 0 6px;min-height:40px}.tkzero{font-size:22px;font-weight:900;opacity:.7}
 .tkad{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 12px;border-radius:14px;background:rgba(0,0,0,.35);margin:6px 0}
 .tkad b{font-size:20px;letter-spacing:.2em;opacity:.8}.tkad span{font-size:14px;opacity:.9}
-@media (max-width:420px){.top .tks{font-size:12px;padding:7px 9px}}
+@media (max-width:420px){.top .tks{padding:4px 9px 4px 7px;gap:4px}.top .tks .tki{font-size:18px}.top .tks .tkn b{font-size:21px}.top .tks small{font-size:11px;padding:2px 5px}}
+@media (orientation:landscape) and (max-height:500px){.tkt{padding:4px 12px 4px 9px}.tkt .tki{font-size:20px}.tkt .tkn b{font-size:22px}}
 </style><script>(function(){var de=document.documentElement,q=new URLSearchParams(location.search);
 if(/\.deed\.page$/.test(location.hostname)||q.get('hb')){de.style.setProperty('--hb','60px');de.classList.add('hosted');}
 if(navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||q.get('pwa'))de.classList.add('pwa');
 var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setProperty('--sa'+'trbl'[i],(+v||0)+'px');});})();</script></head><body>
 <div id="backdrop"></div><canvas id="gl"></canvas><div id="cap"></div>
 <div id="load" class="scr on"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1></div><div class="barw"><div class="bar"><i id="lbar"></i></div><span id="ltxt">파도를 불러오는 중…</span></div></div>
-<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v6.7</span></div>
- <div class="tmenu"><div class="tbest" id="tbest"></div><button class="btn" id="bStart">시작하기</button><button class="btn sub" id="bTitleBoards">🏄 서핑보드 상점</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
+<div id="title" class="scr"><div class="logo"><small>BIG WAVE RIDER</small><h1>빅웨이브 라이더</h1><span class="ver" id="ver">v6.8</span></div>
+ <div class="tmenu"><div class="tbest" id="tbest"></div><button class="tks tkt" aria-label="탑승권"></button><button class="btn" id="bStart">시작하기</button><button class="btn sub" id="bTitleBoards">🏄 서핑보드 상점</button><div class="row"><button class="btn sub" data-open="missions">미션</button><button class="btn sub" data-open="help">조작법</button><button class="btn sub" data-open="options">설정</button></div></div><p class="site-mail">문의: <a href="mailto:muse-iw9x@muse.ai">muse-iw9x@muse.ai</a></p><nav class="site-foot" aria-label="사이트 정보"><a href="about/">소개</a><a href="contact/">문의</a><a href="/privacy/">개인정보</a><a href="/terms/">약관</a></nav></div>
 <div id="select" class="scr"><div id="stage"></div><div id="hero"><div id="herobg"></div></div>
  <div class="top"><button class="pill glass" id="bBack">‹ 뒤로</button><h2 id="selT">라이더 선택</h2><span class="sp"></span><button class="pill glass bshop-entry" id="bBoards">🏄 서핑보드</button><button class="pill glass tks" aria-label="탑승권"></button><span class="pill glass coin coins"></span></div>
  <div class="portrait" id="portrait"><img id="pimg" alt=""><div id="pname"></div><div class="locki">🔒</div></div>
@@ -796,7 +800,7 @@ var sa=q.get('sa');if(sa)sa.split(',').forEach(function(v,i){de.style.setPropert
 <div id="modal" class="scr modal"><div class="box glass" id="mbox"></div></div>
 <div id="reveal" class="scr"><div class="rays"></div><div class="rt">NEW RIDER</div><div class="rc"><img id="rimg" alt=""></div><div class="rn"><b id="rname"></b><span id="rrole"></span></div><div class="reveal-b"><button class="btn" id="bRev">확인</button></div><div class="wf"></div></div>
 <div id="toast" class="glass"></div><div id="mtoast" aria-live="polite"></div>
-<script src="game.js?v=cd943d6e"></script><!--si--><style>
+<script src="game.js?v=2b7b7611"></script><!--si--><style>
 /* 사이트 소개 글: 첫 화면에서만 아래로 밀면 나와요. 게임이 시작되면 html.si 가 빠져서 사라져요. */
 #siteInfo,#siChip{display:none}
 html.si{position:static!important;height:auto!important;overflow:hidden auto!important;scrollbar-width:none}
