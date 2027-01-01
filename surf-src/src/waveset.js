@@ -203,8 +203,11 @@ export const WaveSet={
     if(err>WS.late){ if((l.pw??WS.padStart)<WS.padNeed) l.slow=true; this.catchWave('late'); }
     this.updateCam(dt,this.camSnap); this.camSnap=false; },
   placeLull(dt){ const l=this.lull, p=this.root.position;
-    p.set(l.x,Math.max(faceY(l.x+cyc.off),waterY(l.x,0,this.d))+0.045+Math.sin(this.time*2.2)*0.02,0); // v4.9: float on the drawn swell; v6.6: bottom at the waterline, deck in view (+0.16 floated, +0.02 sank out of sight)
-    _q.setFromEuler(_e.set(0.03*Math.sin(this.time*1.7),this.steer*0.35*(l.open?0:1),0.03*Math.sin(this.time*1.3),'YXZ'));
+    p.set(l.x,(waterY(l.x,-0.5,this.d)+waterY(l.x,0.5,this.d))*0.5+0.045+Math.sin(this.time*2.2)*0.02,0); // v4.9: float on the drawn swell; v6.7: the drawn water only (chop included), no faceY floor; v6.6: bottom at the waterline, deck in view (+0.16 floated, +0.02 sank out of sight)
+    // v6.7: tilt with the water under the board (nose to tail and side to side)
+    const wf=waterY(l.x,-0.9,this.d), wb=waterY(l.x,0.9,this.d), wl=waterY(l.x-0.35,0,this.d), wr=waterY(l.x+0.35,0,this.d);
+    const pit=clamp(-Math.atan2(wb-wf,1.8),-0.3,0.3), rol=clamp(Math.atan2(wr-wl,0.7),-0.25,0.25);
+    _q.setFromEuler(_e.set(pit+0.03*Math.sin(this.time*1.7),this.steer*0.35*(l.open?0:1),rol+0.03*Math.sin(this.time*1.3),'YXZ'));
     this.root.quaternion.slerp(_q,1-Math.exp(-6*dt)); this.fwd.set(0,0,-1); this.right.set(1,0,0);
     this.surfer.group.rotation.set(0,Math.PI/2*(1+ease(this.sitK)),0);
     if(!this.noPose) this.surfer.pose(this.lullPose()); },

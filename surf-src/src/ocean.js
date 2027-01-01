@@ -6,6 +6,8 @@ const smp=new Float32Array(4*4096);
 export const profile={base:0,n:0};
 // v4.7 wave cycle: k scales every height in the profile (1 = full wave, 0 = flat sea), foam adds wash while a wave dies, soft rounds the face
 export const cyc={k:1,foam:0,soft:0,off:0,wide:0,swell:0};
+// v6.7: the ocean shader's clock, distance and weather, copied each frame so waterY can add the same chop the player sees
+export const sea={t:0,d:0,wx:1,wy:0};
 export function resetCyc(){ cyc.k=1; cyc.foam=0; cyc.soft=0; cyc.off=0; cyc.wide=0; cyc.swell=0; }
 export function setProfile(base,arr,n){ profile.base=base; profile.n=n; smp.set(arr.subarray(0,n*4)); }
 const _s={H:9,W:13,C:0.45,F:0};
@@ -206,12 +208,18 @@ function pickP(d,a,flat,o){ const d0=profile.base+Math.floor((d-profile.base)/10
   const A=sampleAt(d0+i*10,_wA), B=sampleAt(d0+(i+1)*10,_wB);
   o.H=A.H+(B.H-A.H)*t; o.W=A.W+(B.W-A.W)*t; o.C=A.C+(B.C-A.C)*t; o.F=flat?0:A.F+(B.F-A.F)*t; if(flat) o.H=0.02; return o; }
 // height of one ocean mesh at its own grid coordinate (gx, a); c = uCyc of that mesh
-function meshH(gx,a,d,c,rib,flat){ const P=pickP(d,a,flat,_wP);
+function meshH(gx,a,d,c,rib,flat){ const P=pickP(d,a,flat,_wP), pres=c[1];
   const u=Math.min(1,Math.max(0,1-gx/P.W)); let pr=P.H*(u*u*(1.6-0.6*u)*(1-P.C)+u*u*u*(0.4+0.6*u)*P.C);
   if(c[2]>0){ const q=gx/(P.W*1.2); const g=P.H*Math.exp(-q*q*2.2)*(1-sstep(30,44,gx)); pr+=(g-pr)*c[2]; }
   let A=(1-sstep(70,290,a))*(0.6+0.4*sstep(-70,-25,a));
   if(c[3]>0){ const m=1-0.85*sstep(120,700,Math.abs(a-60)); A+=(m-A)*c[3]; }
   let h=gx>=0?pr*A:P.H*A*Math.exp(-Math.pow(Math.max(-gx,0)/(16+c[2]*14),1.6));
+  if(!rib){ // v6.7: swell chop and wind chop, exactly as the vertex shader adds them (they swing the water by up to ~0.6 m x weather)
+    const wz=-a-sea.d, t=sea.t, wx=gx;
+    const fl=Math.max(Math.min(1,Math.max(0,sstep(P.W*1.2,P.W*2.5,gx)+(1-sstep(-30,-10,gx)))),1-pres);
+    const sw=Math.sin(wz*0.11+wx*0.05+t*0.8)*0.35+Math.sin(wz*0.23-wx*0.19+t*1.3)*0.18+Math.sin(wx*0.4+wz*0.17-t*1.7)*0.1;
+    h+=sw*fl*(1-sstep(150,500,Math.hypot(wx,a)))*sea.wx*(0.45+0.55*pres);
+    h+=sea.wy*0.22*Math.sin(wz*1.1+wx*0.7+t*3)*Math.sin(wz*0.63-wx*1.2)*(1-sstep(20,80,Math.abs(a)))*pres; }
   if(rib){ h-=0.9*(1-sstep(0,2.5,h))*sstep(0,25,c[0]); h-=0.6*sstep(40,48,gx)+0.6*sstep(-55,-70,gx); }
   return h; }
 // base water height (without small chop) at world (x,z), for rider distance d

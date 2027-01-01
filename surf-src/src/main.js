@@ -1,7 +1,7 @@
 import { OBS, MIX } from './obstacles.js';
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
-import { makeSky, makeOcean, SUN, SUN_U } from './ocean.js';
+import { makeSky, makeOcean, SUN, SUN_U, sea } from './ocean.js';
 import { Spray, Wake, makeProps, makeCoast, makeBoard } from './fx.js';
 import { loadCharacter, Surfer, standPose } from './character.js';
 import { Game, TRICKS, MOVES, EN, LAND } from './game.js';
@@ -849,7 +849,7 @@ function step(dt,raw=dt){
     drawStudio(scam);
   } else { time+=dt; audio.update(time,{on:false,power:0,spd:0,carve:0}); }
 }
-function syncWorld(){ const U=W.ocean.U,g=game; $('gl').classList.toggle('mir',!!g.mirror); W.coast.fade(1-Math.min(1,(g.camK||0)*1.5)); if(g.surfer&&g.surfer.sp){ const dt=g.time-(g.surfer.lt??g.time); g.surfer.lt=g.time; g.surfer.sway(dt,g.time,[-0.025+(g.lean||0)*0.02,g.state==='air'?0.008:0,-0.012]); } U.uT.value=time; U.uD.value=g.d%4000; U.uBreak.value=-g.brkV; U.uChase.value=g.chaseV; U.uWx.value.y+=(((g.sec.K.chop?1:0)+(g.spot&&g.spot.storm||0)*0.6)-U.uWx.value.y)*0.05; W.ocean.sync(g.d); U.uLip.value.set(g.lipX,g.lipShift,g.tubeK,30-12*g.tubeK); U.uTint.value.copy(g.tint); const p=g.root.position; U.uS.value.set(p.x,p.y,p.z,g.state==='ride'?1:g.state==='lull'?0.6:0); U.uSF.value.set(g.fwd.x,g.fwd.z).normalize(); W.props.ringM.uniforms.uT.value=time; sky.mesh.position.copy(camera.position); }
+function syncWorld(){ const U=W.ocean.U,g=game; $('gl').classList.toggle('mir',!!g.mirror); W.coast.fade(1-Math.min(1,(g.camK||0)*1.5)); if(g.surfer&&g.surfer.sp){ const dt=g.time-(g.surfer.lt??g.time); g.surfer.lt=g.time; g.surfer.sway(dt,g.time,[-0.025+(g.lean||0)*0.02,g.state==='air'?0.008:0,-0.012]); } U.uT.value=time; U.uD.value=g.d%4000; U.uBreak.value=-g.brkV; U.uChase.value=g.chaseV; U.uWx.value.y+=(((g.sec.K.chop?1:0)+(g.spot&&g.spot.storm||0)*0.6)-U.uWx.value.y)*0.05; sea.t=U.uT.value; sea.d=U.uD.value; sea.wx=U.uWx.value.x; sea.wy=U.uWx.value.y; W.ocean.sync(g.d); U.uLip.value.set(g.lipX,g.lipShift,g.tubeK,30-12*g.tubeK); U.uTint.value.copy(g.tint); const p=g.root.position; U.uS.value.set(p.x,p.y,p.z,g.state==='ride'?1:g.state==='lull'?0.6:0); U.uSF.value.set(g.fwd.x,g.fwd.z).normalize(); W.props.ringM.uniforms.uT.value=time; sky.mesh.position.copy(camera.position); }
 
 async function boot(){
   applyQ(); const first=CHARS.find(c=>c.id===save.sel&&isUn(c))||CHARS[0]; total=5+5+3;
