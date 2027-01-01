@@ -122,7 +122,8 @@ export class Game{
     // Mobile judgement extends by the existing 60 ms touch-latency offset. Stable boards widen the zone slightly.
     const pe=LAND.perfect+bal*0.003, pl=LAND.perfect+(m?RHY.latency:0)+bal*0.003;
     const ye=m?LAND.mobileYellowEarly:LAND.yellow, yl=m?LAND.mobileYellowLate:LAND.yellow;
-    const p0=c+pe,p1=c-pl,y0=p0+ye,y1=Math.max(0.02,p1-yl);
+    // v6.3: green (perfect) band is half as wide, around its old middle; the yellow band keeps its outer edges
+    const P0=c+pe,P1=c-pl,gm=(P0+P1)/2,gh=(P0-P1)/4,p0=gm+gh,p1=gm-gh,y0=P0+ye,y1=Math.max(0.02,P1-yl);
     const pc=rem=>clamp((LAND.sweep-rem)/LAND.sweep,0,1);
     return {c,p0,p1,y0,y1,green:pc(p0),greenEnd:pc(p1),yellow:pc(y0),yellowEnd:pc(y1)}; }
   get landMarker(){ const a=this.air; if(!a) return 0; const rem=a.lq&&a.lqRem!=null&&!a.landOver?a.lqRem:a.T-a.t; return clamp((LAND.sweep-rem)/LAND.sweep,0,1); }
