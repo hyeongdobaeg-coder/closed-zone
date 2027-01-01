@@ -54,9 +54,11 @@ export function createBoardShop({renderer,studio,save,store,toast,sfx,syncDone,o
   const b=boardById(sel),own=ownsBoard(save,b.id),eq=equippedBoard(save).id===b.id,fx=boardFx(b);
   $('bsCoins').textContent=fmt(save.coins);
   $('bsPreview').style.setProperty('--bc',b.c[0]);
-  const effects=[pct(fx.spd-1),pct(fx.turn-1),pct(fx.air-1),(fx.land>0?'+':fx.land<0?'−':'')+(fx.land?Math.abs(fx.land).toFixed(2)+'초':'0%')];
+  const dmg=Math.round((fx.damage-1)*100), gp=Math.round((fx.green-1)*100);
+  const effects=[pct(fx.spd-1),pct(fx.turn-1),pct(fx.air-1),dmg?'충돌 피해 '+(dmg>0?'+':'−')+Math.abs(dmg)+'%':'충돌 피해 0%'];
+  const greenRow=`<div class="bs-stat" data-stat="green"><div><span>착지 초록 칸</span><b class="${gp>0?'up':''}">${gp?'+'+gp+'%':'기본'}</b></div><div class="bs-bar"><u style="width:${Math.round(fx.green/2*100)}%"></u></div></div>`;
   $('bsDetail').innerHTML=`<div class="bs-name"><small>${b.id==='basic'?'무료':'공유 서핑보드'}</small><h3>${b.n}</h3><p>${b.desc}</p><em>${b.finN}</em></div>
-   <div class="bs-stats">${BOARD_STATS.map(([,n],i)=>{const v=b.st[i],d=v-5;return `<div class="bs-stat" data-stat="${BOARD_STATS[i][0]}"><div><span>${n}</span><b class="${d>0?'up':d<0?'down':''}">${v}/10 <i>${effects[i]}</i></b></div><div class="bs-bar"><u class="${d<0?'low':''}" style="width:${v*10}%"></u></div></div>`;}).join('')}</div>`;
+   <div class="bs-stats">${BOARD_STATS.map(([,n],i)=>{const v=b.st[i],d=v-5;return `<div class="bs-stat" data-stat="${BOARD_STATS[i][0]}"><div><span>${n}</span><b class="${d>0?'up':d<0?'down':''}">${v}/10 <i>${effects[i]}</i></b></div><div class="bs-bar"><u class="${d<0?'low':''}" style="width:${v*10}%"></u></div></div>`;}).join('')}${greenRow}</div>`;
   const y=$('bsList').scrollTop;
   $('bsList').innerHTML=BOARDS.map(o=>{
    const st=equippedBoard(save).id===o.id?'<span class="bs-eq">장착 중</span>':ownsBoard(save,o.id)?'<span>보유</span>':`<span class="coin ${save.coins>=o.price?'can':''}">${fmt(o.price)}</span>`;

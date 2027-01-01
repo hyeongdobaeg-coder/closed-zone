@@ -1,14 +1,15 @@
 // v5.7 surfboards: shared by every rider, bought with in-game coins only. Stats 1..10, default is 5.
-export const BOARD_STATS=[['spd','속도'],['turn','회전'],['air','에어/점프'],['bal','안정성/착지']];
+export const BOARD_STATS=[['spd','속도'],['turn','회전'],['air','에어/점프'],['bal','안정성']];
+// v6.5: the landing gauge's green (perfect) band grows with the board's price: basic x1 ... most expensive x2
 export const BOARDS=[
- {id:'basic',n:'기본 보드',price:0,st:[5,5,5,5],desc:'어느 파도에서나 무난하게 타는 올라운드 보드.',finN:'단일 핀',fin:'single',c:['#22b8cf','#1b2430','#f4f1ea'],w:1,l:1},
- {id:'sunset',n:'코랄 선셋',price:4000,st:[4,8,4,6],desc:'짧은 턴이 빠른 보드. 지그재그 코스에 좋아요.',finN:'트윈 핀',fin:'twin',c:['#ff6b4a','#ffc857','#7b2d5e'],w:1.08,l:.94},
- {id:'wood',n:'송정 우드 롱',price:5500,st:[5,4,3,9],desc:'흔들림이 적고 착지가 넉넉한 넓은 롱보드.',finN:'대형 우드 핀',fin:'long',c:['#c8945a','#f3e2bc','#2f6f62'],w:1.13,l:1.08},
- {id:'mint',n:'민트 스카이',price:7000,st:[5,5,9,3],desc:'가볍고 높이 떠오르는 에어 전용 보드.',finN:'쿼드 핀',fin:'quad',c:['#43e0c1','#effff7','#167d9c'],w:.98,l:.96},
- {id:'arrow',n:'블루 애로우',price:9000,st:[9,4,5,4],desc:'좁고 길쭉한 코로 곧게 질주하는 스피드 보드.',finN:'스러스터 핀',fin:'thruster',c:['#1556c7','#5ce1ff','#ffffff'],w:.88,l:1.08},
- {id:'ember',n:'크림슨 엠버',price:12000,st:[7,7,6,3],desc:'속도와 회전을 함께 살린 공격적인 보드.',finN:'레드 스러스터',fin:'thruster',c:['#32151f','#ff3d32','#ffa733'],w:.96,l:1},
- {id:'aurora',n:'오로라 드리프트',price:15000,st:[6,6,4,8],desc:'빠른 순항과 안정적인 착지를 갖춘 큰 파도용 보드.',finN:'오로라 쿼드',fin:'quad',c:['#102344','#39e6a4','#a56cff'],w:1.04,l:1.06},
- {id:'nebula',n:'골든 네뷸라',price:20000,st:[7,4,8,5],desc:'빠르게 달리며 높이 뛰어오르는 컬렉션 보드.',finN:'골드 트윈 핀',fin:'twin',c:['#211344','#f4c95d','#ff78c8'],w:1,l:1.02},
+ {id:'basic',green:1,n:'기본 보드',price:0,st:[5,5,5,5],desc:'어느 파도에서나 무난하게 타는 올라운드 보드.',finN:'단일 핀',fin:'single',c:['#22b8cf','#1b2430','#f4f1ea'],w:1,l:1},
+ {id:'sunset',green:1.15,n:'코랄 선셋',price:4000,st:[4,8,4,6],desc:'짧은 턴이 빠른 보드. 지그재그 코스에 좋아요.',finN:'트윈 핀',fin:'twin',c:['#ff6b4a','#ffc857','#7b2d5e'],w:1.08,l:.94},
+ {id:'wood',green:1.3,n:'송정 우드 롱',price:5500,st:[5,4,3,9],desc:'흔들림이 적고 착지가 넉넉한 넓은 롱보드.',finN:'대형 우드 핀',fin:'long',c:['#c8945a','#f3e2bc','#2f6f62'],w:1.13,l:1.08},
+ {id:'mint',green:1.45,n:'민트 스카이',price:7000,st:[5,5,9,3],desc:'가볍고 높이 떠오르는 에어 전용 보드.',finN:'쿼드 핀',fin:'quad',c:['#43e0c1','#effff7','#167d9c'],w:.98,l:.96},
+ {id:'arrow',green:1.6,n:'블루 애로우',price:9000,st:[9,4,5,4],desc:'좁고 길쭉한 코로 곧게 질주하는 스피드 보드.',finN:'스러스터 핀',fin:'thruster',c:['#1556c7','#5ce1ff','#ffffff'],w:.88,l:1.08},
+ {id:'ember',green:1.75,n:'크림슨 엠버',price:12000,st:[7,7,6,3],desc:'속도와 회전을 함께 살린 공격적인 보드.',finN:'레드 스러스터',fin:'thruster',c:['#32151f','#ff3d32','#ffa733'],w:.96,l:1},
+ {id:'aurora',green:1.9,n:'오로라 드리프트',price:15000,st:[6,6,4,8],desc:'빠른 순항과 안정적인 착지를 갖춘 큰 파도용 보드.',finN:'오로라 쿼드',fin:'quad',c:['#102344','#39e6a4','#a56cff'],w:1.04,l:1.06},
+ {id:'nebula',green:2,n:'골든 네뷸라',price:20000,st:[7,4,8,5],desc:'빠르게 달리며 높이 뛰어오르는 컬렉션 보드.',finN:'골드 트윈 핀',fin:'twin',c:['#211344','#f4c95d','#ff78c8'],w:1,l:1.02},
 ];
 export const boardById=id=>BOARDS.find(b=>b.id===id)||BOARDS[0];
 export const ownsBoard=(s,id)=>id==='basic'||(Array.isArray(s.boards)&&s.boards.includes(id));
@@ -30,7 +31,7 @@ export function equipBoard(s,id){
 }
 // gameplay multipliers relative to the default board
 export function boardFx(b){ const [spd,turn,air,bal]=(b||BOARDS[0]).st.map(v=>v-5);
- return {spd:1+spd*.02,turn:1+turn*.06,air:1+air*.04,land:bal*.065,damage:1-bal*.06,stat:{spd,turn,air,bal}}; }
+ return {spd:1+spd*.02,turn:1+turn*.06,air:1+air*.04,green:(b||BOARDS[0]).green||1,damage:1-bal*.06,stat:{spd,turn,air,bal}}; }
 
 const cache={};
 function flower(x,cx,cy,r,col,center){ x.fillStyle=col; for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; x.beginPath(); x.ellipse(cx+Math.cos(a)*r*.62,cy+Math.sin(a)*r*.62,r*.55,r*.34,a,0,Math.PI*2); x.fill(); } x.fillStyle=center; x.beginPath(); x.arc(cx,cy,r*.25,0,Math.PI*2); x.fill(); }

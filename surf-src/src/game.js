@@ -120,10 +120,11 @@ export class Game{
   get landShow(){ return LAND.show; }
   get landZones(){ const m=!!(this.touchRhythm||this.landTouch), bal=this.bf?this.bf.stat.bal:0, c=m?LAND.mobileCenter:LAND.center;
     // Mobile judgement extends by the existing 60 ms touch-latency offset. Stable boards widen the zone slightly.
-    const pe=LAND.perfect+bal*0.003, pl=LAND.perfect+(m?RHY.latency:0)+bal*0.003;
+    const pe=LAND.perfect, pl=LAND.perfect+(m?RHY.latency:0), gk=this.bf?this.bf.green:1; // v6.5: green width set by the board (price), not by the stability stat
     const ye=m?LAND.mobileYellowEarly:LAND.yellow, yl=m?LAND.mobileYellowLate:LAND.yellow;
     // v6.4: green (perfect) band is a quarter of its old width (v6.3 had half), around its old middle; the yellow band keeps its outer edges
-    const P0=c+pe,P1=c-pl,gm=(P0+P1)/2,gh=(P0-P1)/8,p0=gm+gh,p1=gm-gh,y0=P0+ye,y1=Math.max(0.02,P1-yl);
+    // v6.5: pricier boards widen it (x1 basic ... x2 most expensive)
+    const P0=c+pe,P1=c-pl,gm=(P0+P1)/2,gh=(P0-P1)/8*gk,p0=gm+gh,p1=gm-gh,y0=P0+ye,y1=Math.max(0.02,P1-yl);
     const pc=rem=>clamp((LAND.sweep-rem)/LAND.sweep,0,1);
     return {c,p0,p1,y0,y1,green:pc(p0),greenEnd:pc(p1),yellow:pc(y0),yellowEnd:pc(y1)}; }
   get landMarker(){ const a=this.air; if(!a) return 0; const rem=a.lq&&a.lqRem!=null&&!a.landOver?a.lqRem:a.T-a.t; return clamp((LAND.sweep-rem)/LAND.sweep,0,1); }
