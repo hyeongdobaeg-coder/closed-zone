@@ -14,6 +14,7 @@ import { syncDone as syncBoardMissions } from './missions.js';
 import { CHARS, PREM, MISSIONS, STAT_NAMES, loadSave, store, applyRun, shopLeft, readyToHire } from './data.js';
 import { ALL, CATS, DAILY_POOL, DAILY_ALL_BONUS, STREAK_REWARD, CHEST_EVERY, CHEST_REWARD, EXCL, ensureM, refreshDaily, progress, isClaimed, unlockedChain, claim, claimDailyBonus, claimStreak, claimChest, chestReady, syncDone, claimable, liveCheck, runStats } from './missions.js';
 import { SPOTS, spotById } from './spots.js';
+import { TK as TKT, tk, tkNext, tkUse, tkAdLeft, tkAd, mmss } from './tickets.js';
 import { audio, sfx } from './audio.js';
 
 const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
@@ -139,7 +140,7 @@ function applySpot(s){ game.spot=s; const U=W.ocean.U; U.HOR.value.set(...s.sky[
   U.uDeep.value.set(...s.deep); U.uMid.value.set(...s.mid); U.uGlow.value.set(...s.glow); U.uWx.value.set(1+(s.storm||0)*2.5+(s.stars-1)*0.15,0); W.spray.mat.uniforms.uLight.value.set(...s.light); sunL.color.setHex(s.sun); sunL.intensity=s.storm?1.6:2.4; W.coast.set(s); }
 function showScr(id){ if(typeof boardShop!=='undefined'&&boardShop&&boardShop.isOpen)boardShop.close(); screen=id; edgeColor(id); for(const s of ['title','select','spots','hud']) $(s).classList.toggle('on',s===id); if(id==='title') refreshTitle(); }
 let tt; function toast(m){ $('toast').textContent=m; $('toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>$('toast').classList.remove('on'),2000); }
-function refreshTitle(){ updateMissionDots(); const b=Math.max(0,...Object.values(save.best)); $('tbest').innerHTML=(save.m&&save.m.title?'<span class="ttag">🏅 '+save.m.title+'</span><br>':'')+(b?'최고 기록 '+fmt(b)+'점 · ':'')+'<span class="coin">'+fmt(save.coins)+'</span>'+(shopLeft(save).some(x=>x.o.price<=save.coins)?'<br><span style="color:var(--gold);font-weight:800">👗 살 수 있는 의상이 있어요!</span>':''); }
+function refreshTitle(){ updateMissionDots(); const b=Math.max(0,...Object.values(save.best)); $('tbest').innerHTML=(save.m&&save.m.title?'<span class="ttag">🏅 '+save.m.title+'</span><br>':'')+(b?'최고 기록 '+fmt(b)+'점 · ':'')+'<span class="coin">'+fmt(save.coins)+'</span> · <span class="tks tkt" role="button">'+tkText()+'</span>'+(shopLeft(save).some(x=>x.o.price<=save.coins)?'<br><span style="color:var(--gold);font-weight:800">👗 살 수 있는 의상이 있어요!</span>':''); }
 const isUn=c=>save.unlocked.includes(c.id), wear=c=>save.wear[c.id]||0, owns=(c,i)=>i===0||(save.owned[c.id]||[]).includes(i);
 // v5.3: a premium micro bikini is owned if bought before v5.3 (grandfathered) or if its premium mission is complete
 const premOpen=(c,i)=>{ const q=PREM[c.id]; if(!q||q.i!==i) return false; const m=ALL.find(x=>x.id===q.m); return !!m&&save.done.includes(m.id); };
@@ -401,7 +402,30 @@ let cutT=-99,cutP=0,cutTO; function clearCut(){ clearTimeout(cutTO); $('cutin').
 const curl=(c,i)=>'assets/c_'+c.id+(portraits[c.id+i]?i:0)+'.webp';
 let seenAir=false,lastCombo=1,runs=0,inTut=false;
 const firstHint=()=>hint(runs++<2?(isTouch?'화면을 위아래로 끌어 펌핑하면 빨라져요':'↑↓ 키로 펌핑해 속도를 올리세요'):'좋은 파도예요!',3200);
-function startRun(i,tut){ try{ beginRun(i,tut); }catch(e){ logErr(e); leaveRun(); toast('경기를 시작하지 못했어요. 다시 시도해 주세요'); } }
+// v6.2 boarding tickets: every run uses one (the very first guided run is free)
+let tkPend=null, tkAdT=0;
+function tkText(){ const t=tk(save), nx=tkNext(save); return '🎫 '+t.n+'/'+TKT.cap+(nx?' · '+mmss(nx):''); }
+function tkPaint(){ const v=tkText(); $$('.tks').forEach(e=>{ if(e.textContent!==v) e.textContent=v; }); if($('tkmodal')&&!tkAdT) tkFill(); }
+function tkHtml(){ return '<h2>🎫 탑승권</h2><div id="tkmodal"></div><div class="stickyr"><button class="btn sub" data-close>닫기</button></div>'; }
+function tkFill(){ const el=$('tkmodal'); if(!el) return; const t=tk(save), nx=tkNext(save), ads=tkAdLeft(save);
+  el.innerHTML='<div class="tkbig">'+'🎫'.repeat(Math.min(t.n,TKT.max))+(t.n?'':'<span class="tkzero">0장</span>')+'</div>'+
+   '<div class="lead">'+(t.n?'탑승권 '+t.n+'장이 있어요. 한 판에 1장을 써요.':'탑승권이 없어요. 한 판에 1장이 필요해요.')+'</div>'+
+   '<div class="tl"><div><span>'+(nx?'다음 탑승권까지':'탑승권이 가득 찼어요')+'</span><b>'+(nx?mmss(nx):TKT.cap+'장')+'</b></div><div><span>30분마다 1장씩 생겨요 (최대 '+TKT.cap+'장)</span><b>자동</b></div><div><span>광고를 보면 1장 더 (오늘 '+ads+'번 남음)</span><b>광고</b></div></div>'+
+   (ads&&t.n<TKT.max?'<button class="btn" data-tkad="1">📺 광고 보고 탑승권 받기</button>':'<div class="note">'+(ads?'탑승권을 더 가질 수 없어요':'오늘 광고 보상을 다 받았어요')+'</div>')+
+   (tkPend&&t.n?'<button class="btn" data-tkgo="1" style="margin-top:8px">🏄 파도 타기</button>':''); }
+function tkOpen(pend){ tkPend=pend||null; mstack=''; modal(tkHtml()); tkFill(); }
+function tkWatch(){ if(tkAdT) return; const el=$('tkmodal'); if(!el) return; let n=TKT.adSec; tkAdT=1;
+  const draw=()=>{ const m=$('tkmodal'); if(m) m.innerHTML='<div class="tkad"><b>광고</b><span>'+n+'초 뒤에 탑승권을 받아요</span></div>'; };
+  draw(); const iv=setInterval(()=>{ n--; if(n>0){ draw(); return; } clearInterval(iv); tkAdT=0;
+    if(tkAd(save)){ store(save); sfx.unlock(); toast('🎫 탑승권 +1'); } tkPaint(); tkFill(); },1000); }
+document.addEventListener('click',e=>{ const t=e.target;
+  if(t.closest('.tks')){ e.stopPropagation(); tkOpen(null); return; }
+  if(t.closest('[data-tkad]')){ tkWatch(); return; }
+  if(t.closest('[data-tkgo]')){ const f=tkPend; tkPend=null; mstack=''; closeModal(); if(f) f(); return; } });
+setInterval(tkPaint,1000);
+function startRun(i,tut){ const free=!!tut&&!save.tut;
+  if(!free){ if(!tkUse(save)){ if(screen==='hud') leaveRun(); tkOpen(()=>startRun(i,tut)); toast('탑승권이 없어요'); return; } store(save); tkPaint(); }
+  try{ beginRun(i,tut); }catch(e){ logErr(e); leaveRun(); toast('경기를 시작하지 못했어요. 다시 시도해 주세요'); } }
 function beginRun(i,tut){ cur=i; lastRes=null; resRun=-1; mstack=''; orphanT=0; revQ=[]; revDone=null; revT.forEach(clearTimeout); $('reveal').className='scr'; dragId=null; dragKey=null; holdKey=null; $('bMove').classList.remove('drag'); $('endelta').className=''; $('boostfx').classList.remove('on'); lastCombo=1; const ch=CHARS[i]; closeModal(); paused=false; showScr('hud'); keys.clear(); endStick(); $('ctl').classList.remove('air'); $('flash').classList.remove('on'); $('banner').classList.remove('on'); $$('.pop').forEach(e=>e.remove());
   clearCut(); cutT=-99; cutP=0; document.documentElement.style.setProperty('--ac',ch.color); $('avimg').src=$('cutimg').src=curl(ch,wear(ch));
   applySpot(spotById(save.spot)); const gs=getSurfer(ch.id,'g'); gs.setHairLod(tier>=2&&!mobile); game.start(ch,gs,ch.cos[wear(ch)]||ch.cos[0],equippedBoard(save).id); hudKey=''; game.input=0; seenLive=new Set(); toastQ=[]; $('mtoast').classList.remove('on'); ui.live(''); fpsReset(); syncWorld(); drawHud();
