@@ -579,7 +579,7 @@ export function sitPose(t){ const w=Math.sin(t*1.8);
     hL:[0.12,-0.46,0.16],hR:[0.12,-0.46,0.16],eL:[0.6,-0.3,-1],eR:[0.6,-0.3,-1],pL:[0,-1,0],pR:[0,-1,0],curl:0.3,abs:true}; }
 export function paddlePose(ph){ const a=Math.sin(ph), b=Math.cos(ph);
   return {hip:[0,0.13,-0.15],hr:[1.45,0,0],sp:[-0.55,0,0.06*a],hd:[-0.75,0,0],
-    fL:[0.11,0.06,-1.0,0,1.5],fR:[-0.11,0.06,-1.0,0,1.5],kL:[0,-1,0.2],kR:[0,-1,0.2],
+    fL:[0.11,0.12,-1.0,0,1.5],fR:[-0.11,0.12,-1.0,0,1.5],kL:[0,1,0.2],kR:[0,1,0.2], // v6.1: knees bend up, feet a little raised, so the legs stay on top of the deck
     hL:[0.16,-0.28+0.16*b,0.36*a],hR:[0.16,-0.28-0.16*b,-0.36*a],eL:[1,0.6,0],eR:[1,0.6,0],pL:[0,-0.3,-1],pR:[0,-0.3,-1],curl:0.15,abs:true}; }
 export function wipePose(t){
   const a=Math.sin(t*9), b=Math.cos(t*7);

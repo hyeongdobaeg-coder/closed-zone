@@ -203,7 +203,7 @@ export const WaveSet={
     if(err>WS.late){ if((l.pw??WS.padStart)<WS.padNeed) l.slow=true; this.catchWave('late'); }
     this.updateCam(dt,this.camSnap); this.camSnap=false; },
   placeLull(dt){ const l=this.lull, p=this.root.position;
-    p.set(l.x,Math.max(faceY(l.x+cyc.off),waterY(l.x,0,this.d))+0.16+Math.sin(this.time*2.2)*0.05,0); // v4.9: float on the drawn swell
+    p.set(l.x,Math.max(faceY(l.x+cyc.off),waterY(l.x,0,this.d))+0.02+Math.sin(this.time*2.2)*0.025,0); // v4.9: float on the drawn swell; v6.1: sit low in the water (was +0.16, board and fins floated above it)
     _q.setFromEuler(_e.set(0.03*Math.sin(this.time*1.7),this.steer*0.35*(l.open?0:1),0.03*Math.sin(this.time*1.3),'YXZ'));
     this.root.quaternion.slerp(_q,1-Math.exp(-6*dt)); this.fwd.set(0,0,-1); this.right.set(1,0,0);
     this.surfer.group.rotation.set(0,Math.PI/2*(1+ease(this.sitK)),0);
