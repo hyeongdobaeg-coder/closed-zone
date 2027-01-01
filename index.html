@@ -5655,13 +5655,16 @@ function gameOver() {
   state.mode = 'over'; hurtFlash(0);
   showScreen(`<div class="stamp">감염 확인</div><h1>여기까지<em>다</em></h1><p class="sub">거리는 다시 조용해졌다. 다음엔 차를 더 일찍 찾아보자.</p>
     <div class="stats"><span>${fmt(state.t)}<small>생존 시간</small></span><span>${state.kills}<small>처치</small></span><span>${state.bats}/3<small>배터리</small></span></div>
-    ${state.revived >= maxRevive() ? '<p class="sub" style="font-size:12px">이어하기를 모두 사용했어요</p>' : `<button class="go" id="reviveBtn" type="button">${hasPass() ? '▶ 이어하기' : '▶ 광고 보고 이어하기'} (${maxRevive() - state.revived}/${maxRevive()})</button>`}
+    ${state.revived >= maxRevive() ? '<p class="sub" style="font-size:12px">이어하기를 모두 사용했어요</p>' : `<button class="go" id="reviveBtn" type="button">${hasPass() || !GAME_ADS ? '▶ 이어하기' : '▶ 광고 보고 이어하기'} (${maxRevive() - state.revived}/${maxRevive()})</button>`}
     <div class="btnrow"><button class="go2" id="againBtn" type="button">처음부터 다시</button></div>
-    ${hasPass() ? '<p class="sub" style="font-size:12px">광고 제거 패스 사용 중</p>' : `<button class="passlink" id="passBtn" type="button">광고 없이 이어하기: 광고 제거 패스 ${PASSES[0].price.toLocaleString('ko-KR')}원부터</button>`}`);
-  const rb = $('reviveBtn'); if (rb) rb.addEventListener('click', () => { if (rb.disabled) return; rb.disabled = true; if (hasPass()) return revive(); rb.textContent = '광고 불러오는 중…'; showAd(revive); });
+    ${hasPass() ? '<p class="sub" style="font-size:12px">광고 제거 패스 사용 중</p>' : !GAME_ADS ? '<p class="sub" style="font-size:12px">광고 제거 패스: 준비 중</p>' : `<button class="passlink" id="passBtn" type="button">광고 없이 이어하기: 광고 제거 패스 ${PASSES[0].price.toLocaleString('ko-KR')}원부터</button>`}`);
+  const rb = $('reviveBtn'); if (rb) rb.addEventListener('click', () => { if (rb.disabled) return; rb.disabled = true; if (hasPass() || !GAME_ADS) return revive(); rb.textContent = '광고 불러오는 중…'; showAd(revive); });
   const pb = $('passBtn'); if (pb) pb.addEventListener('click', buyPass);
 }
 // ---------- revive / ads / pass ----------
+// GAME_ADS: master switch for the ads inside the game (revive, next stage). Off while AdSense reviews the site (person, 2027-01-01).
+// Set it to true to bring back the ad calls, the revive button text and the ad-free pass offer.
+const GAME_ADS = false;
 // AD_CLIENT: AdSense publisher id, only on the real domain (artifact/preview keep the test ad screen).
 const AD_CLIENT = /(^|\.)lastsurvivor\.kr$/.test(location.hostname) ? 'ca-pub-3350708001385351' : '';
 const PASSES = [{ id: '1', price: 1800, rev: 3 }, { id: '5', price: 2800, rev: 5 }, { id: 'F', price: 4800, rev: 5, free: true }];
@@ -5681,9 +5684,10 @@ function ATK() { return isSena() ? 1.2 : 1; }
 function hellPick() { return hellOpen() && lsGet('cz_mode') === 'hell'; }
 function passTier() { try { const v = localStorage.getItem('cz_adfree'); return PASSES.find(q => q.id === v) || null; } catch (_) { return null; } }
 function hasPass() { return !!passTier(); }
-if (AD_CLIENT) { if (!document.querySelector('script[src*="adsbygoogle"]')) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + AD_CLIENT; sc.setAttribute('data-ad-frequency-hint', '30s'); sc.crossOrigin = 'anonymous'; document.head.appendChild(sc); }
+if (AD_CLIENT && GAME_ADS) { if (!document.querySelector('script[src*="adsbygoogle"]')) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + AD_CLIENT; sc.setAttribute('data-ad-frequency-hint', '30s'); sc.crossOrigin = 'anonymous'; document.head.appendChild(sc); }
   window.adsbygoogle = window.adsbygoogle || []; window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); }; adConfig({ preloadAdBreaks: 'on', sound: 'on' }); }
 function showAd(done) {
+  if (!GAME_ADS) return done();
   if (AD_CLIENT && window.adBreak) {
     let given = false, started = false, finished = false;
     const finish = () => { if (finished) return; finished = true; done(); };
@@ -5702,7 +5706,7 @@ function showAd(done) {
 // interstitial between stages (skipped with the ad-free pass). On the real domain AdSense decides whether an ad fits
 // (frequency caps); if none starts within 3s the game just goes on. Elsewhere the 5s test screen shows.
 function stageAd(done) {
-  if (hasPass()) return done();
+  if (hasPass() || !GAME_ADS) return done();
   for (const id of ['nextBtn', 'st2Btn']) { const b = $(id); if (b) b.disabled = true; }
   if (AD_CLIENT && window.adBreak) {
     let started = false, finished = false; const finish = () => { if (finished) return; finished = true; done(); };
@@ -5734,7 +5738,7 @@ function heroShop(what) {
       <p class="sub">스테이지 10을 깨고 엔딩을 보면 열려요.<br>좀비 체력 1.5배 · 공격력 1.4배 · 속도 빨라짐</p><button class="go2" id="shopClose" type="button">닫기</button></div>`
     : `<div class="card"><div class="stamp">세나 잠김</div>
       <p class="sub" style="margin:8px 0 0;color:#ffd36a;font-weight:700">세나는 제나보다 체력 · 스태미나 · 공격력이 20% 높아요</p>
-      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0">${card('무료', '스테이지 10 클리어', '헬 모드도 함께 열림')}${card(HERO_PRICE.toLocaleString('ko-KR') + '<em>원</em>', '캐릭터만', '바로 선택 가능')}${card('4,800<em>원</em>', '프리패스', '광고 제거 · 이어하기 5번<br>+ 캐릭터')}</div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0">${card('무료', '스테이지 10 클리어', '헬 모드도 함께 열림')}${card(HERO_PRICE.toLocaleString('ko-KR') + '<em>원</em>', '캐릭터만', '바로 선택 가능')}${card(GAME_ADS ? '4,800<em>원</em>' : '준비 중', '프리패스', '광고 제거 · 이어하기 5번<br>+ 캐릭터')}</div>
       <p class="sub">결제는 지금 연결 준비 중이에요.</p><button class="go2" id="shopClose" type="button">닫기</button></div>`;
   document.body.appendChild(box); $('shopClose').addEventListener('click', () => box.remove());
 }
